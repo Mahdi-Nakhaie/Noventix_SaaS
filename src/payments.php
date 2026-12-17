@@ -1,7 +1,39 @@
 <?php
 declare(strict_types=1);
 
-class PaymentError extends RuntimeException {}
+// The logger loads here and not only from app.php: the payments module is also
+// deployed on its own, and every payment event below should still leave a
+// trace without carrying a credential.
+require_once __DIR__.'/logger.php';
+
+class PaymentError extends RuntimeException {
+    public function __construct(string $message,public readonly int $gatewayCode=0) { parent::__construct($message); }
+}
+
+// ZarinPal expects Rial and Noventix prices are Toman. Both directions go
+// through these two functions; no payment code multiplies or divides on its own.
+function payment_toman_to_rial(int $toman): int { return $toman*10; }
+function payment_rial_to_toman(int $rial): int { return intdiv($rial,10); }
+
+function payment_event(string $level,string $event,array $context=[]): void {
+    log_write($level,'payments',$event,$event,$context);
+}
+
+// The gateway host is chosen by server configuration only: ZARINPAL_SANDBOX=1
+// selects ZarinPal's official sandbox (authorities there start with S) and is
+// never hardcoded into a request path.
+function payment_gateway_sandbox(): bool {
+    return (string)config_value('ZARINPAL_SANDBOX','0')==='1';
+}
+function payment_gateway_host(): string {
+    return payment_gateway_sandbox() ? 'sandbox.zarinpal.com' : 'payment.zarinpal.com';
+}
+// A merchant ID is a UUID. Checking the shape here keeps a half-configured
+// value from turning into a gateway request with an invalid merchant.
+function payment_merchant_id(): string { return trim((string)config_value('ZARINPAL_MERCHANT_ID','')); }
+function payment_merchant_id_valid(string $merchantId): bool {
+    return (bool)preg_match('/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/D',$merchantId);
+}
 
 // The local gateway is a self-hosted checkout page. It never charges anything
 // and never grants access on its own: the learner must press the pay button and
@@ -19,23 +51,49 @@ function payment_sandbox_verify(array $order): array {
 function payment_ready(): bool {
     $base=(string)config_value('PAYMENT_BASE_URL','');
     $url=parse_url($base);
-    return (bool)config_value('ZARINPAL_MERCHANT_ID') && is_array($url) && ($url['scheme'] ?? '')==='https' && !empty($url['host']) && !isset($url['user']) && !isset($url['pass']) && !isset($url['query']) && !isset($url['fragment']) && in_array($url['path'] ?? '',['','/'],true) && function_exists('curl_init');
+    return payment_merchant_id_valid(payment_merchant_id()) && is_array($url) && ($url['scheme'] ?? '')==='https' && !empty($url['host']) && !isset($url['user']) && !isset($url['pass']) && !isset($url['query']) && !isset($url['fragment']) && in_array($url['path'] ?? '',['','/'],true) && function_exists('curl_init');
 }
 function payment_available(): bool { return payment_ready() || payment_sandbox_enabled(); }
 function payment_sandbox_authority(): string { return 'S'.bin2hex(random_bytes(17)); }
+/* Sends one JSON body to the gateway and returns the raw response body.
+   A test replaces the transport by setting $GLOBALS['payment_http'] to a
+   callable (string $url,string $body): string; production leaves it unset so
+   the request goes over HTTPS with a bounded connect and total timeout. */
+function payment_http_post(string $url,string $body): string {
+    $transport=$GLOBALS['payment_http'] ?? null;
+    if (is_callable($transport)) return (string)$transport($url,$body);
+    if (!function_exists('curl_init')) throw new PaymentError('درگاه هنوز توسط مدیر تنظیم نشده است.');
+    $response='';
+    $curl=curl_init($url);
+    curl_setopt_array($curl,[CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>$body,CURLOPT_HTTPHEADER=>['Content-Type: application/json','Accept: application/json'],CURLOPT_CONNECTTIMEOUT=>5,CURLOPT_TIMEOUT=>20,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS,CURLOPT_PROXY=>'',CURLOPT_WRITEFUNCTION=>static function($handle,string $chunk) use (&$response): int { if (strlen($response)+strlen($chunk)>65536) return 0; $response.=$chunk; return strlen($chunk); }]);
+    $ok=curl_exec($curl); $status=(int)curl_getinfo($curl,CURLINFO_RESPONSE_CODE); curl_close($curl);
+    // ZarinPal answers a refusal with HTTP 422 and a JSON body carrying
+    // errors.code, so a 4xx is a definite answer and is handed back for
+    // parsing. A 5xx, a redirect or a failed connection leaves the outcome
+    // unknown and stays an exception, keeping the order pending for a retry.
+    if ($ok===false || $status<200 || $status>=500 || ($status>=300 && $status<400)) throw new PaymentError('ارتباط با زرین‌پال ناموفق بود؛ وضعیت پرداخت نامشخص است. از تاریخچه دوباره بررسی کنید.');
+    return $response;
+}
 function payment_api(string $operation,array $payload): array {
     if (!in_array($operation,['request','verify'],true) || !payment_ready()) throw new PaymentError('درگاه هنوز توسط مدیر تنظیم نشده است.');
-    $payload['merchant_id']=(string)config_value('ZARINPAL_MERCHANT_ID');
-    $curl=curl_init('https://payment.zarinpal.com/pg/v4/payment/'.$operation.'.json');
-    $body='';
-    curl_setopt_array($curl,[CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>json_encode($payload,JSON_THROW_ON_ERROR),CURLOPT_HTTPHEADER=>['Content-Type: application/json','Accept: application/json'],CURLOPT_CONNECTTIMEOUT=>5,CURLOPT_TIMEOUT=>20,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS,CURLOPT_PROXY=>'',CURLOPT_WRITEFUNCTION=>static function($handle,string $chunk) use (&$body): int { if (strlen($body)+strlen($chunk)>65536) return 0; $body.=$chunk; return strlen($chunk); }]);
-    $ok=curl_exec($curl); $status=(int)curl_getinfo($curl,CURLINFO_RESPONSE_CODE); curl_close($curl);
-    if ($ok===false || $status<200 || $status>=300) throw new PaymentError('ارتباط با زرین‌پال ناموفق بود؛ وضعیت پرداخت نامشخص است. از تاریخچه دوباره بررسی کنید.');
-    $result=json_decode($body,true);
+    $payload['merchant_id']=payment_merchant_id();
+    $response=payment_http_post('https://'.payment_gateway_host().'/pg/v4/payment/'.$operation.'.json',json_encode($payload,JSON_THROW_ON_ERROR));
+    $result=json_decode($response,true);
     if (!is_array($result)) throw new PaymentError('پاسخ درگاه معتبر نیست؛ پرداخت تأیید نشده است.');
     return $result;
 }
-function payment_authority(string $authority): bool { return (bool)preg_match('/^A[a-zA-Z0-9]{35}$/D',$authority); }
+// Success carries its code in data.code; a refusal carries it in errors.code.
+// Both shapes are read here so a stored verify_code always means the same
+// thing, whether the gateway accepted or refused the call.
+function payment_response_code(array $result): int {
+    $data=is_array($result['data'] ?? null) ? $result['data'] : [];
+    $errors=is_array($result['errors'] ?? null) ? $result['errors'] : [];
+    $code=$data['code'] ?? ($errors['code'] ?? 0);
+    return is_numeric($code) ? (int)$code : 0;
+}
+// Live authorities start with A and official sandbox authorities with S; both
+// are 36 characters. The fixed shape is checked before any lookup or call.
+function payment_authority(string $authority): bool { return (bool)preg_match('/^[AS][a-zA-Z0-9]{35}$/D',$authority); }
 // The single backend answer to "can this plan be bought right now?". A plan is
 // purchasable when it exists, is not Free, carries a positive price and the
 // storefront can actually take money. A plan's value is its own capabilities —
@@ -57,6 +115,17 @@ function payment_resume(): never {
     $_POST=['plan'=>$pending['plan'],'request_key'=>$pending['request_key']];
     payment_start($u);
 }
+// The same five-per-minute ceiling for plan and cart checkouts. It stops a
+// burst of order rows from a single account without blocking a real retry.
+function payment_rate_limited(int $userId): bool {
+    return (int)q('SELECT COUNT(*) FROM payment_orders WHERE user_id=? AND created_at>?',[$userId,gmdate('Y-m-d H:i:s',time()-60)])->fetchColumn()>=5;
+}
+// A plan order is payable only for a current, paid plan. This is the last
+// guard before a paid row turns into a subscription.
+function payment_plan_order_payable(array $order): bool {
+    $plan=(string)($order['plan'] ?? '');
+    return isset(PLANS[$plan]) && $plan!=='free' && (int)PLANS[$plan]['price']>0;
+}
 function payment_start(array $u): never {
     $selected=(string)($_POST['plan'] ?? ''); $key=(string)($_POST['request_key'] ?? '');
     if (!COMMERCE_ENABLED || !payment_available()) { flash('درگاه پرداخت در دسترس نیست؛ مبلغی دریافت و اشتراکی فعال نشد.','error'); redirect('dashboard/subscription'); }
@@ -66,46 +135,89 @@ function payment_start(array $u): never {
     try {
         q('UPDATE users SET name=name WHERE id=?',[$u['id']]);
         $existing=q('SELECT * FROM payment_orders WHERE user_id=? AND request_key=?',[$u['id'],$key])->fetch();
-        if ($existing) { $pdo->commit(); if ($existing['authority'] && $existing['status']!=='paid') { payment_redirect((string)$existing['authority']); } flash('این درخواست قبلاً ثبت شده است؛ تاریخچه را بررسی کنید.'); redirect('dashboard/payment-history'); }
-        if ((int)q('SELECT COUNT(*) FROM payment_orders WHERE user_id=? AND created_at>?',[$u['id'],gmdate('Y-m-d H:i:s',time()-60)])->fetchColumn()>=5) { $pdo->commit(); flash('یک دقیقه بعد دوباره تلاش کنید.','error'); redirect('dashboard/subscription'); }
-        $amount=(int)PLANS[$selected]['price']*10;
-        q('INSERT INTO payment_orders(user_id,plan,amount_rial,request_key,status) VALUES (?,?,?,?,?)',[$u['id'],$selected,$amount,$key,'requesting']);
+        if ($existing) { $pdo->commit(); if ($existing['authority'] && in_array($existing['status'],['pending','requesting'],true)) { payment_redirect((string)$existing['authority']); } flash('این درخواست قبلاً ثبت شده است؛ تاریخچه را بررسی کنید.'); redirect('dashboard/payment-history'); }
+        if (payment_rate_limited((int)$u['id'])) { $pdo->commit(); flash('یک دقیقه بعد دوباره تلاش کنید.','error'); redirect('dashboard/subscription'); }
+        $toman=(int)PLANS[$selected]['price'];
+        $amount=payment_toman_to_rial($toman);
+        q('INSERT INTO payment_orders(user_id,plan,amount_rial,amount_toman,currency,request_key,status) VALUES (?,?,?,?,?,?,?)',[$u['id'],$selected,$amount,$toman,'IRR',$key,'requesting']);
         $id=(int)$pdo->lastInsertId(); $pdo->commit();
     } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
+    payment_begin_checkout(q('SELECT * FROM payment_orders WHERE id=?',[$id])->fetch(),$u);
+}
+// The public address ZarinPal returns the browser to after payment.
+function payment_callback_url(): string {
+    return rtrim((string)config_value('PAYMENT_BASE_URL'),'/').'/payment/zarinpal/callback';
+}
+// ZarinPal rejects a malformed mobile, so it is only sent when it is valid.
+function payment_metadata(array $u): array {
+    $mobile=(string)($u['phone'] ?? '');
+    return preg_match('/^09[0-9]{9}$/D',$mobile) ? ['mobile'=>$mobile] : [];
+}
+function payment_description(array $order): string {
+    if (($order['plan'] ?? '')==='cart') return 'خرید سبد Noventix / '.(int)$order['id'];
+    return 'اشتراک '.BILLING_PERIOD_DAYS.' روزه '.(PLANS[$order['plan']]['name'] ?? '').' / '.(int)$order['id'];
+}
+/* Asks ZarinPal for a payment for an order that already exists as a row, then
+   sends the learner to its checkout. The amount, currency and description come
+   from the stored order, never from the browser. */
+function payment_begin_checkout(array $order,array $u): never {
+    $id=(int)$order['id'];
     if (payment_sandbox_enabled()) {
         $authority=payment_sandbox_authority();
         q("UPDATE payment_orders SET authority=?,status='pending' WHERE id=?",[$authority,$id]);
         payment_redirect($authority);
     }
+    $payload=['amount'=>(int)$order['amount_rial'],'currency'=>'IRR','description'=>payment_description($order),'callback_url'=>payment_callback_url(),'order_id'=>(string)$id];
+    $metadata=payment_metadata($u);
+    if ($metadata) $payload['metadata']=$metadata;
     try {
-        $result=payment_api('request',['amount'=>$amount,'currency'=>'IRR','description'=>'اشتراک '.BILLING_PERIOD_DAYS.' روزه '.PLANS[$selected]['name'].' / '.$id,'callback_url'=>rtrim((string)config_value('PAYMENT_BASE_URL'),'/').'/payment/zarinpal/callback','metadata'=>['mobile'=>$u['phone']],'order_id'=>(string)$id]);
-        $data=$result['data'] ?? [];
-        if (($data['code'] ?? 0)!==100 || !payment_authority((string)($data['authority'] ?? ''))) throw new PaymentError('ساخت پرداخت در زرین‌پال موفق نبود.');
-        q("UPDATE payment_orders SET authority=?,status='pending' WHERE id=?",[$data['authority'],$id]);
-        payment_redirect($data['authority']);
+        $result=payment_api('request',$payload);
+        $data=is_array($result['data'] ?? null) ? $result['data'] : [];
+        $code=payment_response_code($result);
+        $authority=(string)($data['authority'] ?? '');
+        if ($code!==100 || !payment_authority($authority)) throw new PaymentError('ساخت پرداخت در زرین‌پال موفق نبود.',$code);
+        q("UPDATE payment_orders SET authority=?,status='pending' WHERE id=?",[$authority,$id]);
+        payment_event('info','request.created',['order_id'=>$id,'plan'=>(string)$order['plan'],'code'=>$code]);
+        payment_redirect($authority);
     } catch (PaymentError $e) {
-        q("UPDATE payment_orders SET status='request_failed' WHERE id=? AND status='requesting'",[$id]);
-        flash($e->getMessage(),'error'); redirect('dashboard/payment-history');
+        q("UPDATE payment_orders SET status='request_failed',verify_code=? WHERE id=? AND status='requesting'",[$e->gatewayCode!==0?$e->gatewayCode:null,$id]);
+        payment_event('warning','request.failed',['order_id'=>$id,'plan'=>(string)$order['plan'],'code'=>$e->gatewayCode]);
+        flash($e->getMessage(),'error');
+        redirect(($order['plan'] ?? '')==='cart'?'cart':'dashboard/payment-history');
     }
 }
-// Sends the learner to the right checkout: the sandbox page for sandbox
-// authorities, Zarinpal for real ones.
+// Sends the learner to the right checkout: the self-hosted page while no real
+// gateway is configured, otherwise the configured ZarinPal host (live or the
+// official sandbox, whose authorities also start with S).
+function payment_checkout_url(string $authority): string {
+    if (payment_sandbox_enabled()) return url('payment/sandbox/'.$authority);
+    return 'https://'.payment_gateway_host().'/pg/StartPay/'.rawurlencode($authority);
+}
 function payment_redirect(string $authority): never {
-    if (str_starts_with($authority,'S')) { header('Location: '.url('payment/sandbox/'.$authority)); exit; }
-    header('Location: https://payment.zarinpal.com/pg/StartPay/'.$authority); exit;
+    header('Location: '.payment_checkout_url($authority)); exit;
+}
+/* The first write of a finalization transaction: moves the order to paid
+   only while it is not already paid. A duplicate callback or a concurrent
+   verification blocks on this row and then claims nothing, so the side
+   effects below run exactly once. */
+function payment_claim_order(int $id,string $refId,int $code,string $paidAt): bool {
+    return q("UPDATE payment_orders SET status='paid',ref_id=?,paid_at=?,verify_code=? WHERE id=? AND status<>'paid'",[$refId,$paidAt,$code,$id])->rowCount()===1;
 }
 function payment_grant(int $id,array $verification): bool {
-    $code=$verification['code'] ?? 0;
+    $code=(int)($verification['code'] ?? 0);
     $ref=(string)($verification['ref_id'] ?? '');
     if (!in_array($code,[100,101],true) || !preg_match('/^[0-9]{1,64}$/D',$ref)) return false;
     $order=q('SELECT * FROM payment_orders WHERE id=?',[$id])->fetch();
-    if (!$order) return false;
+    if (!$order || ($order['plan'] ?? '')==='cart' || !payment_plan_order_payable($order)) return false;
     $pdo=db(); $pdo->beginTransaction();
     try {
         q('UPDATE users SET name=name WHERE id=?',[$order['user_id']]);
-        $order=q('SELECT * FROM payment_orders WHERE id=?',[$id])->fetch();
-        if ($order['status']==='paid') { $pdo->commit(); return true; }
         $now=gmdate('Y-m-d H:i:s');
+        if (!payment_claim_order($id,$ref,$code,$now)) {
+            $paid=(string)q('SELECT status FROM payment_orders WHERE id=?',[$id])->fetchColumn()==='paid';
+            $pdo->commit();
+            return $paid;
+        }
         $fromPlan=plan_for(['id'=>$order['user_id']]);
         $end=q("SELECT MAX(expires_at) FROM subscriptions WHERE user_id=? AND plan=? AND status='active' AND expires_at>?",[$order['user_id'],$order['plan'],$now])->fetchColumn();
         $expires=entitlement_period_end(max(time(),$end?strtotime($end.' UTC'):0));
@@ -113,26 +225,46 @@ function payment_grant(int $id,array $verification): bool {
         q("INSERT INTO subscriptions(user_id,plan,status,starts_at,expires_at) VALUES (?,?,'active',?,?)",[$order['user_id'],$order['plan'],$now,$expires]);
         $subscription=(int)$pdo->lastInsertId();
         ws_subscription_changed((int)$order['user_id'],$fromPlan,(string)$order['plan']);
-        q("UPDATE payment_orders SET status='paid',ref_id=?,subscription_id=?,paid_at=?,verify_code=? WHERE id=?",[$ref,$subscription,$now,$code,$id]);
+        q('UPDATE payment_orders SET subscription_id=? WHERE id=?',[$subscription,$id]);
         $pdo->commit(); return true;
     } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
 }
 function payment_verify_order(array $order): bool {
-    if ($order['status']==='paid') return true;
-    if (str_starts_with((string)$order['authority'],'S')) {
+    if (($order['status'] ?? '')==='paid') return true;
+    $authority=(string)($order['authority'] ?? '');
+    if ($authority==='') return false;
+    if (str_starts_with($authority,'S') && payment_sandbox_enabled()) {
         $data=payment_sandbox_verify($order);
     } else {
-        $result=payment_api('verify',['amount'=>(int)$order['amount_rial'],'authority'=>$order['authority']]);
-        $data=$result['data'] ?? [];
+        if (!payment_ready() || !payment_authority($authority)) return false;
+        // Throws on a network error or timeout: the order stays pending so the
+        // learner can check again from the payment history.
+        $result=payment_api('verify',['amount'=>(int)$order['amount_rial'],'authority'=>$authority]);
+        $data=is_array($result['data'] ?? null) ? $result['data'] : [];
+        $data['code']=payment_response_code($result);
     }
-    if (($order['plan'] ?? '')==='cart') return payment_grant_cart($order,$data);
-    if (payment_grant((int)$order['id'],$data)) return true;
-    q("UPDATE payment_orders SET verify_code=? WHERE id=? AND status<>'paid'",[(int)($data['code'] ?? 0),$order['id']]);
+    $granted=($order['plan'] ?? '')==='cart' ? payment_grant_cart($order,$data) : payment_grant((int)$order['id'],$data);
+    if ($granted) {
+        payment_event('info','verify.granted',['order_id'=>(int)$order['id'],'plan'=>(string)($order['plan'] ?? ''),'code'=>(int)($data['code'] ?? 0)]);
+        return true;
+    }
+    $code=(int)($data['code'] ?? 0);
+    if (in_array($code,[100,101],true)) {
+        // The gateway confirmed the payment but the order could not be
+        // fulfilled (for example a cart price changed). It stays pending and
+        // the record is left for an operator instead of being marked paid.
+        q("UPDATE payment_orders SET verify_code=? WHERE id=? AND status<>'paid'",[$code,(int)$order['id']]);
+        payment_event('warning','verify.unfulfilled',['order_id'=>(int)$order['id'],'plan'=>(string)($order['plan'] ?? ''),'code'=>$code]);
+    } else {
+        q("UPDATE payment_orders SET status='failed',verify_code=? WHERE id=? AND status<>'paid'",[$code,(int)$order['id']]);
+        payment_event('warning','verify.rejected',['order_id'=>(int)$order['id'],'plan'=>(string)($order['plan'] ?? ''),'code'=>$code]);
+    }
     return false;
 }
 // The sandbox checkout page. It shows the stored order (never a browser-supplied
 // amount) and only the owner of the order can confirm or cancel it.
 function payment_sandbox_page(string $authority): void {
+    if (!payment_sandbox_enabled()) { http_response_code(404); exit('سفارش پیدا نشد.'); }
     $u=require_user();
     $order=q('SELECT * FROM payment_orders WHERE authority=? AND user_id=?',[$authority,(int)$u['id']])->fetch();
     if (!$order) { http_response_code(404); exit('سفارش پیدا نشد.'); }
@@ -140,7 +272,7 @@ function payment_sandbox_page(string $authority): void {
     $items=($order['plan'] ?? '')==='cart' ? (json_decode((string)($order['cart_json'] ?? ''),true) ?: []) : [];
     $title=($order['plan'] ?? '')==='cart' ? 'سبد خرید Noventix' : 'اشتراک '.PLANS[$order['plan']]['name'];
     head_page('پرداخت سفارش','صفحهٔ پرداخت امن Noventix برای تکمیل سفارش و فعال‌سازی دسترسی.'); notice();
-    echo '<main class="auth-page"><div class="auth-shell"><section class="auth-card sandbox-gateway"><span class="eyebrow">درگاه پرداخت</span><h1>'.$title.'</h1><p class="muted">مبلغ سفارش را بررسی کن و برای فعال‌سازی دسترسی، پرداخت را تأیید کن.</p><div class="sandbox-summary"><div><span>مبلغ قابل پرداخت</span><strong>'.money(intdiv((int)$order['amount_rial'],10)).'</strong></div><div><span>شمارهٔ سفارش</span><strong dir="ltr">'.h((string)$order['id']).'</strong></div><div><span>وضعیت</span><strong>در انتظار پرداخت</strong></div></div>';
+    echo '<main class="auth-page"><div class="auth-shell"><section class="auth-card sandbox-gateway"><span class="eyebrow">درگاه پرداخت</span><h1>'.$title.'</h1><p class="muted">مبلغ سفارش را بررسی کن و برای فعال‌سازی دسترسی، پرداخت را تأیید کن.</p><div class="sandbox-summary"><div><span>مبلغ قابل پرداخت</span><strong>'.money(payment_rial_to_toman((int)$order['amount_rial'])).'</strong></div><div><span>شمارهٔ سفارش</span><strong dir="ltr">'.h((string)$order['id']).'</strong></div><div><span>وضعیت</span><strong>در انتظار پرداخت</strong></div></div>';
     if ($items) { echo '<ul class="sandbox-items">'; foreach ($items as $item) echo '<li><span>'.h((string)($item['title'] ?? '')).'</span><strong>'.money((int)($item['price'] ?? 0)).'</strong></li>'; echo '</ul>'; }
     form_start('payment/sandbox/confirm','stack-form');
     echo '<input type="hidden" name="authority" value="'.h($authority).'"><button class="btn btn-primary">پرداخت و فعال‌سازی دسترسی</button></form>';
@@ -149,6 +281,7 @@ function payment_sandbox_page(string $authority): void {
     echo '</section></div></main>'; foot_page();
 }
 function payment_sandbox_confirm(array $u): never {
+    if (!payment_sandbox_enabled()) { http_response_code(404); exit('سفارش پیدا نشد.'); }
     $authority=(string)($_POST['authority'] ?? '');
     $order=q('SELECT * FROM payment_orders WHERE authority=? AND user_id=?',[$authority,(int)$u['id']])->fetch();
     if (!$order || !str_starts_with($authority,'S')) { http_response_code(404); exit('سفارش پیدا نشد.'); }
@@ -158,6 +291,7 @@ function payment_sandbox_confirm(array $u): never {
     redirect('dashboard/payment-history');
 }
 function payment_sandbox_cancel(array $u): never {
+    if (!payment_sandbox_enabled()) { http_response_code(404); exit('سفارش پیدا نشد.'); }
     $authority=(string)($_POST['authority'] ?? '');
     $order=q('SELECT * FROM payment_orders WHERE authority=? AND user_id=?',[$authority,(int)$u['id']])->fetch();
     if ($order && $order['status']!=='paid') q("UPDATE payment_orders SET status='cancelled' WHERE id=?",[$order['id']]);
@@ -167,11 +301,15 @@ function payment_sandbox_cancel(array $u): never {
 function payment_callback(): never {
     $authority=$_GET['Authority'] ?? '';
     if (!is_string($authority) || !payment_authority($authority)) { http_response_code(400); exit('شناسه پرداخت معتبر نیست.'); }
+    // Only the two documented values count. A missing or unexpected Status is a
+    // malformed callback and must not close a live order as cancelled.
+    $status=strtoupper((string)($_GET['Status'] ?? ''));
+    if (!in_array($status,['OK','NOK'],true)) { http_response_code(400); exit('وضعیت پرداخت معتبر نیست.'); }
     $order=q('SELECT * FROM payment_orders WHERE authority=?',[$authority])->fetch();
     if (!$order) { http_response_code(404); exit('پرداخت پیدا نشد.'); }
-    if (strtoupper((string)($_GET['Status'] ?? ''))!=='OK') { q("UPDATE payment_orders SET status='cancelled' WHERE id=? AND status<>'paid'",[$order['id']]); flash('پرداخت لغو شد و سفارش بسته شد.','error'); redirect(($order['plan'] ?? '')==='cart'?'cart':'dashboard/subscription'); }
+    if ($status!=='OK') { q("UPDATE payment_orders SET status='cancelled' WHERE id=? AND status<>'paid'",[$order['id']]); payment_event('info','callback.cancelled',['order_id'=>(int)$order['id']]); flash('پرداخت لغو شد و سفارش بسته شد.','error'); redirect(($order['plan'] ?? '')==='cart'?'cart':'dashboard/subscription'); }
     try { $paid=payment_verify_order($order); $message=$paid?'پرداخت تأیید شد و دسترسی خریداری‌شده فعال شد.':'پرداخت تأیید نشد. اگر مبلغی کسر شده، تاریخچه پرداخت را بررسی کنید.'; }
-    catch (PaymentError $e) { $message=$e->getMessage(); }
+    catch (PaymentError $e) { $paid=false; $message=$e->getMessage(); payment_event('warning','callback.verify_error',['order_id'=>(int)$order['id'],'code'=>$e->gatewayCode]); }
     flash($message,isset($paid)&&$paid?'success':'error'); redirect('dashboard/payment-history');
 }
 function payment_checkout(): void {
@@ -249,7 +387,7 @@ function payment_history(array $u,bool $admin=false): void {
     echo '<section class="panel-card"><h2>تاریخچهٔ سفارش‌ها و پرداخت‌ها</h2><p>هر سفارش فقط پس از تأیید پرداخت، دسترسی خریداری‌شده را فعال می‌کند.</p>';
     if (!$rows) echo '<p>هنوز تراکنشی ثبت نشده است.</p>';
     $statusLabels=['paid'=>'پرداخت‌شده','pending'=>'در انتظار پرداخت','cancelled'=>'لغوشده','failed'=>'ناموفق','request_failed'=>'ناموفق','requesting'=>'در حال ثبت'];
-    foreach ($rows as $r) { $label=($r['plan'] ?? '')==='cart' ? 'سبد خرید' : (PLANS[$r['plan']]['name'] ?? 'پرداخت'); echo '<article><h3>'.h($label).' — '.money(intdiv((int)$r['amount_rial'],10)).'</h3><p>وضعیت: '.h($statusLabels[$r['status']] ?? $r['status']).' · پیگیری: '.h($r['ref_id'] ?? '—').'</p>'; if (!$admin && $r['authority'] && $r['status']!=='paid') { form_start('payment/retry'); echo '<input type="hidden" name="id" value="'.(int)$r['id'].'"><button class="btn btn-outline">بررسی مجدد پرداخت</button></form>'; } echo '</article>'; }
+    foreach ($rows as $r) { $label=($r['plan'] ?? '')==='cart' ? 'سبد خرید' : (PLANS[$r['plan']]['name'] ?? 'پرداخت'); echo '<article><h3>'.h($label).' — '.money(payment_rial_to_toman((int)$r['amount_rial'])).'</h3><p>وضعیت: '.h($statusLabels[$r['status']] ?? $r['status']).' · پیگیری: '.h($r['ref_id'] ?? '—').'</p>'; if (!$admin && $r['authority'] && $r['status']!=='paid') { form_start('payment/retry'); echo '<input type="hidden" name="id" value="'.(int)$r['id'].'"><button class="btn btn-outline">بررسی مجدد پرداخت</button></form>'; } echo '</article>'; }
     echo '</section>';
 }
 
@@ -307,30 +445,28 @@ function payment_cart_start(array $u): never {
         // tampered session or a price change can never lower the charged total.
         $fresh=cart_items();
         if (!$fresh || cart_total($fresh)!==$amount) { $pdo->rollBack(); flash('سبد خرید تغییر کرده است؛ دوباره بررسی کنید.','error'); redirect('cart'); }
-        q('INSERT INTO payment_orders(user_id,plan,amount_rial,amount_toman,request_key,status,cart_json) VALUES (?,?,?,?,?,?,?)',[$u['id'],'cart',$amount*10,$amount,$key,'requesting',$json]);
+        if (payment_rate_limited((int)$u['id'])) { $pdo->commit(); flash('یک دقیقه بعد دوباره تلاش کنید.','error'); redirect('cart'); }
+        q('INSERT INTO payment_orders(user_id,plan,amount_rial,amount_toman,currency,request_key,status,cart_json) VALUES (?,?,?,?,?,?,?,?)',[$u['id'],'cart',payment_toman_to_rial($amount),$amount,'IRR',$key,'requesting',$json]);
         $id=(int)$pdo->lastInsertId(); $pdo->commit();
     } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
-    if (payment_sandbox_enabled()) {
-        $authority=payment_sandbox_authority();
-        q("UPDATE payment_orders SET authority=?,status='pending' WHERE id=?",[$authority,$id]);
-        payment_redirect($authority);
-    }
-    try {
-        $result=payment_api('request',['amount'=>$amount*10,'currency'=>'IRR','description'=>'خرید سبد Noventix / '.$id,'callback_url'=>rtrim((string)config_value('PAYMENT_BASE_URL'),'/').'/payment/zarinpal/callback','metadata'=>['mobile'=>$u['phone']],'order_id'=>(string)$id]);
-        $data=$result['data'] ?? [];
-        if (($data['code'] ?? 0)!==100 || !payment_authority((string)($data['authority'] ?? ''))) throw new PaymentError('ساخت پرداخت در زرین‌پال موفق نبود.');
-        q("UPDATE payment_orders SET authority=?,status='pending' WHERE id=?",[$data['authority'],$id]);
-        payment_redirect($data['authority']);
-    } catch (PaymentError $e) { q("UPDATE payment_orders SET status='request_failed' WHERE id=? AND status='requesting'",[$id]); flash($e->getMessage(),'error'); redirect('cart'); }
+    payment_begin_checkout(q('SELECT * FROM payment_orders WHERE id=?',[$id])->fetch(),$u);
 }
 function payment_grant_cart(array $order,array $verification): bool {
-    if (!in_array($verification['code'] ?? 0,[100,101],true) || !preg_match('/^[0-9]{1,64}$/D',(string)($verification['ref_id'] ?? ''))) return false;
+    $code=(int)($verification['code'] ?? 0);
+    $ref=(string)($verification['ref_id'] ?? '');
+    if (!in_array($code,[100,101],true) || !preg_match('/^[0-9]{1,64}$/D',$ref)) return false;
     $items=json_decode((string)($order['cart_json'] ?? ''),true);
     if (!is_array($items) || !$items) return false;
+    $id=(int)$order['id'];
     $pdo=db(); $pdo->beginTransaction();
     try {
-        $existing=q('SELECT status FROM payment_orders WHERE id=?',[$order['id']])->fetchColumn();
-        if ($existing==='paid') { $pdo->commit(); return true; }
+        q('UPDATE users SET name=name WHERE id=?',[$order['user_id']]);
+        $now=gmdate('Y-m-d H:i:s');
+        if (!payment_claim_order($id,$ref,$code,$now)) {
+            $paid=(string)q('SELECT status FROM payment_orders WHERE id=?',[$id])->fetchColumn()==='paid';
+            $pdo->commit();
+            return $paid;
+        }
         // The stored cart is re-priced from the catalog; a course whose price
         // changed since checkout is refused instead of being granted for less.
         $catalog=cart_catalog(true); $plan=null;
@@ -342,21 +478,22 @@ function payment_grant_cart(array $order,array $verification): bool {
                 else q('INSERT OR IGNORE INTO enrollments(user_id,course_slug) VALUES (?,?)',[$order['user_id'],$item['slug']]);
                 // The purchase row is the permanent course entitlement; it
                 // survives a lapsed subscription and is what the admin panel reads.
-                if (db()->getAttribute(PDO::ATTR_DRIVER_NAME)==='mysql') q('INSERT IGNORE INTO course_purchases(user_id,course_slug,order_id) VALUES (?,?,?)',[$order['user_id'],$item['slug'],$order['id']]);
-                else q('INSERT OR IGNORE INTO course_purchases(user_id,course_slug,order_id) VALUES (?,?,?)',[$order['user_id'],$item['slug'],$order['id']]);
+                if (db()->getAttribute(PDO::ATTR_DRIVER_NAME)==='mysql') q('INSERT IGNORE INTO course_purchases(user_id,course_slug,order_id) VALUES (?,?,?)',[$order['user_id'],$item['slug'],$id]);
+                else q('INSERT OR IGNORE INTO course_purchases(user_id,course_slug,order_id) VALUES (?,?,?)',[$order['user_id'],$item['slug'],$id]);
             }
-            if (($item['type'] ?? '')==='plan') $plan=$item['slug'];
+            if (($item['type'] ?? '')==='plan') $plan=(string)($item['slug'] ?? '');
         }
         $subscriptionId=null;
-        if ($plan && isset(PLANS[$plan])) {
-            $now=gmdate('Y-m-d H:i:s'); $expires=entitlement_period_end(time());
+        if ($plan!==null) {
+            if (!isset(PLANS[$plan]) || $plan==='free' || (int)PLANS[$plan]['price']<=0) { $pdo->rollBack(); return false; }
+            $expires=entitlement_period_end(time());
             $fromPlan=plan_for(['id'=>$order['user_id']]);
             q("UPDATE subscriptions SET status='expired' WHERE user_id=? AND status='active'",[$order['user_id']]);
             q("INSERT INTO subscriptions(user_id,plan,status,starts_at,expires_at) VALUES (?,?,'active',?,?)",[$order['user_id'],$plan,$now,$expires]);
             $subscriptionId=(int)$pdo->lastInsertId();
             ws_subscription_changed((int)$order['user_id'],$fromPlan,$plan);
         }
-        q("UPDATE payment_orders SET status='paid',ref_id=?,subscription_id=?,paid_at=?,verify_code=? WHERE id=?",[(string)$verification['ref_id'],$subscriptionId,gmdate('Y-m-d H:i:s'),(int)$verification['code'],$order['id']]);
+        if ($subscriptionId!==null) q('UPDATE payment_orders SET subscription_id=? WHERE id=?',[$subscriptionId,$id]);
         $pdo->commit(); return true;
     } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
 }

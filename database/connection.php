@@ -995,6 +995,12 @@ function db(): PDO {
         $runNames=[];
         for ($i=0;$i<$runColumns->columnCount();$i++) $runNames[]=$runColumns->getColumnMeta($i)['name'];
         foreach (['assessment_key','assessment_version'] as $column) if (!in_array($column,$runNames,true)) $db->exec('ALTER TABLE workspace_runs ADD COLUMN '.$column.' '.($driver==='mysql'?'VARCHAR(64) NULL':'TEXT'));
+        // Payment currency arrives after the table did; every existing order
+        // was charged in Rial, which is the default.
+        $paymentColumns=$db->query('SELECT * FROM payment_orders LIMIT 0');
+        $hasPaymentCurrency=false;
+        for ($i=0;$i<$paymentColumns->columnCount();$i++) if ($paymentColumns->getColumnMeta($i)['name']==='currency') $hasPaymentCurrency=true;
+        if (!$hasPaymentCurrency) $db->exec("ALTER TABLE payment_orders ADD COLUMN currency VARCHAR(3) NOT NULL DEFAULT 'IRR'");
         return $db;
     } catch (Throwable $e) {
         // The database could not be opened or brought up to date. Every request

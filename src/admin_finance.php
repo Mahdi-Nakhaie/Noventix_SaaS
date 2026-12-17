@@ -40,7 +40,7 @@ function finance_order_toman(array $order): int {
     if (isset($order['amount_toman']) && $order['amount_toman']!==null && $order['amount_toman']!=='') {
         return (int)$order['amount_toman'];
     }
-    return intdiv((int)($order['amount_rial'] ?? 0),10);
+    return payment_rial_to_toman((int)($order['amount_rial'] ?? 0));
 }
 
 // The items of a cart order. A subscription order stores no cart; it is one

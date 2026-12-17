@@ -60,8 +60,11 @@ echo "\nplan purchase rule is central and correct\n";
 echo "\npayment amounts use the plan price and toman->rial factor\n";
 {
     same((int)PLANS['pro']['price']*10,89900000,'pro charges 89,900,000 rial for 8,990,000 toman');
+    same(payment_toman_to_rial(8990000),89900000,'the toman->rial helper adds one zero');
+    same(payment_rial_to_toman(89900000),8990000,'and the reverse helper removes it');
     $src=file_get_contents(ROOT.'/src/payments.php');
-    ok(str_contains($src,"(int)PLANS[\$selected]['price']*10"),'the order amount is derived from the plan price, not posted by the client');
+    ok(str_contains($src,"(int)PLANS[\$selected]['price']"),'the order amount is derived from the plan price, not posted by the client');
+    ok(str_contains($src,'payment_toman_to_rial($toman)'),'and converted through the one central helper');
     ok(!str_contains($src,'$_POST[\'amount\']'),'no client-submitted amount is trusted');
 }
 
