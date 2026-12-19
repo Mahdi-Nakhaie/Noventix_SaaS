@@ -43,7 +43,13 @@ $seoNonce=base64_encode(random_bytes(18));
 // generator, one value per response, nothing stored anywhere. Every other page
 // keeps exactly the policy it had: `style-src 'self'`, with no inline allowance.
 $styleNonce=in_array($path,['dashboard/workspace-foundation','dashboard/workspace-foundation/showcase','dashboard/workspace-shell'],true) ? " 'nonce-".$seoNonce."'" : '';
-header("Content-Security-Policy: default-src 'self'; img-src 'self' data: https://trustseal.enamad.ir; style-src 'self'".$styleNonce."; script-src 'self' 'nonce-".$seoNonce."'".$aparatPolicy."; frame-src 'self'".$aparatPolicy."; font-src 'self'; form-action 'self'; base-uri 'self'; frame-ancestors 'none'");
+// A purchase form posts to this site, and the server answers with a redirect
+// to the ZarinPal gateway. Browsers enforce form-action on that redirect too:
+// with only 'self' the redirect is blocked and the learner stays on the same
+// page, so the two gateway origins are named here as well (live and the
+// official ZarinPal sandbox selected by server configuration).
+$paymentFormAction=' https://payment.zarinpal.com https://sandbox.zarinpal.com';
+header("Content-Security-Policy: default-src 'self'; img-src 'self' data: https://trustseal.enamad.ir; style-src 'self'".$styleNonce."; script-src 'self' 'nonce-".$seoNonce."'".$aparatPolicy."; frame-src 'self'".$aparatPolicy."; font-src 'self'; form-action 'self'".$paymentFormAction."; base-uri 'self'; frame-ancestors 'none'");
 require_once dirname(__DIR__).'/src/app.php';
 require_once dirname(__DIR__).'/src/views.php';
 require_once dirname(__DIR__).'/src/router.php';

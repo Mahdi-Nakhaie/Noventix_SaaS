@@ -570,6 +570,26 @@ echo "a cart order for the plan cannot be slipped through after the plan left th
 }
 
 /* -------------------------------------------------------------------------
+ * Browser CSP: the purchase form may follow its redirect to the gateway
+ * ---------------------------------------------------------------------- */
+echo "the site CSP lets the purchase form follow its redirect to the gateway\n";
+{
+    $index=(string)file_get_contents(ROOT.'/public/index.php');
+    ok(str_contains($index,"form-action 'self'\".\$paymentFormAction.\";"),'the form-action directive carries the payment origins variable');
+    ok(preg_match('/\$paymentFormAction=\'([^\']*)\';/',$index,$m)===1,'the payment origins are defined in one place');
+    $origins=preg_split('/\s+/',trim($m[1] ?? ''),-1,PREG_SPLIT_NO_EMPTY);
+    putenv('ZARINPAL_SANDBOX=0');
+    $liveUrl=payment_checkout_url('A'.str_repeat('a',35));
+    putenv('ZARINPAL_SANDBOX=1');
+    $sandboxUrl=payment_checkout_url('S'.str_repeat('a',35));
+    putenv('ZARINPAL_SANDBOX=0');
+    $live=parse_url($liveUrl,PHP_URL_SCHEME).'://'.parse_url($liveUrl,PHP_URL_HOST);
+    $sandbox=parse_url($sandboxUrl,PHP_URL_SCHEME).'://'.parse_url($sandboxUrl,PHP_URL_HOST);
+    ok(in_array($live,$origins,true),'the live StartPay origin is allowed in form-action ('.$live.')');
+    ok(in_array($sandbox,$origins,true),'the official sandbox StartPay origin is allowed in form-action ('.$sandbox.')');
+}
+
+/* -------------------------------------------------------------------------
  * Credential exposure
  * ---------------------------------------------------------------------- */
 echo "the merchant ID never reaches a page, a public file or the source\n";
