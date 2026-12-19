@@ -17,6 +17,30 @@
     ? window.matchMedia("(prefers-reduced-motion: reduce)")
     : { matches: false };
 
+  /* The stylesheet owns every duration. The script asks for the one value it
+     has to time itself (how long the exit fade lasts), so a change to the
+     --nv-mo-exit token moves both sides together. */
+  function tokenMs(name, fallback) {
+    try {
+      var raw = window.getComputedStyle(body).getPropertyValue(name).trim();
+      if (!raw) return fallback;
+      if (raw.slice(-2) === "ms") return parseFloat(raw);
+      if (raw.slice(-1) === "s") return parseFloat(raw) * 1000;
+    } catch (error) { /* fall through to the fallback */ }
+    return fallback;
+  }
+
+  /* Slow hardware or a metered connection gets the lighter choreography: the
+     stylesheet drops the stagger and the shimmer when this class is present. */
+  (function detectLite() {
+    var connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    var cores = Number(navigator.hardwareConcurrency) || 0;
+    var memory = Number(navigator.deviceMemory) || 0;
+    if ((connection && connection.saveData) || (cores > 0 && cores <= 2) || (memory > 0 && memory <= 2)) {
+      body.classList.add("pn-lite");
+    }
+  })();
+
   /* ------------------------------------------------------------------ *
    * Sidebar collapse
    * ------------------------------------------------------------------ */
@@ -89,6 +113,57 @@
   var pendingHref = null;
   var progressTimer = null;
 
+  /* Exit fade: the region is allowed to finish fading before the swap, but a
+     slow response or a newer click never waits on it. 20ms short of the CSS
+     duration so the new region is already replacing the old one as it ends. */
+  var EXIT_MS = Math.max(0, tokenMs("--pn-mo-exit", 250) - 20);
+  var SKELETON_DELAY = 220;
+  var skeleton = null;
+  var skeletonTimer = null;
+
+  function now() {
+    return window.performance && window.performance.now ? window.performance.now() : Date.now();
+  }
+
+  /* A skeleton layer, shown only when a swap takes long enough to notice. It
+     sits above the fading region instead of replacing it, so nothing under it
+     is pushed around. */
+  function buildSkeleton() {
+    var layer = document.createElement("div");
+    layer.className = "pn-skeleton-layer";
+    layer.setAttribute("aria-hidden", "true");
+    layer.innerHTML =
+      '<span class="nv-skeleton pn-skeleton-layer__title"></span>' +
+      '<span class="nv-skeleton pn-skeleton-layer__line"></span>' +
+      '<span class="nv-skeleton pn-skeleton-layer__line pn-skeleton-layer__line--short"></span>' +
+      '<div class="pn-skeleton-layer__grid">' +
+        '<span class="nv-skeleton pn-skeleton-layer__card"></span>' +
+        '<span class="nv-skeleton pn-skeleton-layer__card"></span>' +
+        '<span class="nv-skeleton pn-skeleton-layer__card"></span>' +
+        '<span class="nv-skeleton pn-skeleton-layer__card"></span>' +
+      '</div>';
+    return layer;
+  }
+
+  function showSkeletonSoon() {
+    window.clearTimeout(skeletonTimer);
+    skeletonTimer = window.setTimeout(function () {
+      if (!pendingHref) return;
+      if (!skeleton) {
+        var host = content.parentNode;
+        if (!host) return;
+        skeleton = buildSkeleton();
+        host.insertBefore(skeleton, content);
+      }
+      skeleton.classList.add("is-on");
+    }, SKELETON_DELAY);
+  }
+
+  function hideSkeleton() {
+    window.clearTimeout(skeletonTimer);
+    if (skeleton) skeleton.classList.remove("is-on");
+  }
+
   function sectionOf(pathname) {
     if (pathname === "/dashboard" || pathname === "/dashboard/") return "";
     if (pathname.indexOf("/dashboard/") !== 0) return null;
@@ -125,8 +200,9 @@
   }
 
   function hideProgress() {
-    if (!progress) return;
     window.clearTimeout(progressTimer);
+    hideSkeleton();
+    if (!progress) return;
     progress.setAttribute("hidden", "");
     progress.classList.remove("is-running");
   }
@@ -152,14 +228,20 @@
     if (!crumb || !title) return;
     var full = crumb.querySelector(".pn-crumb__full");
     var short = crumb.querySelector(".pn-crumb__short");
+    var before = full ? full.textContent : crumb.textContent;
     if (full && short) {
       /* The phone bar shows the same shortened label the server renders. */
       full.textContent = title;
       short.textContent = title.length > 16 || title.indexOf(" و ") !== -1 ? title.split(" ")[0] : title;
       crumb.setAttribute("title", title);
-      return;
+    } else {
+      crumb.textContent = title;
     }
-    crumb.textContent = title;
+    if (before !== title && !reduceMotion.matches) {
+      crumb.classList.remove("is-swapping");
+      void crumb.offsetWidth;
+      crumb.classList.add("is-swapping");
+    }
   }
 
   function setTitle(title) {
@@ -217,8 +299,14 @@
     pendingHref = url.href;
 
     var previous = content;
+    var leaving = !reduceMotion.matches;
+    var leaveStart = 0;
     showProgress();
-    if (!reduceMotion.matches) previous.classList.add("is-leaving");
+    showSkeletonSoon();
+    if (leaving) {
+      previous.classList.add("is-leaving");
+      leaveStart = now();
+    }
 
     var request = { headers: { "X-Noventix-Partial": "1" }, credentials: "same-origin" };
     if (controller) request.signal = controller.signal;
@@ -242,21 +330,34 @@
         });
       })
       .then(function (result) {
-        if (!result) return;
+        if (!result) { hideProgress(); return; }
         /* A newer navigation may have started while this one was in flight. */
         if (pendingHref !== url.href) return;
-        previous.classList.remove("is-leaving");
-        if (!swap(result.html, result.title)) {
-          window.location.href = url.href;
-          return;
-        }
-        if (settings.push !== false) {
-          window.history.pushState({ pn: true, scroll: 0 }, "", url.href);
-        }
-        setActive(url.pathname);
-        scrollTop();
-        hideProgress();
-        pendingHref = null;
+        /* The response is here; only the short exit remainder is left, so the
+           skeleton (meant for a slow network) must not start now. */
+        window.clearTimeout(skeletonTimer);
+        /* Give the exit fade the rest of its short run; a response that took
+           longer than the fade swaps at once. */
+        var wait = leaving ? Math.max(0, EXIT_MS - (now() - leaveStart)) : 0;
+        window.setTimeout(function () {
+          if (pendingHref !== url.href) return;
+          try {
+            previous.classList.remove("is-leaving");
+            if (!swap(result.html, result.title)) {
+              window.location.href = url.href;
+              return;
+            }
+            if (settings.push !== false) {
+              window.history.pushState({ pn: true, scroll: 0 }, "", url.href);
+            }
+            setActive(url.pathname);
+            scrollTop();
+            hideProgress();
+            pendingHref = null;
+          } catch (error) {
+            window.location.href = url.href;
+          }
+        }, wait);
       })
       .catch(function (error) {
         if (error && error.name === "AbortError") return;
@@ -266,9 +367,110 @@
       });
   }
 
+  /* ------------------------------------------------------------------ *
+   * Collapsed rail tooltips
+   * ------------------------------------------------------------------ *
+     In the collapsed rail the label text is hidden and the item's title
+     attribute is the only copy left. Browsers show that title late and
+     unstyled, so this shows the same text after a short pause next to the
+     icon. While the tip is up the title is parked so the native tooltip
+     cannot double it, and put back as soon as the tip hides. */
+  var railTip = null;
+  var railTipTimer = null;
+  var railTipTarget = null;
+  var railTipPending = null;
+  var sidebar = nav.closest(".sidebar");
+
+  function railItem(event) {
+    if (!sidebar || !body.classList.contains("pn-collapsed") || window.innerWidth <= 1180) return null;
+    if (!event.target || !event.target.closest) return null;
+    var item = event.target.closest(".pn-nav__item, .pn-side__link, .pn-side__logout");
+    return item && sidebar.contains(item) ? item : null;
+  }
+
+  function clearRailTip() {
+    window.clearTimeout(railTipTimer);
+    railTipPending = null;
+    if (railTipTarget) {
+      var parked = railTipTarget.getAttribute("data-pn-tip");
+      if (parked !== null) {
+        railTipTarget.setAttribute("title", parked);
+        railTipTarget.removeAttribute("data-pn-tip");
+      }
+      railTipTarget = null;
+    }
+    if (railTip) railTip.classList.remove("is-on");
+  }
+
+  function placeRailTip(item) {
+    var rect = item.getBoundingClientRect();
+    var tipRect = railTip.getBoundingClientRect();
+    var rtl = window.getComputedStyle(item).direction === "rtl";
+    var gap = 10;
+    var left = rtl ? rect.left - tipRect.width - gap : rect.right + gap;
+    left = Math.max(8, Math.min(window.innerWidth - tipRect.width - 8, left));
+    var top = rect.top + (rect.height - tipRect.height) / 2;
+    top = Math.max(8, Math.min(window.innerHeight - tipRect.height - 8, top));
+    railTip.style.left = Math.round(left) + "px";
+    railTip.style.top = Math.round(top) + "px";
+  }
+
+  function showRailTip(item) {
+    var label = item.getAttribute("title") || item.getAttribute("data-pn-tip");
+    if (!label) return;
+    if (!railTip) {
+      railTip = document.createElement("div");
+      railTip.className = "pn-rail-tip";
+      railTip.id = "pn-rail-tip";
+      railTip.setAttribute("role", "tooltip");
+      document.body.appendChild(railTip);
+    }
+    railTipTarget = item;
+    if (item.getAttribute("title") !== null) {
+      item.setAttribute("data-pn-tip", label);
+      item.removeAttribute("title");
+    }
+    railTip.textContent = label;
+    placeRailTip(item);
+    railTip.classList.add("is-on");
+  }
+
+  function queueRailTip(item) {
+    if (!item || item === railTipTarget || item === railTipPending) return;
+    railTipPending = item;
+    window.clearTimeout(railTipTimer);
+    railTipTimer = window.setTimeout(function () {
+      railTipPending = null;
+      showRailTip(item);
+    }, 140);
+  }
+
+  if (sidebar) {
+    sidebar.addEventListener("pointerover", function (event) {
+      if (event.pointerType === "touch") return;
+      var item = railItem(event);
+      if (item) queueRailTip(item);
+    });
+    sidebar.addEventListener("pointerout", function (event) {
+      var item = railItem(event);
+      if (!item) return;
+      if (event.relatedTarget && item.contains(event.relatedTarget)) return;
+      clearRailTip();
+    });
+    sidebar.addEventListener("focusin", function (event) {
+      var item = railItem(event);
+      if (item) queueRailTip(item);
+    });
+    sidebar.addEventListener("focusout", clearRailTip);
+    sidebar.addEventListener("scroll", clearRailTip, { passive: true });
+  }
+
+  window.addEventListener("resize", clearRailTip, { passive: true });
+
   document.addEventListener("click", function (event) {
     var toggle = event.target.closest("[data-pn-collapse]");
     if (toggle) {
+      clearRailTip();
       body.classList.toggle("pn-collapsed");
       writeCollapsed(body.classList.contains("pn-collapsed"));
       syncCollapseButton();
@@ -307,7 +509,15 @@
     if (controller) controller.abort();
     controller = window.AbortController ? new AbortController() : null;
     pendingHref = target;
+    var previous = content;
+    var leaving = !reduceMotion.matches;
+    var leaveStart = 0;
     showProgress();
+    showSkeletonSoon();
+    if (leaving) {
+      previous.classList.add("is-leaving");
+      leaveStart = now();
+    }
     var request = { headers: { "X-Noventix-Partial": "1" }, credentials: "same-origin" };
     if (controller) request.signal = controller.signal;
     fetch(target, request)
@@ -320,18 +530,25 @@
       })
       .then(function (result) {
         if (pendingHref !== target) return;
-        if (!swap(result.html, result.title)) {
-          window.location.reload();
-          return;
-        }
-        setActive(window.location.pathname);
-        hideProgress();
-        pendingHref = null;
-        var y = typeof state.scroll === "number" ? state.scroll : 0;
-        window.scrollTo(0, y);
+        window.clearTimeout(skeletonTimer);
+        var wait = leaving ? Math.max(0, EXIT_MS - (now() - leaveStart)) : 0;
+        window.setTimeout(function () {
+          if (pendingHref !== target) return;
+          previous.classList.remove("is-leaving");
+          if (!swap(result.html, result.title)) {
+            window.location.reload();
+            return;
+          }
+          setActive(window.location.pathname);
+          hideProgress();
+          pendingHref = null;
+          var y = typeof state.scroll === "number" ? state.scroll : 0;
+          window.scrollTo(0, y);
+        }, wait);
       })
       .catch(function (error) {
         if (error && error.name === "AbortError") return;
+        previous.classList.remove("is-leaving");
         hideProgress();
         window.location.reload();
       });
@@ -380,7 +597,7 @@
     for (var n = 0; n < numbers.length; n++) {
       (function (node) {
         var target = Number(node.getAttribute("data-count"));
-        if (!isFinite(target) || target <= 0 || reduceMotion.matches) return;
+        if (!isFinite(target) || target <= 0 || reduceMotion.matches || body.classList.contains("pn-lite")) return;
         var started = 0;
         var span = 720;
         node.textContent = fa(0);

@@ -24,11 +24,20 @@ body.is-panel:not(.is-admin) {
   --pn-radius-sm: var(--nv-r-md);
   --pn-side-w: var(--nv-sidebar);
   --pn-ease: var(--nv-ease);
+  /* Motion aliases: panel rules name motion once here, design-system owns the values. */
+  --pn-mo-hover: var(--nv-mo-hover);
+  --pn-mo-state: var(--nv-mo-state);
+  --pn-mo-enter: var(--nv-mo-enter);
+  --pn-mo-exit: var(--nv-mo-exit);
+  --pn-mo-stagger: var(--nv-mo-stagger);
+  --pn-mo-ease: var(--nv-mo-ease);
+  --pn-mo-enter-ease: var(--nv-mo-enter-ease);
+  --pn-mo-exit-ease: var(--nv-mo-exit-ease);
   font-family: var(--nv-font-fa);
   grid-template-columns: var(--pn-side-w) minmax(0, 1fr);
   background: var(--pn-bg);
   color: var(--pn-ink);
-  transition: grid-template-columns 0.28s var(--pn-ease);
+  transition: grid-template-columns var(--pn-mo-state) var(--pn-mo-ease);
 }
 
 body.is-panel.pn-collapsed:not(.is-admin) { --pn-side-w: var(--nv-sidebar-collapsed); }
@@ -135,7 +144,7 @@ body.is-panel:not(.is-admin) .sidebar {
   background: transparent;
   color: #b9aed0;
   cursor: pointer;
-  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+  transition: background-color var(--pn-mo-hover) var(--pn-mo-ease), color var(--pn-mo-hover) var(--pn-mo-ease), border-color var(--pn-mo-hover) var(--pn-mo-ease);
 }
 
 .pn-collapse:hover {
@@ -144,7 +153,7 @@ body.is-panel:not(.is-admin) .sidebar {
   color: #fff;
 }
 
-.pn-collapse svg { transition: transform 0.28s var(--pn-ease); }
+.pn-collapse svg { transition: transform var(--pn-mo-state) var(--pn-mo-ease); }
 
 body.pn-collapsed .pn-collapse svg { transform: rotate(180deg); }
 
@@ -187,7 +196,7 @@ body.is-panel:not(.is-admin) .pn-nav__item {
   font-size: 0.875rem;
   font-weight: 600;
   text-decoration: none;
-  transition: background-color 0.16s ease, color 0.16s ease;
+  transition: background-color var(--pn-mo-state) var(--pn-mo-ease), color var(--pn-mo-state) var(--pn-mo-ease);
 }
 
 body.is-panel:not(.is-admin) .pn-nav__item:hover {
@@ -201,7 +210,9 @@ body.is-panel:not(.is-admin) .pn-nav__item.is-active {
   font-weight: 700;
 }
 
-body.is-panel:not(.is-admin) .pn-nav__item.is-active::before {
+/* The gold rail is always present and slides out of its centre line: toggling
+   the class never swaps a pseudo-element in from nothing, so the mark moves. */
+body.is-panel:not(.is-admin) .pn-nav__item::before {
   content: "";
   position: absolute;
   inset-block: 9px;
@@ -209,9 +220,17 @@ body.is-panel:not(.is-admin) .pn-nav__item.is-active::before {
   width: 3px;
   border-radius: 0 3px 3px 0;
   background: var(--pn-gold);
+  opacity: 0;
+  transform: scaleY(0.35);
+  transition: opacity var(--pn-mo-state) var(--pn-mo-ease), transform var(--pn-mo-state) var(--pn-mo-enter-ease);
 }
 
-[dir="rtl"] body.is-panel:not(.is-admin) .pn-nav__item.is-active::before { border-radius: 3px 0 0 3px; }
+body.is-panel:not(.is-admin) .pn-nav__item.is-active::before {
+  opacity: 1;
+  transform: none;
+}
+
+[dir="rtl"] body.is-panel:not(.is-admin) .pn-nav__item::before { border-radius: 3px 0 0 3px; }
 
 /* A section's sub-pages (e.g. /dashboard/workspace) keep their parent marked,
    but lighter than the exact page so the two levels stay distinguishable. */
@@ -221,13 +240,11 @@ body.is-panel:not(.is-admin) .pn-nav__item.is-parent {
 }
 
 body.is-panel:not(.is-admin) .pn-nav__item.is-parent::before {
-  content: "";
-  position: absolute;
   inset-block: 12px;
-  inset-inline-start: -0.7rem;
-  width: 3px;
   border-radius: 3px;
   background: rgba(184, 134, 11, 0.55);
+  opacity: 1;
+  transform: none;
 }
 
 body.is-panel:not(.is-admin) .pn-nav__icon {
@@ -238,9 +255,14 @@ body.is-panel:not(.is-admin) .pn-nav__icon {
   flex: none;
   color: currentColor;
   opacity: 0.85;
+  transition: transform var(--pn-mo-hover) var(--pn-mo-ease), opacity var(--pn-mo-hover) var(--pn-mo-ease);
 }
 
-body.is-panel:not(.is-admin) .pn-nav__item.is-active .pn-nav__icon { opacity: 1; }
+body.is-panel:not(.is-admin) .pn-nav__item.is-active .pn-nav__icon { opacity: 1; transform: scale(1.05); }
+
+@media (hover: hover) {
+  body.is-panel:not(.is-admin) .pn-nav__item:hover .pn-nav__icon { transform: translateY(-1px) scale(1.06); }
+}
 
 body.is-panel:not(.is-admin) .pn-nav__text {
   min-width: 0;
@@ -273,7 +295,7 @@ body.is-panel:not(.is-admin) .pn-nav__text {
   text-align: start;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 0.16s ease, color 0.16s ease;
+  transition: background-color var(--pn-mo-hover) var(--pn-mo-ease), color var(--pn-mo-hover) var(--pn-mo-ease);
 }
 
 .pn-side__link:hover,
@@ -303,7 +325,7 @@ body.is-panel.pn-collapsed:not(.is-admin) .pn-side__head {
 body.is-panel.pn-collapsed:not(.is-admin) .pn-brand { flex: 0 0 auto; justify-content: center; }
 body.is-panel.pn-collapsed:not(.is-admin) .pn-nav { padding-inline: 0.55rem; }
 body.is-panel.pn-collapsed:not(.is-admin) .pn-nav__item { justify-content: center; padding-inline: 0; }
-body.is-panel.pn-collapsed:not(.is-admin) .pn-nav__item.is-active::before { inset-inline-start: -0.55rem; }
+body.is-panel.pn-collapsed:not(.is-admin) .pn-nav__item::before { inset-inline-start: -0.55rem; }
 body.is-panel.pn-collapsed:not(.is-admin) .pn-side__link,
 body.is-panel.pn-collapsed:not(.is-admin) .pn-side__logout { justify-content: center; padding-inline: 0; }
 
@@ -459,7 +481,8 @@ body.is-panel:not(.is-admin) .panel-content {
   flex-direction: column;
   gap: 1.5rem;
   overflow: visible;
-  animation: pn-enter 220ms var(--pn-ease) both;
+  animation: pn-enter var(--pn-mo-enter) var(--pn-mo-enter-ease) backwards;
+  transition: opacity var(--pn-mo-exit) var(--pn-mo-exit-ease), transform var(--pn-mo-exit) var(--pn-mo-exit-ease);
 }
 
 /* Flash messages arrive inside the swapped region; they should not re-apply
@@ -470,17 +493,20 @@ body.is-panel:not(.is-admin) .panel-content > .container {
   padding: 0;
 }
 
+/* The region itself only fades; the subtle rise belongs to its children, which
+   arrive one step apart (see the motion block at the end of this file). */
 @keyframes pn-enter {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: none; }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
-/* The outgoing region fades before the new one is inserted. */
+/* The outgoing region fades before the new one is inserted. The class stays on
+   for the whole wait, so the fade can finish instead of being cut by the swap. */
 body.is-panel:not(.is-admin) .panel-content.is-leaving {
   animation: none;
   opacity: 0;
   transform: translateY(-6px);
-  transition: opacity 150ms ease, transform 150ms ease;
+  pointer-events: none;
 }
 
 /* A hairline progress bar under the top bar, shown only for slow requests. */
@@ -582,13 +608,16 @@ body.is-panel:not(.is-admin) .panel-card {
   border-radius: var(--pn-radius);
   padding: clamp(1.25rem, 2.2vw, 1.75rem);
   box-shadow: 0 1px 2px rgba(28, 20, 48, 0.04);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: border-color var(--pn-mo-hover) var(--pn-mo-ease), box-shadow var(--pn-mo-hover) var(--pn-mo-ease), transform var(--pn-mo-hover) var(--pn-mo-ease);
 }
 
 body.is-panel:not(.is-admin) .panel-card:hover {
-  transform: none;
-  box-shadow: 0 1px 2px rgba(28, 20, 48, 0.04);
+  box-shadow: 0 8px 22px -18px rgba(28, 20, 48, 0.3);
   border-color: #ddd7ea;
+}
+
+@media (hover: hover) {
+  body.is-panel:not(.is-admin) .panel-card:hover { transform: translateY(-1px); }
 }
 
 body.is-panel:not(.is-admin) .panel-card h2 {
@@ -791,12 +820,21 @@ body.is-panel:not(.is-admin) .panel-card tbody td {
   text-align: center;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color var(--nv-t-fast) var(--nv-ease), border-color var(--nv-t-fast) var(--nv-ease), color var(--nv-t-fast) var(--nv-ease), box-shadow var(--nv-t-fast) var(--nv-ease);
+  transition: background-color var(--pn-mo-hover) var(--pn-mo-ease), border-color var(--pn-mo-hover) var(--pn-mo-ease), color var(--pn-mo-hover) var(--pn-mo-ease), box-shadow var(--pn-mo-hover) var(--pn-mo-ease), transform var(--pn-mo-hover) var(--pn-mo-ease);
 }
 
 .pn-btn:focus-visible { outline: 2px solid var(--nv-primary); outline-offset: 2px; }
 .pn-btn:disabled, .pn-btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; box-shadow: none; }
 .pn-btn[aria-busy="true"] { cursor: progress; opacity: .75; }
+
+@media (hover: hover) {
+  body.is-panel:not(.is-admin) .pn-btn:hover:not(:disabled):not([aria-disabled="true"]) { transform: translateY(-1px); }
+}
+
+body.is-panel:not(.is-admin) .pn-btn:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: translateY(1px) scale(.985);
+  transition-duration: var(--nv-t-fast);
+}
 
 .pn-btn--primary {
   background: var(--nv-primary);
@@ -2590,12 +2628,10 @@ body.is-panel:not(.is-admin) .pn-link-button {
 }
 
 body.is-panel:not(.is-admin) .pn-projects.is-revealed .pn-project {
-  animation: pn-project-in 420ms var(--nv-ease-in) both;
-  animation-delay: calc(var(--i, 0) * 40ms);
-}
-
-body.is-panel:not(.is-admin) .pn-project {
-  will-change: transform, opacity;
+  animation: pn-project-in 460ms var(--pn-mo-enter-ease) backwards;
+  animation-delay: calc(var(--i, 0) * var(--pn-mo-stagger));
+  /* `backwards`, not `both`: a forwards fill would keep `transform: none`
+     winning over the card's hover lift after the entrance has finished. */
 }
 
 /* --- Narrow screens ------------------------------------------------------ */
@@ -3261,13 +3297,13 @@ body.is-panel:not(.is-admin) .pn-challenge__guide:hover { color: var(--nv-purple
    and transform run, and the stagger repeats over five columns so a long
    catalogue never queues up a visible cascade. */
 body.is-panel:not(.is-admin) .pn-challenges__grid > .pn-challenge {
-  animation: pn-card-in 380ms var(--nv-ease-in) both;
+  animation: pn-card-in 420ms var(--pn-mo-enter-ease) backwards;
 }
 
-body.is-panel:not(.is-admin) .pn-challenges__grid > .pn-challenge:nth-child(5n+2) { animation-delay: 30ms; }
-body.is-panel:not(.is-admin) .pn-challenges__grid > .pn-challenge:nth-child(5n+3) { animation-delay: 60ms; }
-body.is-panel:not(.is-admin) .pn-challenges__grid > .pn-challenge:nth-child(5n+4) { animation-delay: 90ms; }
-body.is-panel:not(.is-admin) .pn-challenges__grid > .pn-challenge:nth-child(5n) { animation-delay: 120ms; }
+body.is-panel:not(.is-admin) .pn-challenges__grid > .pn-challenge:nth-child(5n+2) { animation-delay: 60ms; }
+body.is-panel:not(.is-admin) .pn-challenges__grid > .pn-challenge:nth-child(5n+3) { animation-delay: 120ms; }
+body.is-panel:not(.is-admin) .pn-challenges__grid > .pn-challenge:nth-child(5n+4) { animation-delay: 180ms; }
+body.is-panel:not(.is-admin) .pn-challenges__grid > .pn-challenge:nth-child(5n) { animation-delay: 240ms; }
 
 @keyframes pn-card-in {
   from { opacity: 0; transform: translateY(10px); }
@@ -3604,7 +3640,7 @@ body.is-panel:not(.is-admin) .pn-limit__actions .pn-btn[hidden] { display: none;
   body.is-panel.pn-collapsed:not(.is-admin) .pn-side__link span,
   body.is-panel.pn-collapsed:not(.is-admin) .pn-side__logout span { display: inline; }
   body.is-panel.pn-collapsed:not(.is-admin) .pn-nav__item { justify-content: flex-start; padding-inline: 0.7rem; }
-  body.is-panel.pn-collapsed:not(.is-admin) .pn-nav__item.is-active::before { inset-inline-start: -0.7rem; }
+  body.is-panel.pn-collapsed:not(.is-admin) .pn-nav__item::before { inset-inline-start: -0.7rem; }
   body.is-panel.pn-collapsed:not(.is-admin) .pn-side__link,
   body.is-panel.pn-collapsed:not(.is-admin) .pn-side__logout { justify-content: flex-start; padding-inline: 0.7rem; }
   body.is-panel.pn-collapsed:not(.is-admin) .pn-side__head {
@@ -8019,9 +8055,8 @@ body.is-panel:not(.is-admin) .act-tip {
   opacity: 0;
   visibility: hidden;
   transform: translateY(4px) scale(0.96);
-  transition: opacity 0.14s ease, transform 0.14s var(--pn-ease), visibility 0.14s;
+  transition: opacity var(--nv-mo-hover, 200ms) var(--nv-mo-ease, ease), transform var(--nv-mo-hover, 200ms) var(--nv-mo-ease, ease), visibility var(--nv-mo-hover, 200ms);
   pointer-events: none;
-  will-change: transform, opacity;
 }
 
 body.is-panel:not(.is-admin) .act-tip.is-on {
@@ -8385,4 +8420,204 @@ body.is-panel:not(.is-admin) .messages-page .empty-state {
   border-radius: var(--pn-radius-sm);
   color: var(--pn-muted);
   font-size: var(--pn-text-body);
+}
+
+/* ==========================================================================
+   Motion system
+   --------------------------------------------------------------------------
+   One choreography for the panel: hover and press 200ms, sidebar state 340ms,
+   page enter 500ms and exit 250ms, a 60ms stagger step. Every value comes from
+   the --nv-mo-* tokens in design-system.css (aliased as --pn-mo-* at the top
+   of this file). Only opacity and transform move, so nothing here can shift
+   layout, and the block sits last on purpose: it refines the rules above
+   without them having to know about it.
+   ========================================================================== */
+
+/* --- Page entrance: the region fades in and its first blocks follow with a
+       short staggered rise. Only the first five children carry a step, so a
+       long page never queues up a visible cascade. Dialogs, scripts and
+       stylesheets are left alone: a closed dialog must open with its own
+       animation, not this one. --- */
+@keyframes pn-item-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+body.is-panel:not(.is-admin) .panel-content > *:not(dialog):not(script):not(style) {
+  animation: pn-item-in 440ms var(--pn-mo-enter-ease) backwards;
+}
+
+body.is-panel:not(.is-admin) .panel-content > :nth-child(1) { animation-delay: 0ms; }
+body.is-panel:not(.is-admin) .panel-content > :nth-child(2) { animation-delay: calc(var(--pn-mo-stagger) * 1); }
+body.is-panel:not(.is-admin) .panel-content > :nth-child(3) { animation-delay: calc(var(--pn-mo-stagger) * 2); }
+body.is-panel:not(.is-admin) .panel-content > :nth-child(4) { animation-delay: calc(var(--pn-mo-stagger) * 3); }
+body.is-panel:not(.is-admin) .panel-content > :nth-child(n+5) { animation-delay: calc(var(--pn-mo-stagger) * 4); }
+
+/* The page's own title bar updates with the swapped region; a short rise keeps
+   the new name from snapping in while the rest of the bar stays still. */
+@keyframes pn-crumb-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+
+body.is-panel:not(.is-admin) .pn-crumb > strong.is-swapping {
+  animation: pn-crumb-in 320ms var(--pn-mo-enter-ease) backwards;
+}
+
+/* --- Mobile drawer: the sheet slides over 340ms and the dim backdrop fades
+       with it. The backdrop is always present on narrow screens and only its
+       opacity and visibility change, so opening and closing both animate. --- */
+@media (max-width: 1180px) {
+  body.is-panel:not(.is-admin) .sidebar {
+    transition: transform var(--pn-mo-state) var(--pn-mo-ease), visibility 0s linear var(--pn-mo-state);
+  }
+
+  body.is-panel.nav-open:not(.is-admin) .sidebar {
+    transition: transform var(--pn-mo-state) var(--pn-mo-ease), visibility 0s linear 0s;
+  }
+
+  body.is-panel:not(.is-admin)::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    background: rgba(20, 14, 32, 0.42);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity var(--pn-mo-state) var(--pn-mo-ease), visibility 0s linear var(--pn-mo-state);
+  }
+
+  body.is-panel.nav-open:not(.is-admin)::after {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition: opacity var(--pn-mo-state) var(--pn-mo-ease), visibility 0s linear 0s;
+  }
+}
+
+/* --- Collapsed rail tooltip: the label parked in the item's title attribute
+       is shown after a short pause beside the icon. --- */
+body.is-panel:not(.is-admin) .pn-rail-tip {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  z-index: 96;
+  max-inline-size: 18rem;
+  padding: 0.4rem 0.75rem;
+  border-radius: 9px;
+  background: #241a33;
+  color: #fff;
+  font-size: var(--pn-text-micro);
+  font-weight: 600;
+  line-height: 1.7;
+  white-space: nowrap;
+  box-shadow: 0 10px 24px -14px rgba(20, 14, 32, 0.55);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(2px);
+  pointer-events: none;
+  transition: opacity var(--pn-mo-hover) var(--pn-mo-ease), transform var(--pn-mo-hover) var(--pn-mo-ease), visibility 0s linear var(--pn-mo-hover);
+}
+
+body.is-panel:not(.is-admin) .pn-rail-tip.is-on {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0s;
+}
+
+/* --- Skeleton: shown over the content area only when a swap takes long
+       enough to notice. It is a layer above the fading region, never a
+       placeholder that replaces content, so it cannot shift layout. --- */
+body.is-panel:not(.is-admin) .panel-body { position: relative; }
+
+body.is-panel:not(.is-admin) .pn-skeleton-layer {
+  position: absolute;
+  inset-block-start: calc(var(--pn-topbar-h, 68px) + 2px);
+  inset-inline: 0;
+  z-index: 6;
+  display: grid;
+  gap: 1.1rem;
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding: clamp(1.25rem, 2.6vw, 2.25rem);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity var(--pn-mo-hover) var(--pn-mo-ease), visibility 0s linear var(--pn-mo-hover);
+}
+
+body.is-panel:not(.is-admin) .pn-skeleton-layer.is-on {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity var(--pn-mo-hover) var(--pn-mo-ease), visibility 0s linear 0s;
+}
+
+.pn-skeleton-layer__title { inline-size: min(14rem, 45%); block-size: 26px; border-radius: 8px; }
+.pn-skeleton-layer__line { inline-size: min(30rem, 80%); block-size: 14px; }
+.pn-skeleton-layer__line--short { inline-size: min(20rem, 55%); }
+
+.pn-skeleton-layer__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  margin-block-start: 0.4rem;
+}
+
+.pn-skeleton-layer__card { block-size: clamp(7rem, 14vw, 9.5rem); border-radius: var(--nv-r-lg); }
+
+@media (max-width: 640px) {
+  .pn-skeleton-layer__grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* --- Disclosure: a <details> block opens and closes by its own height where
+       the browser can interpolate to auto. Elsewhere it snaps exactly as
+       before; no script and no fixed height is involved. --- */
+@supports (interpolate-size: allow-keywords) {
+  body.is-panel:not(.is-admin) details { interpolate-size: allow-keywords; }
+
+  body.is-panel:not(.is-admin) details::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition: block-size var(--pn-mo-state) var(--pn-mo-ease), content-visibility var(--pn-mo-state) allow-discrete;
+  }
+
+  body.is-panel:not(.is-admin) details[open]::details-content { block-size: auto; }
+}
+
+/* --- Low-power devices: the script flags slow hardware and metered data with
+       `.pn-lite`. Stagger, card cascades and the shimmer stop; the simple
+       fade still marks the change without asking for more frames. --- */
+body.is-panel.pn-lite:not(.is-admin) .panel-content > *:not(dialog):not(script):not(style),
+body.is-panel.pn-lite:not(.is-admin) .pn-projects.is-revealed .pn-project,
+body.is-panel.pn-lite:not(.is-admin) .pn-challenges__grid > .pn-challenge { animation: none; }
+
+body.is-panel.pn-lite:not(.is-admin) .panel-content { animation-duration: 320ms; }
+
+body.is-panel.pn-lite:not(.is-admin) details::details-content { transition: none; }
+
+body.is-panel.pn-lite:not(.is-admin) .nv-skeleton {
+  animation: none;
+  background: var(--nv-surface-2);
+}
+
+/* --- Reduced motion: nothing moves, nothing waits on a delay. The global
+       rule earlier in this file already shortens durations; these remove the
+       remaining transforms, delays and the drawer's slide. --- */
+@media (prefers-reduced-motion: reduce) {
+  body.is-panel:not(.is-admin) .panel-content > *:not(dialog):not(script):not(style),
+  body.is-panel:not(.is-admin) .pn-projects.is-revealed .pn-project,
+  body.is-panel:not(.is-admin) .pn-challenges__grid > .pn-challenge,
+  body.is-panel:not(.is-admin) .pn-crumb > strong.is-swapping { animation: none; }
+
+  body.is-panel:not(.is-admin) .panel-content,
+  body.is-panel:not(.is-admin) .panel-content.is-leaving { transition: none; }
+
+  body.is-panel:not(.is-admin) .pn-rail-tip,
+  body.is-panel:not(.is-admin) .pn-skeleton-layer,
+  body.is-panel:not(.is-admin) .sidebar { transition: none; }
+
+  body.is-panel:not(.is-admin) details::details-content { transition: none; }
 }

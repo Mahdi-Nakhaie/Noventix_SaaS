@@ -112,7 +112,7 @@ function head_page(string $title,string $description='',bool $panel=false,bool $
     // no grey band under the header or above the footer. The body carries that
     // surface, so the colour cannot stop halfway down the page.
     $communitySurface=!$panel && ($path==='community' || str_starts_with($path,'community/') || str_starts_with($path,'member/'));
-    echo '<link rel="stylesheet" href="/assets/style.css?v=55">'.($adminPanel?'<link rel="stylesheet" href="/assets/design-system.css?v=1"><link rel="stylesheet" href="/assets/admin.css?v=1">':($panel?'<link rel="stylesheet" href="/assets/design-system.css?v=1"><link rel="stylesheet" href="/assets/panel.css?v='.$assetVer('panel.css').'"><script src="/assets/nv-select.js?v='.$assetVer('nv-select.js').'" defer></script><script src="/assets/panel.js?v='.$assetVer('panel.js').'" defer></script>':'')).'<script src="/assets/app.js?v=7" defer></script><script src="/assets/playback-events.js" defer></script>'.$darychehAssets.$helpAssets.$supportAssets.$gamificationAssets.$workspaceAppAssets.'</head><body class="'.($panel?'is-panel':'').($adminPanel?' is-admin':'').($communitySurface?' is-community-surface':'').'"'.($panel && !$adminPanel?' data-pn-spa="'.h(implode(',',PANEL_SPA_SECTIONS)).'"':'').'>';
+    echo '<link rel="stylesheet" href="/assets/style.css?v=55">'.($adminPanel?'<link rel="stylesheet" href="/assets/design-system.css?v=2"><link rel="stylesheet" href="/assets/admin.css?v=1">':($panel?'<link rel="stylesheet" href="/assets/design-system.css?v=2"><link rel="stylesheet" href="/assets/panel.css?v='.$assetVer('panel.css').'"><script src="/assets/nv-select.js?v='.$assetVer('nv-select.js').'" defer></script><script src="/assets/panel.js?v='.$assetVer('panel.js').'" defer></script>':'')).'<script src="/assets/app.js?v=7" defer></script><script src="/assets/playback-events.js" defer></script>'.$darychehAssets.$helpAssets.$supportAssets.$gamificationAssets.$workspaceAppAssets.'</head><body class="'.($panel?'is-panel':'').($adminPanel?' is-admin':'').($communitySurface?' is-community-surface':'').'"'.($panel && !$adminPanel?' data-pn-spa="'.h(implode(',',PANEL_SPA_SECTIONS)).'"':'').'>';
     echo '<div class="noventix-loading" id="noventix-loading" role="status" aria-live="polite" hidden><div class="noventix-loading-card"><span class="noventix-loading-mark" aria-hidden="true">N</span><strong>Noventix</strong><span class="noventix-loading-track" aria-hidden="true"><span></span></span><p>در حال آماده‌سازی فضای یادگیری...</p></div></div>';
     if ($panel) { $GLOBALS['panel_shell']=!$adminPanel; panel_nav(); return; }
     echo '<header class="site-header"><div class="container header-inner"><a href="/" class="brand" aria-label="Noventix، صفحه اصلی"><img src="/assets/noventix-logo.webp?v=2" alt="Noventix" width="72" height="72"><span class="brand-name" lang="en" dir="ltr">Noventix</span></a><nav class="main-nav" aria-label="ناوبری اصلی">';
@@ -246,9 +246,9 @@ function panel_nav(): void {
         if ($links==='') continue;
         echo '<div class="pn-nav__group"><span class="pn-nav__label">'.h($title).'</span>'.$links.'</div>';
     }
-    echo '</nav><div class="pn-side__foot"><a class="pn-side__link" href="/"><span>مشاهدهٔ سایت</span>'.panel_icon('external',18).'</a>';
+    echo '</nav><div class="pn-side__foot"><a class="pn-side__link" href="/" title="مشاهدهٔ سایت"><span>مشاهدهٔ سایت</span>'.panel_icon('external',18).'</a>';
     form_start('logout');
-    echo '<button type="submit" class="pn-side__logout">'.panel_icon('logout',18).'<span>خروج از حساب</span></button></form></div></aside>';
+    echo '<button type="submit" class="pn-side__logout" title="خروج از حساب">'.panel_icon('logout',18).'<span>خروج از حساب</span></button></form></div></aside>';
     // Level, XP and the notification bell: three compact controls between the
     // page title and the account block. The account, the site link and every
     // divider stay where they were.
