@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/logger.php';
 
 // Support ticketing.
 //
@@ -740,11 +741,16 @@ function ticket_attachment_upload(array $user,string $publicId,array $files): ar
     $types=support_attachment_types();
     $checked=[];
     foreach ($files as $file) {
+        // PHP rejects a file above its own upload limit before the request
+        // reaches this service; it is the same «too large» answer to the reader.
+        if ($file['error']===UPLOAD_ERR_INI_SIZE || $file['error']===UPLOAD_ERR_FORM_SIZE || $file['size']>SUPPORT_ATTACHMENT_BYTES) {
+            throw new TicketError(422,'file_too_large','بیشتر از ۵ مگ را نمی‌توان قرار داد.',['files'=>'بیشتر از ۵ مگ را نمی‌توان قرار داد.']);
+        }
         if ($file['error']!==UPLOAD_ERR_OK || $file['tmp']==='' || !is_uploaded_file($file['tmp'])) {
             throw new TicketError(422,'upload_failed','فایل ارسال نشد؛ دوباره تلاش کنید.',['files'=>'ارسال فایل کامل نشد.']);
         }
-        if ($file['size']<1 || $file['size']>SUPPORT_ATTACHMENT_BYTES) {
-            throw new TicketError(422,'file_too_large','هر فایل باید حداکثر ۵ مگابایت باشد.',['files'=>'حجم فایل بیش از حد مجاز است.']);
+        if ($file['size']<1) {
+            throw new TicketError(422,'file_too_large','بیشتر از ۵ مگ را نمی‌توان قرار داد.',['files'=>'فایل انتخاب‌شده خالی است.']);
         }
         $mime=(new finfo(FILEINFO_MIME_TYPE))->file($file['tmp']) ?: '';
         if (!isset($types[$mime])) {

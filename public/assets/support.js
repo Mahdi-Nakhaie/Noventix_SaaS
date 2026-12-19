@@ -186,6 +186,8 @@
     const fileInput = newForm.querySelector('[data-sup-file-input]');
     const fileList = newForm.querySelector('[data-sup-file-list]');
     const MAX_FILES = 3;
+    const MAX_BYTES = 5 * 1024 * 1024;
+    const TOO_LARGE = 'بیشتر از ۵ مگ را نمی‌توان قرار داد.';
     let selectedFiles = [];
     let inFlight = false;
 
@@ -224,13 +226,20 @@
       fileInput.addEventListener('change', () => {
         const incoming = Array.from(fileInput.files || []);
         fileInput.value = '';
+        // A file above the limit is refused here, before it can be queued or
+        // sent; the server refuses it with the same sentence.
+        const tooLarge = incoming.some((file) => file.size > MAX_BYTES);
+        const withinSize = incoming.filter((file) => file.size <= MAX_BYTES);
         const room = MAX_FILES - selectedFiles.length;
-        const accepted = incoming.slice(0, Math.max(0, room));
+        const accepted = withinSize.slice(0, Math.max(0, room));
         accepted.forEach((file) => { if (!selectedFiles.includes(file)) selectedFiles.push(file); });
-        say(fieldErrorNode('files'), '', '');
         paintFiles();
-        if (incoming.length > accepted.length) {
+        if (tooLarge) {
+          say(fieldErrorNode('files'), TOO_LARGE, 'error');
+        } else if (incoming.length > accepted.length) {
           say(fieldErrorNode('files'), `حداکثر ${MAX_FILES.toLocaleString('fa-IR')} فایل می‌توانید پیوست کنید.`, 'error');
+        } else {
+          say(fieldErrorNode('files'), '', '');
         }
       });
     }

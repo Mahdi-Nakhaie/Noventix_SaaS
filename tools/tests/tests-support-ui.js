@@ -434,6 +434,35 @@ const messagePayload = (id, text, type = 'admin') => ({
   }
 
   /* ------------------------------------------------------------------ */
+  console.log('new ticket — an attachment over five megabytes is refused in the page');
+  {
+    const picker = '<input id="sup-files-input" type="file" name="files[]" multiple data-sup-file-input>'
+      + '<ul class="sup-files__list" data-sup-file-list></ul>'
+      + '<p class="sup-error" data-sup-error="files" hidden></p>';
+    const markup = fixture('support-new-fixture.html').replace('data-sup-ticket-form novalidate>', 'data-sup-ticket-form novalidate>' + picker);
+    const page = boot(markup, { fetch: () => json({}) });
+    const input = page.dom.querySelector('[data-sup-file-input]');
+    const error = page.dom.querySelector('[data-sup-error="files"]');
+    ok(Boolean(input) && Boolean(error), 'the form exposes the picker and its error slot');
+
+    input.files = [{ name: 'بزرگ.pdf', size: 6 * 1024 * 1024 }];
+    input.dispatchEvent(new Event('change'));
+    ok(error.hidden === false && error.textContent === 'بیشتر از ۵ مگ را نمی‌توان قرار داد.', 'a six-megabyte file shows the over-limit message', error.textContent);
+    ok(page.dom.querySelectorAll('.sup-files__item').length === 0, 'the oversized file is not queued');
+    ok(input.disabled === false, 'the reader can pick another file');
+
+    input.files = [{ name: 'کوچک.pdf', size: 2 * 1024 * 1024 }];
+    input.dispatchEvent(new Event('change'));
+    ok(page.dom.querySelectorAll('.sup-files__item').length === 1, 'a file under five megabytes is queued');
+    ok(error.hidden === true, 'the over-limit message clears after a valid choice');
+
+    input.files = [{ name: 'بزرگ.pdf', size: 5 * 1024 * 1024 + 1 }, { name: 'یادداشت.txt', size: 1024 }];
+    input.dispatchEvent(new Event('change'));
+    ok(error.hidden === false && error.textContent.includes('۵ مگ'), 'one oversized file still warns when a valid one is beside it');
+    ok(page.dom.querySelectorAll('.sup-files__item').length === 2, 'the valid file beside it is still queued');
+  }
+
+  /* ------------------------------------------------------------------ */
   console.log('list — rows and filters');
   {
     const page = boot(fixture('support-empty-fixture.html'), { fetch: () => json({}) });

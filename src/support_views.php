@@ -83,7 +83,7 @@ function support_center_page(array $u): void {
 
     echo '<main class="panel-content nv-sup" data-sup-root>';
     echo '<header class="sup-hero">';
-    echo '<div class="sup-hero__copy"><span class="sup-eyebrow">'.panel_icon('lifebuoy',16).'پشتیبانی حساب</span><h1>مرکز پشتیبانی</h1><p>درخواست‌های پشتیبانی خود را ثبت و پیگیری کنید.</p></div>';
+    echo '<div class="sup-hero__copy"><span class="sup-eyebrow">'.panel_icon('lifebuoy',16).'پشتیبانی حساب</span><h1>مرکز پشتیبانی</h1></div>';
     echo '<div class="sup-hero__side">';
     echo '<div class="sup-total" data-sup-total><span>'.fa($counts===null ? '—' : $counts['total']).'</span><small>تیکت ثبت‌شده</small></div>';
     echo '<a class="btn btn-primary sup-new-btn" href="'.h(url('dashboard/support/new')).'">'.panel_icon('plus',18).'<span>تیکت جدید</span></a>';
@@ -112,7 +112,7 @@ function support_center_page(array $u): void {
     echo '<option value="">همهٔ وضعیت‌ها</option>';
     foreach (SUPPORT_TICKET_STATUSES as $code) echo '<option value="'.h($code).'"'.($status===$code?' selected':'').'>'.h(support_status_label($code,true)).'</option>';
     echo '</select></label>';
-    echo '<label class="sup-field sup-field--inline"><span>مرتب‌سازی</span><select name="sort" class="nv-select" data-sup-autosubmit>';
+    echo '<label class="sup-field sup-field--inline sup-field--sort"><span>مرتب‌سازی</span><select name="sort" class="nv-select" data-sup-autosubmit>';
     foreach (['activity'=>'آخرین فعالیت','created'=>'تاریخ ثبت','status'=>'وضعیت'] as $code=>$label) echo '<option value="'.h($code).'"'.($sort===$code?' selected':'').'>'.h($label).'</option>';
     echo '</select></label></div>';
     echo '<div class="sup-toolbar__meta"><span>'.fa($list['total']).' نتیجه</span>';
@@ -128,7 +128,7 @@ function support_center_page(array $u): void {
     // Desktop: a real table. Small screens: the same rows as cards, because a
     // six-column table on a phone is unreadable no matter how it is styled.
     echo '<section class="sup-list" aria-label="تیکت‌های پشتیبانی">';
-    echo '<div class="sup-table"><table><caption class="sup-table__caption">فهرست تیکت‌های پشتیبانی شما</caption><thead><tr><th scope="col">شناسه</th><th scope="col">عنوان</th><th scope="col">موضوع</th><th scope="col">تاریخ ثبت</th><th scope="col">آخرین بروزرسانی</th><th scope="col">وضعیت</th><th scope="col"><span class="sup-th-action">عملیات</span></th></tr></thead><tbody>';
+    echo '<div class="sup-table"><table><thead><tr><th scope="col">شناسه</th><th scope="col">عنوان</th><th scope="col">موضوع</th><th scope="col">تاریخ ثبت</th><th scope="col">آخرین بروزرسانی</th><th scope="col">وضعیت</th><th scope="col"><span class="sup-th-action">عملیات</span></th></tr></thead><tbody>';
     foreach ($list['items'] as $ticket) {
         $href=support_url((string)$ticket['public_id']);
         echo '<tr class="sup-row" data-href="'.h($href).'">';
@@ -287,7 +287,7 @@ function support_conversation_page(array $u,string $publicId): bool {
     echo '<nav class="sup-crumb" aria-label="مسیر صفحه"><a href="'.h(url('dashboard/support')).'" data-sup-back>'.panel_icon('chevron',15).'بازگشت به فهرست تیکت‌ها</a></nav>';
 
     echo '<header class="sup-conv__head">';
-    echo '<div class="sup-conv__title"><span class="sup-eyebrow">'.panel_icon('lifebuoy',16).'مکالمهٔ پشتیبانی</span>';
+    echo '<div class="sup-conv__title">';
     // The status sits beside the title, where the reader looks first.
     echo '<div class="sup-conv__heading"><h1>'.h($ticket['subject']).'</h1><span data-sup-status-slot>'.support_status_badge($status,(string)$ticket['status_label']).'</span></div>';
     echo '<div class="sup-conv__meta"><bdi class="sup-id" dir="ltr">'.h($publicId).'</bdi>'.support_category_chip((string)$ticket['category'],(string)$ticket['category_label']);

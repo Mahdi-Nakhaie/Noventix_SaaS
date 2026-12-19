@@ -245,7 +245,7 @@ function admin_page_support_ticket(array $owner,string $publicId,array $query): 
     if (!$detail['messages']) {
         echo adm_empty_state('پیامی در این تیکت نیست','مکالمه‌ای برای نمایش ثبت نشده است.','inbox');
     } else {
-        echo '<ol class="adm-conv__list">';
+        echo '<ol class="adm-conv__list adm-conv__list--support">';
         foreach ($detail['messages'] as $message) admin_support_bubble($message);
         echo '</ol>';
     }

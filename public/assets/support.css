@@ -143,6 +143,9 @@
   min-width: min(100%, 190px);
 }
 
+/* The ordering menu carries longer labels, so it gets a little more room. */
+.sup-field--sort { min-width: min(100%, 240px); }
+
 .sup-field--inline > span {
   font-size: var(--sup-fs-label);
   font-weight: 600;
@@ -762,13 +765,14 @@ html[dir="rtl"] .sup-pager a[rel="prev"] svg { transform: scaleX(-1); }
   display: grid;
   gap: var(--nv-s1);
   max-width: min(78%, 72ch);
-  /* Every message hugs the right edge; the colour tells the two sides apart. */
+  /* In this RTL thread the reader's own message sits on the right (start) and
+     the other side on the left (end); the colour tells the two sides apart. */
   justify-self: end;
   direction: rtl;
   text-align: right;
 }
 
-.sup-msg.is-mine { justify-self: end; }
+.sup-msg.is-mine { justify-self: start; }
 
 .sup-msg__who {
   display: inline-flex;
@@ -810,6 +814,7 @@ html[dir="rtl"] .sup-pager a[rel="prev"] svg { transform: scaleX(-1); }
 }
 
 .sup-msg.is-mine .sup-msg__meta { justify-content: flex-start; }
+.sup-msg.is-support .sup-msg__meta { justify-content: flex-end; }
 
 .sup-msg__read.is-new { color: var(--nv-purple); font-weight: 700; }
 

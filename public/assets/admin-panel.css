@@ -854,6 +854,12 @@
 .adm-msg__read{font-weight:700}
 /* The other side of a user-to-user conversation. It mirrors the support
    bubble so a reader can follow who said what without re-reading the names. */
+/* In the support conversation the agent is the reader: the agent's own replies
+   sit on the right and the student's messages on the left. */
+.adm-conv__list--support .adm-msg--support{justify-self:start;text-align:start}
+.adm-conv__list--support .adm-msg--support .adm-msg__who{flex-direction:row}
+.adm-conv__list--support .adm-msg--user{justify-self:end;text-align:end}
+.adm-conv__list--support .adm-msg--user .adm-msg__who{flex-direction:row-reverse}
 .adm-msg--right{justify-self:end;text-align:end}
 .adm-msg--right .adm-msg__who{flex-direction:row-reverse}
 .adm-msg--right .adm-msg__avatar{background:var(--brand);color:#fff}

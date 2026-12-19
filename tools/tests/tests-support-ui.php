@@ -54,7 +54,7 @@ echo "list — header, count and the primary action\n";
 $_GET=[];
 $html=render(fn()=>support_center_page($ownerRow));
 has($html,'مرکز پشتیبانی','the page title');
-has($html,'درخواست‌های پشتیبانی خود را ثبت و پیگیری کنید.','the page description');
+lacks($html,'درخواست‌های پشتیبانی خود را ثبت و پیگیری کنید.','the old page description is gone');
 has($html,'data-sup-total','the count region is marked');
 has($html,'<span>'.fa(3).'</span><small>تیکت ثبت‌شده</small>','the count comes from the backend');
 has($html,'href="/dashboard/support/new"','the new-ticket action points at its own page');
@@ -64,7 +64,8 @@ lacks($html,'تیکت کاربر دیگر','another account\'s ticket stays out 
 echo "list — table columns on desktop\n";
 foreach (['شناسه','عنوان','موضوع','تاریخ ثبت','آخرین بروزرسانی','وضعیت'] as $column) has($html,'<th scope="col">'.$column.'</th>','column '.$column);
 has($html,'<th scope="col"><span class="sup-th-action">عملیات</span></th>','column عملیات');
-has($html,'<caption class="sup-table__caption">','the table has a caption');
+lacks($html,'<caption','the table has no caption row');
+lacks($html,'فهرست تیکت‌های پشتیبانی شما','the old table caption text is gone');
 has($html,'class="sup-cards"','the mobile card list is rendered');
 has($html,'sup-card__title','a card carries the subject');
 has($html,'sup-unread','the answered ticket shows an unread badge');
@@ -142,6 +143,7 @@ has($conv,'بازگشت به فهرست تیکت‌ها','the back navigation');
 has($conv,'ثبت '.support_datetime($answered['ticket']['created_at']),'the creation date');
 has($conv,'data-sup-status="answered"','the current status is shown');
 has($conv,'data-sup-status-label','the status label is present');
+lacks($conv,'<div class="sup-conv__title"><span class="sup-eyebrow">','the conversation eyebrow is gone');
 has($conv,'class="sup-msg is-mine"','the student bubble is distinct');
 has($conv,'پشتیبانی Noventix','the support sender is named');
 has($conv,'class="sup-msg__bubble"','messages render as bubbles');
@@ -215,6 +217,9 @@ ok((bool)preg_match('~\.sup-chat \{[^}]*overflow: hidden~s',$css),'one box frame
 ok(!str_contains($css,'@font-face'),'no new typeface is declared');
 ok(!str_contains($css,':root'),'no second token block is declared');
 ok(str_contains($css,'.sup-hero h1') && str_contains($css,'clamp('),'headings scale with the viewport instead of a fixed size');
+ok((bool)preg_match('~\.sup-msg \{[^}]*justify-self: end~s',$css),'the other side sits on the left');
+ok(str_contains($css,'.sup-msg.is-mine { justify-self: start; }'),'the reader\'s own message sits on the right');
+ok(str_contains($css,'.sup-field--sort { min-width: min(100%, 240px); }'),'the ordering menu is a little wider');
 
 echo "stylesheet — the layout at every named width\n";
 // A small cascade reader: the only conditional rules the file uses are
@@ -263,6 +268,8 @@ ok(str_contains($js,'pollFailures >= 3'),'polling stops after repeated failures 
 ok(str_contains($js,'document.hidden'),'polling pauses on a hidden tab');
 ok(!str_contains($js,'localStorage'),'no ticket state is kept in the browser');
 ok(substr_count($js,'innerHTML')<=2,'message text is inserted in one controlled place');
+ok(str_contains($js,'5 * 1024 * 1024'),'the attachment limit is five megabytes');
+ok(str_contains($js,'بیشتر از ۵ مگ را نمی‌توان قرار داد.'),'the over-limit message asks for at most five megabytes');
 
 echo "\nSUPPORT UI SUITE ".($fail===0 ? 'PASSED' : 'FAILED')." — {$pass} passed, {$fail} failed\n";
 exit($fail===0 ? 0 : 1);
