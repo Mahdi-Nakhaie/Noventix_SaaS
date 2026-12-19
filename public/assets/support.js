@@ -561,12 +561,35 @@
     const closeForm = closeDialog ? closeDialog.querySelector('form') : null;
     const closeButton = conv.querySelector('[data-sup-close]');
     if (closeForm && closeDialog && closeButton) {
+      // Closing plays the dialog's exit motion first; the timeout is the
+      // fallback in case animationend never arrives.
+      const reducedMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+      let closeTimer = null;
+      const hideDialog = () => {
+        if (closeTimer !== null) { window.clearTimeout(closeTimer); closeTimer = null; }
+        closeDialog.classList.remove('is-closing');
+        if (closeDialog.open && typeof closeDialog.close === 'function') closeDialog.close();
+      };
+      const closeAnimated = () => {
+        if (!closeDialog.open || closeDialog.classList.contains('is-closing')) return;
+        if ((reducedMotion && reducedMotion.matches) || typeof closeDialog.close !== 'function') { hideDialog(); return; }
+        closeDialog.classList.add('is-closing');
+        const finish = (event) => {
+          if (event && (event.target !== closeDialog || event.pseudoElement)) return;
+          closeDialog.removeEventListener('animationend', finish);
+          hideDialog();
+        };
+        closeDialog.addEventListener('animationend', finish);
+        closeTimer = window.setTimeout(() => { closeDialog.removeEventListener('animationend', finish); hideDialog(); }, 260);
+      };
+      closeDialog.addEventListener('close', () => closeDialog.classList.remove('is-closing'));
+      closeDialog.addEventListener('cancel', (event) => { event.preventDefault(); closeAnimated(); });
       closeButton.addEventListener('click', (event) => {
         if (typeof closeDialog.showModal === 'function') { event.preventDefault(); closeDialog.showModal(); }
       });
       const cancel = closeDialog.querySelector('[data-sup-confirm-close-no]');
-      if (cancel) cancel.addEventListener('click', () => closeDialog.close());
-      closeDialog.addEventListener('click', (event) => { if (event.target === closeDialog) closeDialog.close(); });
+      if (cancel) cancel.addEventListener('click', closeAnimated);
+      closeDialog.addEventListener('click', (event) => { if (event.target === closeDialog) closeAnimated(); });
       closeForm.addEventListener('submit', async (event) => {
         event.preventDefault();
         const confirm = closeDialog.querySelector('[data-sup-confirm-close-yes]');
@@ -576,7 +599,7 @@
           const data = await api(`${base}/close`, { method: 'POST', csrf });
           const next = data.ticket || {};
           applyStatus(next.status || 'closed', next.status_label || 'بسته شده');
-          if (typeof closeDialog.close === 'function') closeDialog.close();
+          closeAnimated();
           notify(threadStatus, 'تیکت بسته شد.', 'success');
           window.setTimeout(() => say(threadStatus, '', ''), 4000);
         } catch (error) {

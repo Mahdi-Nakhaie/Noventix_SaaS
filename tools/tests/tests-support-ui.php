@@ -220,6 +220,12 @@ ok(str_contains($css,'.sup-hero h1') && str_contains($css,'clamp('),'headings sc
 ok((bool)preg_match('~\.sup-msg \{[^}]*justify-self: end~s',$css),'the other side sits on the left');
 ok(str_contains($css,'.sup-msg.is-mine { justify-self: start; }'),'the reader\'s own message sits on the right');
 ok(str_contains($css,'.sup-field--sort { min-width: min(100%, 240px); }'),'the ordering menu is a little wider');
+ok((bool)preg_match('~\.sup-dialog \{[^}]*inline-size: min\(92vw, 360px\)~s',$css),'the close-ticket dialog is narrower');
+ok((bool)preg_match('~\.sup-dialog h2 \{[^}]*text-align: center~s',$css),'the dialog title is centred');
+ok((bool)preg_match('~\.sup-dialog p \{[^}]*text-align: right~s',$css),'the dialog description stays right-aligned');
+ok((bool)preg_match('~\.sup-dialog__actions \.btn \{[^}]*flex: 1 1 0~s',$css),'both dialog buttons share the full width');
+ok(str_contains($css,'animation: sup-dialog-in') && str_contains($css,'@keyframes sup-dialog-in'),'the close-ticket dialog animates in');
+ok(str_contains($css,'.sup-dialog.is-closing') && str_contains($css,'@keyframes sup-dialog-out'),'the close-ticket dialog animates out');
 
 echo "stylesheet — the layout at every named width\n";
 // A small cascade reader: the only conditional rules the file uses are

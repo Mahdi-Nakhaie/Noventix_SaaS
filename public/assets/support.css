@@ -678,7 +678,9 @@ html[dir="rtl"] .sup-pager a[rel="prev"] svg { transform: scaleX(-1); }
 /* The confirmation popup: a native dialog, so focus and Escape work without
    a focus trap of our own. */
 .sup-dialog {
-  max-width: min(92vw, 460px);
+  inline-size: min(92vw, 360px);
+  max-inline-size: none;
+  margin: auto;
   padding: var(--nv-s5);
   border: 1px solid var(--sup-line);
   border-radius: var(--nv-r-lg, 14px);
@@ -687,10 +689,30 @@ html[dir="rtl"] .sup-pager a[rel="prev"] svg { transform: scaleX(-1); }
 }
 
 .sup-dialog::backdrop { background: rgba(20, 12, 30, 0.35); }
-.sup-dialog h2 { margin: 0 0 var(--nv-s2); font-size: 1.4rem; }
-.sup-dialog p { margin: 0 0 var(--nv-s4); color: var(--sup-ink-2); line-height: 1.9; }
-.sup-dialog__actions { display: flex; gap: var(--nv-s2); flex-wrap: wrap; }
-.sup-dialog__actions .btn { display: inline-flex; align-items: center; min-height: 44px; }
+/* The popup rises into place and its backdrop fades in; support.js adds
+   .is-closing to play the same motion in reverse before the dialog closes. */
+.sup-dialog[open] { animation: sup-dialog-in 220ms cubic-bezier(0.22, 0.61, 0.36, 1) both; }
+.sup-dialog[open]::backdrop { animation: sup-backdrop-in 200ms ease-out both; }
+.sup-dialog.is-closing { animation: sup-dialog-out 150ms ease-in both; }
+.sup-dialog.is-closing::backdrop { animation: sup-backdrop-out 150ms ease-in both; }
+
+@keyframes sup-dialog-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes sup-dialog-out {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(10px) scale(0.98); }
+}
+@keyframes sup-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sup-backdrop-out { from { opacity: 1; } to { opacity: 0; } }
+
+.sup-dialog h2 { margin: 0 0 var(--nv-s2); font-size: 1.4rem; text-align: center; }
+.sup-dialog p { margin: 0 0 var(--nv-s4); color: var(--sup-ink-2); line-height: 1.9; text-align: right; direction: rtl; }
+/* Both answers share the full row between them: neither is secondary and
+   together they take the dialog's whole inner width. */
+.sup-dialog__actions { display: flex; align-items: stretch; gap: var(--nv-s2); }
+.sup-dialog__actions .btn { flex: 1 1 0; min-inline-size: 0; justify-content: center; display: inline-flex; align-items: center; min-height: 44px; }
 
 .sup-markread { margin: 0; }
 .sup-markread .btn { display: inline-flex; align-items: center; gap: var(--nv-s1); }
@@ -987,6 +1009,8 @@ html[dir="rtl"] .sup-pager a[rel="prev"] svg { transform: scaleX(-1); }
     transition-duration: 0.01ms !important;
   }
   .sup-loadmore-skeleton span { animation: none; }
+  .sup-dialog[open]::backdrop,
+  .sup-dialog.is-closing::backdrop { animation: none !important; }
 }
 
 /* --------------------------------------------------------------------------
