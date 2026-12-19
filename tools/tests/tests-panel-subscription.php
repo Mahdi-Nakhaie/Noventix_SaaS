@@ -12,6 +12,8 @@ declare(strict_types=1);
 
 define('ROOT', getenv('APP_ROOT') ?: '/var/www/noventix');
 putenv('DB_DSN=sqlite:'.(getenv('PANEL_SUB_DB') ?: '/tmp/nv-panel-sub/db.sqlite'));
+// The panel tests a storefront whose checkout is available; the local gateway is opt-in.
+putenv('PAYMENT_SANDBOX=1');
 require ROOT.'/src/app.php';
 require_once ROOT.'/src/views.php';
 require_once ROOT.'/src/courses_views.php';

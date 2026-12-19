@@ -10,9 +10,14 @@
 | --- | --- | --- |
 | `PAYMENT_BASE_URL` | `/etc/php/8.2/fpm/pool.d/www.conf` (بلوک `env[...]`) | `https://noventix.ir` |
 | `ZARINPAL_SANDBOX` | `/etc/php/8.2/fpm/pool.d/www.conf` (بلوک `env[...]`) | `0` (درگاه اصلی `payment.zarinpal.com`) |
-| `ZARINPAL_MERCHANT_ID` | `/etc/noventix/payment.env` | خالی (بدون مقدار) |
+| `PAYMENT_SANDBOX` | `/etc/php/8.2/fpm/pool.d/www.conf` یا پیش‌فرض کد | `0` (سندباکس محلی خاموش است) |
+| `ZARINPAL_MERCHANT_ID` | `/etc/noventix/payment.env` | مقدار واقعی فقط در همین فایل محافظت‌شده؛ هرگز چاپ یا در Git ثبت نمی‌شود |
 
 PHP-FPM مقدار خالی برای `env[...]` را نمی‌پذیرد (`empty value`)، بنابراین Merchant ID در یک فایل محیطی محافظت‌شده بیرون از web root نگه‌داری می‌شود. `config/config.php` این فایل را در زمان اجرای وب (و در CLI فقط با `APP_ENV=production`) می‌خواند و آن را با `putenv()` در دسترس `config_value()` قرار می‌دهد. مقدار فایل برای کلیدهای موجود در آن ملاک است (تا workerهای پایدار FPM مقدار قدیمی را نگه ندارند) و خطوط خالی یا کامنت نادیده گرفته می‌شود.
+
+### سندباکس محلی و رفتار fail-closed
+
+سندباکس محلی (`payment/sandbox/...`) یک صفحهٔ پرداخت خودمیزبان است که هیچ مبلغی دریافت نمی‌کند و فقط برای توسعه/آزمایش است. این سندباکس فقط وقتی فعال می‌شود که درگاه واقعی آماده نباشد **و** `PAYMENT_SANDBOX=1` به‌صورت صریح تنظیم شده باشد. پیش‌فرض کد `0` است؛ یعنی اگر فایل Merchant ID ناخوانا شود، مقدار آن خراب یا خالی شود یا `PAYMENT_BASE_URL` معتبر نباشد، `payment_ready()` برابر `false` می‌شود و درگاه بسته می‌ماند و هیچ سفارش رایگانی از مسیر سندباکس فعال نمی‌شود. در Production هرگز `PAYMENT_SANDBOX=1` قرار ندهید.
 
 فرمت فایل:
 

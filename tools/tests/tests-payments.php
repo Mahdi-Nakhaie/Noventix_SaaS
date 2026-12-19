@@ -66,17 +66,24 @@ function subscription_count(int $userId): int { return (int)q('SELECT COUNT(*) F
 /* Runs one snippet in a fresh PHP process. Used for the handlers that end the
    request (callback, checkout start, sandbox guard), which cannot return to
    the suite. Extra environment values are passed through NVPAY_ENV. */
-function isolated(string $body,array $env=[],array $args=[]): array {
+function isolated_script(string $body): string {
     $script=tempnam(sys_get_temp_dir(),'nvpay-');
     $bootstrap="<?php\ndefine('ROOT',getenv('APP_ROOT'));\nputenv('DB_DSN=sqlite:'.getenv('PAY_DB'));\n"
         ."foreach (json_decode((string)getenv('NVPAY_ENV'),true) ?: [] as \$k=>\$v) putenv(\$k.'='.\$v);\n"
         ."require ROOT.'/src/app.php';\n";
     file_put_contents($script,$bootstrap.$body);
+    return $script;
+}
+function isolated_command(string $script,array $env=[],array $args=[]): string {
     $pairs='';
     foreach ($args as $k=>$v) $pairs.=' '.escapeshellarg('NVPAY_'.$k.'='.$v);
-    $cmd='env APP_ROOT='.escapeshellarg(ROOT).' PAY_DB='.escapeshellarg((string)getenv('PAY_DB'))
+    return 'env APP_ROOT='.escapeshellarg(ROOT).' PAY_DB='.escapeshellarg((string)getenv('PAY_DB'))
         .' NVPAY_ENV='.escapeshellarg(json_encode($env)).$pairs.' '
-        .escapeshellarg(PHP_BINARY).' -d display_errors=1 '.escapeshellarg($script).' 2>&1';
+        .escapeshellarg(PHP_BINARY).' -d display_errors=1 '.escapeshellarg($script);
+}
+function isolated(string $body,array $env=[],array $args=[]): array {
+    $script=isolated_script($body);
+    $cmd=isolated_command($script,$env,$args).' 2>&1';
     exec($cmd,$lines,$code);
     @unlink($script);
     $output=implode("\n",$lines);
@@ -86,6 +93,21 @@ function isolated(string $body,array $env=[],array $args=[]): array {
     // not page output; the exposure checks read only what a visitor would see.
     $page=trim((string)preg_replace('~\n?__REQ__.*?__END__~s','',$output));
     return ['output'=>$page,'code'=>$code,'request'=>$marker];
+}
+
+/* Starts one snippet in a fresh PHP process without waiting for it, so the
+   caller can run several at once; collect_isolated() reads the result. */
+function spawn_isolated(string $body,array $env=[],array $args=[]): array {
+    $script=isolated_script($body);
+    $cmd=isolated_command($script,$env,$args);
+    $pipes=[];
+    $process=proc_open($cmd,[1=>['pipe','w'],2=>['pipe','w']],$pipes);
+    return ['process'=>$process,'pipes'=>$pipes,'script'=>$script];
+}
+function collect_isolated(array $job): string {
+    $output=stream_get_contents($job['pipes'][1]).stream_get_contents($job['pipes'][2]);
+    fclose($job['pipes'][1]); fclose($job['pipes'][2]); proc_close($job['process']); @unlink($job['script']);
+    return (string)$output;
 }
 
 /* Transport stub standing in for the network. $calls collects each request. */
@@ -160,6 +182,18 @@ echo "readiness follows server configuration, never the browser\n";
     ok(!payment_ready(),'a plain http base URL is refused');
     putenv('PAYMENT_BASE_URL=https://noventix.ir');
     ok(payment_ready(),'and https is accepted again');
+}
+
+echo "the local sandbox is opt-in, never a fallback when configuration breaks\n";
+{
+    putenv('PAYMENT_SANDBOX');
+    putenv('ZARINPAL_MERCHANT_ID');
+    putenv('PAYMENT_BASE_URL');
+    ok(!payment_ready(),'with no merchant configured the gateway is not ready');
+    ok(!payment_sandbox_enabled(),'and the local sandbox stays off unless it is explicitly enabled');
+    ok(!payment_available(),'so a missing or broken gateway closes checkout instead of selling for free');
+    putenv('PAYMENT_SANDBOX=1');
+    ok(payment_sandbox_enabled(),'PAYMENT_SANDBOX=1 is the explicit opt-in');
 }
 
 /* -------------------------------------------------------------------------
@@ -388,6 +422,36 @@ echo "network failures and bad responses leave the order pending for retry\n";
     stub_gateway(json_encode(['data'=>['code'=>100,'ref_id'=>555],'errors'=>[]]));
     same(payment_verify_order(order_row($id)),true,'a later retry with a good answer succeeds');
     same(subscription_count($u),1,'and grants the subscription once');
+}
+
+echo "two simultaneous verifications grant the order exactly once\n";
+{
+    $u=buyer('09120000012');
+    $id=insert_order($u);
+    $readyA=tempnam(sys_get_temp_dir(),'nvpay-ready-'); @unlink($readyA);
+    $readyB=tempnam(sys_get_temp_dir(),'nvpay-ready-'); @unlink($readyB);
+    $go=tempnam(sys_get_temp_dir(),'nvpay-go-'); @unlink($go);
+    // Both processes read the pending order, meet at the barrier, then verify
+    // at the same moment, as a duplicate callback and a retry would.
+    $script='$GLOBALS["payment_http"]=static fn(string $url,string $body): string => json_encode(["data"=>["code"=>100,"ref_id"=>880000111],"errors"=>[]]);'
+        .'$order=q("SELECT * FROM payment_orders WHERE id=?",[(int)getenv("NVPAY_ORDER")])->fetch();'
+        .'file_put_contents(getenv("NVPAY_READY"),"1");'
+        .'for ($i=0;$i<1000 && !file_exists(getenv("NVPAY_GO"));$i++) usleep(5000);'
+        .'echo payment_verify_order($order)?"PAID":"NOTPAID";';
+    $env=['ZARINPAL_MERCHANT_ID'=>$merchant,'PAYMENT_BASE_URL'=>'https://noventix.ir','ZARINPAL_SANDBOX'=>'0','PAYMENT_SANDBOX'=>'0'];
+    $first=spawn_isolated($script,$env,['ORDER'=>(string)$id,'READY'=>$readyA,'GO'=>$go]);
+    $second=spawn_isolated($script,$env,['ORDER'=>(string)$id,'READY'=>$readyB,'GO'=>$go]);
+    for ($i=0;$i<1000 && !(file_exists($readyA) && file_exists($readyB));$i++) usleep(5000);
+    touch($go);
+    $a=trim(collect_isolated($first));
+    $b=trim(collect_isolated($second));
+    @unlink($readyA); @unlink($readyB); @unlink($go);
+    same($a,'PAID','the first simultaneous verification reports paid');
+    same($b,'PAID','and the second reports paid as well');
+    same(order_row($id)['status'],'paid','the order is paid');
+    same((int)q('SELECT COUNT(*) FROM payment_orders WHERE id=? AND ref_id=?',[$id,'880000111'])->fetchColumn(),1,'the reference is stored once');
+    same(subscription_count($u),1,'exactly one subscription is created by the race');
+    same((string)q('SELECT plan FROM subscriptions WHERE user_id=?',[$u])->fetchColumn(),'pro','for the purchased plan');
 }
 
 /* -------------------------------------------------------------------------

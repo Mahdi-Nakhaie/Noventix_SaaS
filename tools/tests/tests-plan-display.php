@@ -9,6 +9,8 @@
 
 define('ROOT', getenv('APP_ROOT') ?: '/var/www/noventix');
 putenv('DB_DSN=sqlite:'.(getenv('PLAN_DISPLAY_DB') ?: '/tmp/nt-plan-display/db.sqlite'));
+// The plan cards are tested with a checkout that can sell; the local gateway is opt-in.
+putenv('PAYMENT_SANDBOX=1');
 require ROOT.'/src/app.php';
 require ROOT.'/src/views.php';
 

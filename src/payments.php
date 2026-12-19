@@ -38,9 +38,11 @@ function payment_merchant_id_valid(string $merchantId): bool {
 // The local gateway is a self-hosted checkout page. It never charges anything
 // and never grants access on its own: the learner must press the pay button and
 // the order is then verified through the same server-side path as a real
-// gateway callback. It is only used when no real gateway is configured.
+// gateway callback. It is only used when no real gateway is configured, and
+// only on explicit opt-in (PAYMENT_SANDBOX=1): a broken or missing merchant
+// configuration must close checkout, never fall back to a free gateway.
 function payment_sandbox_enabled(): bool {
-    return !payment_ready() && (string)config_value('PAYMENT_SANDBOX','1')==='1';
+    return !payment_ready() && (string)config_value('PAYMENT_SANDBOX','0')==='1';
 }
 // A sandbox order is only "paid" when the learner explicitly confirms it on the
 // sandbox page; the amount always comes from the stored order row.
@@ -131,7 +133,7 @@ function payment_start(array $u): never {
     if (!COMMERCE_ENABLED || !payment_available()) { flash('درگاه پرداخت در دسترس نیست؛ مبلغی دریافت و اشتراکی فعال نشد.','error'); redirect('dashboard/subscription'); }
     if (!isset(PLANS[$selected]) || PLANS[$selected]['price']<=0 || !preg_match('/^[a-f0-9]{32}$/D',$key)) { http_response_code(422); exit('درخواست خرید معتبر نیست.'); }
     if (!plan_is_purchasable($selected)) { flash('این پلن فعلاً برای خرید در دسترس نیست.','error'); redirect('dashboard/subscription'); }
-    $pdo=db(); $pdo->beginTransaction();
+    $pdo=db(); payment_begin_transaction($pdo);
     try {
         q('UPDATE users SET name=name WHERE id=?',[$u['id']]);
         $existing=q('SELECT * FROM payment_orders WHERE user_id=? AND request_key=?',[$u['id'],$key])->fetch();
@@ -203,13 +205,19 @@ function payment_redirect(string $authority): never {
 function payment_claim_order(int $id,string $refId,int $code,string $paidAt): bool {
     return q("UPDATE payment_orders SET status='paid',ref_id=?,paid_at=?,verify_code=? WHERE id=? AND status<>'paid'",[$refId,$paidAt,$code,$id])->rowCount()===1;
 }
+/* SQLite locks the whole file, so a second write arriving during the first
+   one's transaction waits briefly for its commit instead of failing. */
+function payment_begin_transaction(PDO $pdo): void {
+    if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME)==='sqlite') $pdo->exec('PRAGMA busy_timeout=5000');
+    $pdo->beginTransaction();
+}
 function payment_grant(int $id,array $verification): bool {
     $code=(int)($verification['code'] ?? 0);
     $ref=(string)($verification['ref_id'] ?? '');
     if (!in_array($code,[100,101],true) || !preg_match('/^[0-9]{1,64}$/D',$ref)) return false;
     $order=q('SELECT * FROM payment_orders WHERE id=?',[$id])->fetch();
     if (!$order || ($order['plan'] ?? '')==='cart' || !payment_plan_order_payable($order)) return false;
-    $pdo=db(); $pdo->beginTransaction();
+    $pdo=db(); payment_begin_transaction($pdo);
     try {
         q('UPDATE users SET name=name WHERE id=?',[$order['user_id']]);
         $now=gmdate('Y-m-d H:i:s');
@@ -439,7 +447,7 @@ function payment_cart_start(array $u): never {
     $items=cart_items();
     if (!$items) { flash('سبد خرید شما خالی است.','error'); redirect('cart'); }
     $key=bin2hex(random_bytes(16)); $amount=cart_total($items); $json=json_encode(array_values($items),JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
-    $pdo=db(); $pdo->beginTransaction();
+    $pdo=db(); payment_begin_transaction($pdo);
     try {
         // The amount is recomputed from the catalog inside the transaction, so a
         // tampered session or a price change can never lower the charged total.
@@ -458,7 +466,7 @@ function payment_grant_cart(array $order,array $verification): bool {
     $items=json_decode((string)($order['cart_json'] ?? ''),true);
     if (!is_array($items) || !$items) return false;
     $id=(int)$order['id'];
-    $pdo=db(); $pdo->beginTransaction();
+    $pdo=db(); payment_begin_transaction($pdo);
     try {
         q('UPDATE users SET name=name WHERE id=?',[$order['user_id']]);
         $now=gmdate('Y-m-d H:i:s');

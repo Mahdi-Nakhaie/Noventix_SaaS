@@ -10,6 +10,8 @@ declare(strict_types=1);
 
 define('ROOT', getenv('APP_ROOT') ?: '/var/www/noventix');
 putenv('DB_DSN=sqlite:'.(getenv('SUB_UI_DB') ?: '/tmp/nv-sub-ui/db.sqlite'));
+// The subscription UI is tested with a checkout that can sell; the local gateway is opt-in.
+putenv('PAYMENT_SANDBOX=1');
 require ROOT.'/src/app.php';
 require_once ROOT.'/src/views.php';
 require_once ROOT.'/src/subscription_views.php';

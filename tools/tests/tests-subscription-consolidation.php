@@ -10,6 +10,8 @@ declare(strict_types=1);
 
 define('ROOT', getenv('APP_ROOT') ?: '/var/www/noventix');
 putenv('DB_DSN=sqlite:'.(getenv('CONSOLIDATE_DB') ?: '/tmp/nv-consolidate/db.sqlite'));
+// The local gateway is opt-in; this suite exercises a storefront that can sell.
+putenv('PAYMENT_SANDBOX=1');
 require ROOT.'/src/app.php';
 require_once ROOT.'/src/views.php';
 
