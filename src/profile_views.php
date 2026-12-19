@@ -46,7 +46,7 @@ function profile_medal_block(?array $medal): string {
 function profile_featured_badges_section(array $profile,bool $own): void {
     $selected=is_array($profile['selected_badges'] ?? null) ? $profile['selected_badges'] : [];
     if (!$own && !$selected) return;
-    echo '<section class="profile-card profile-featured" id="featured-badges"><span class="eyebrow">هویت تخصصی</span><h2>نشان‌های منتخب</h2>';
+    echo '<section class="profile-card profile-featured" id="featured-badges" data-sp-reveal><span class="eyebrow">هویت تخصصی</span><h2>نشان‌های منتخب</h2>';
     if ($selected) {
         echo '<ul class="profile-featured__list">';
         foreach ($selected as $badge) {
@@ -93,7 +93,7 @@ function profile_featured_badges_section(array $profile,bool $own): void {
 
 function profile_progress_section(array $profile): void {
     $level=$profile['level'];
-    echo '<section class="profile-card profile-progress"><div class="profile-progress-head"><div><span class="eyebrow">مهارت</span><h2>پیشرفت مهارتی</h2></div>'.skill_badge($level).'</div><div class="skill-stats">';
+    echo '<section class="profile-card profile-progress" data-sp-reveal><div class="profile-progress-head"><div><span class="eyebrow">مهارت</span><h2>پیشرفت مهارتی</h2></div>'.skill_badge($level).'</div><div class="skill-stats">';
     foreach ([['XP',fa($level['xp']),'مجموع امتیاز پروژه‌های تأییدشده'],['پروژه تکمیل‌شده',fa(count($profile['completions'])).' از '.fa(count(PROJECTS)),'پس از ارزیابی موفق'],['درس تکمیل‌شده',fa($profile['lessons']),'دوره‌های منتشرشده']] as [$label,$value,$hint]) echo '<div class="skill-stat"><span>'.h($label).'</span><strong>'.h($value).'</strong><small>'.h($hint).'</small></div>';
     echo '</div><p class="skill-next">';
     if ($level['next']===null) echo 'به بالاترین سطح فعلی رسیده‌اید؛ هر پروژه تازه هنوز XP اضافه می‌کند.';
@@ -104,7 +104,7 @@ function profile_progress_section(array $profile): void {
 }
 
 function profile_skills_section(array $profile): void {
-    echo '<section class="profile-card"><span class="eyebrow">نقشه مهارت</span><h2>توانایی در هر حوزه</h2><p class="muted">درصدها فقط از پروژه‌های تأییدشدهٔ همین حساب محاسبه می‌شوند.</p><ul class="skill-topic-list">';
+    echo '<section class="profile-card" data-sp-reveal><span class="eyebrow">نقشه مهارت</span><h2>توانایی در هر حوزه</h2><p class="muted">درصدها فقط از پروژه‌های تأییدشدهٔ همین حساب محاسبه می‌شوند.</p><ul class="skill-topic-list">';
     foreach ($profile['topics'] as $topic) {
         $level=$topic['level'] ?? skill_level((int)$topic['earned']);
         $next=$level['next']===null ? 'بالاترین سطح' : fa($level['next']-$level['xp']).' XP تا سطح بعد';
@@ -162,43 +162,122 @@ function profile_community_section(array $profile,bool $own): void {
     echo '</section>';
 }
 
+/* Decorative code fragments: the same drifting layers the home page uses,
+   hidden from assistive tech and from reduced-motion users. */
+function profile_code_chips(array $chips,string $layer,string $chip): string {
+    $html='<div class="'.$layer.'" aria-hidden="true">';
+    foreach ($chips as $text) $html.='<span class="'.$chip.'" dir="ltr">'.h($text).'</span>';
+    return $html.'</div>';
+}
+
+/* «نشان‌های تخصصی» — the seven specialist badges and this learner's earned
+   state, read from the real badge backend. Earned badges carry their artwork;
+   the rest stay as quiet locked slots so the record is honest. */
+function profile_specialist_badges_section(array $profile): void {
+    $badges=function_exists('gamification_specialist_badges')
+        ? gamification_specialist_badges((int)$profile['id'])
+        : ['items'=>[],'earned'=>0,'total'=>0];
+    $items=is_array($badges['items'] ?? null) ? $badges['items'] : [];
+    echo '<section class="profile-card profile-specialist" id="specialist-badges" data-sp-reveal><span class="eyebrow">هویت تخصصی</span><div class="profile-specialist__head"><h2>نشان‌های تخصصی</h2><span class="profile-specialist__count">'.fa((int)($badges['earned'] ?? 0)).' از '.fa((int)($badges['total'] ?? 0)).' کسب‌شده</span></div>';
+    if (!$items) {
+        echo '<p class="muted">نشان‌های تخصصی پس از تأیید پروژه‌های هر مسیر اعطا می‌شوند و همین‌جا نمایش داده می‌شوند.</p></section>';
+        return;
+    }
+    echo '<ul class="profile-specialist__grid">';
+    foreach ($items as $badge) {
+        $key=(string)$badge['key'];
+        $earned=!empty($badge['earned']);
+        $title=(string)$badge['title'];
+        $art=$badge['artwork'] ?? null;
+        echo '<li class="profile-specialist__item '.($earned?'is-earned':'is-locked').'" data-specialist-badge="'.h($key).'">';
+        if ($earned && is_string($art) && $art!=='') {
+            echo '<span class="profile-specialist__art"><img src="'.h($art).'" alt="'.h('نشان '.$title).'" width="76" height="76" loading="lazy" decoding="async"></span>';
+        } else {
+            echo '<span class="profile-specialist__art profile-specialist__art--locked" aria-hidden="true">'.panel_icon('lock',26).'</span>';
+        }
+        echo '<strong class="profile-specialist__name">'.h($title).'</strong>';
+        if ((string)($badge['title_en'] ?? '')!=='') echo '<small lang="en" dir="ltr">'.h((string)$badge['title_en']).'</small>';
+        echo '<span class="profile-specialist__state">'.($earned?'کسب‌شده':'کسب‌نشده').'</span>';
+        echo '</li>';
+    }
+    echo '</ul></section>';
+}
+
+/* The 3D code window: the learner's real numbers as a short Python snapshot.
+   The whole code sits in the markup, so JS off and reduced motion show the
+   finished block; skill-profile.js only adds typing and copy. */
+function profile_code_section(array $profile): void {
+    $level=$profile['level'];
+    $xp=(int)$level['xp'];
+    $completed=count($profile['completions'] ?? []);
+    $lessons=(int)($profile['lessons'] ?? 0);
+    $top=null;
+    foreach (($profile['topics'] ?? []) as $topic) {
+        if ($top===null || (int)$topic['percent']>(int)$top['percent']) $top=$topic;
+    }
+    $focus=$top ? trim((string)preg_replace('~[^A-Za-z0-9]+~','_',(string)$top['topic']),'_') : 'Python';
+    if ($focus==='') $focus='Python';
+    $lines=[
+        '<span class="tk-cm"># NOVENTIX · skill profile snapshot</span>',
+        '<span class="tk-kw">def</span> <span class="tk-fn">profile_summary</span>(member):',
+        '    level = <span class="tk-num">'.max(1,(int)$level['level']).'</span>',
+        '    xp = <span class="tk-num">'.$xp.'</span>',
+        '    projects = <span class="tk-num">'.$completed.'</span>',
+        '    lessons = <span class="tk-num">'.$lessons.'</span>',
+        '    focus = <span class="tk-str">"'.h($focus).'"</span>',
+        '    <span class="tk-kw">return</span> {"level": level, "xp": xp}',
+        '',
+        'summary = <span class="tk-fn">profile_summary</span>(member)',
+        '<span class="tk-fn">print</span>(<span class="tk-str">"Level:"</span>, summary[<span class="tk-str">"level"</span>], <span class="tk-str">"·"</span>, summary[<span class="tk-str">"xp"</span>], <span class="tk-str">"XP"</span>)',
+    ];
+    echo '<section class="sp-code" aria-label="نمایهٔ مهارتی به شکل یک قطعه کد"><div class="sp-code__bar"><span class="sp-code__dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="sp-code__file"><span class="sp-code__lang" dir="ltr">PYTHON</span><span dir="ltr">skill_profile.py</span></span><button type="button" class="sp-code__copy" data-sp-copy aria-label="کپی کد نمونه">کپی</button></div><div class="sp-code__scroll"><pre class="sp-code__body" dir="ltr" tabindex="0" data-sp-type aria-label="کد نمونهٔ نمایهٔ مهارتی"><code>';
+    foreach ($lines as $index=>$line) echo '<span class="sp-code__line" style="--sp-i:'.$index.'">'.$line.'</span>';
+    echo '</code></pre></div><div class="sp-code__out"><span class="sp-code__out-dot" aria-hidden="true"></span><span>سطح '.fa(max(1,(int)$level['level'])).' · '.fa($xp).' XP</span><span class="sp-code__out-tag">از داده‌های واقعی پروفایل</span></div></section>';
+}
+
+/* The standalone message box: the conversation lives on the messages page,
+   so this card only carries the one button that opens the member's thread. */
+function profile_message_box(array $profile,bool $own,bool $signedIn): void {
+    if ($own) return;
+    $id=(int)$profile['id'];
+    $href=$signedIn ? url('messages/'.$id) : url('login?next='.rawurlencode('messages/'.$id));
+    $label=$signedIn ? 'ارسال پیام' : 'ورود برای پیام دادن';
+    echo '<section class="profile-card sp-message" data-sp-reveal><span class="sp-message__icon" aria-hidden="true">'.panel_icon('mail',26).'</span><div class="sp-message__copy"><span class="eyebrow">ارتباط مستقیم</span><h2>پیام به '.h($profile['name']).'</h2><p class="muted">صفحهٔ پیام‌ها باز می‌شود؛ پیامت را همان‌جا می‌نویسی و گفت‌وگو را ادامه می‌دهی.</p></div><a class="btn btn-primary sp-message__btn" href="'.h($href).'">'.panel_icon('send',18).'<span>'.h($label).'</span></a></section>';
+}
+
 function page_skill_profile(array $profile,bool $own,bool $signedIn): void {
     message_notice();
     $viewer=user();
-    // The activity area is a real tab over stored rows; the tab and its page
-    // come from the URL, so a list can be linked and the back button works.
-    $tab=(string)($_GET['tab'] ?? 'posts');
-    if (!in_array($tab,['posts','replies','projects'],true)) $tab='posts';
-    $page=filter_var($_GET['page'] ?? 1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]) ?: 1;
-    $followCounts=follow_counts((int)$profile['id']);
-    $following=$viewer!==null && !$own && follow_is((int)$viewer['id'],(int)$profile['id']);
-    $avatar=h(mb_substr($profile['name'] ?: 'ک',0,1));
+    $id=(int)$profile['id'];
+    $followCounts=follow_counts($id);
+    $following=$viewer!==null && !$own && follow_is((int)$viewer['id'],$id);
     $medal=is_array($profile['medal'] ?? null) ? $profile['medal'] : null;
-    echo '<main class="profile-page"><div class="container"><nav class="profile-crumb" aria-label="مسیر صفحه"><a href="'.h(url('learners')).'">جامعه یادگیرندگان</a><span aria-current="page">'.h($profile['name']).'</span></nav>';
-    echo '<section class="profile-hero"><div class="profile-hero-main"><div class="profile-identity"><span class="profile-avatar'.($profile['profile_image']?' has-image':'').'">'.$avatar.'</span><div><span class="eyebrow">'.($own?'پروفایل مهارتی من':'عضو انجمن Noventix').'</span><h1>'.h($profile['name']).'</h1><p class="muted">'.h($profile['role']==='admin'?'تیم Noventix':'عضو جامعه').' · عضویت از '.h(jdate($profile['joined'])).'</p>'
-        .'<div class="profile-follow-facts"><a href="'.h(url('member/'.$profile['id'].'/followers')).'"><strong data-follow-count-for="'.(int)$profile['id'].'">'.fa($followCounts['followers']).'</strong> دنبال‌کننده</a>'
-        .'<a href="'.h(url('member/'.$profile['id'].'/following')).'"><strong>'.fa($followCounts['following']).'</strong> دنبال‌شده</a></div></div></div></div>'
-        .profile_medal_block($medal).'<div class="profile-actions">';
-    if ($own) { linkto('dashboard/profile','ویرایش پروفایل','btn btn-outline'); linkto('messages','پیام‌های من','btn btn-outline'); }
-    else {
-        echo follow_button(['id'=>(int)$profile['id'],'name'=>$profile['name'],'following'=>$following],$viewer,'member/'.$profile['id']);
-        echo member_message_form($profile['id'],$signedIn);
+    $about=trim((string)($profile['bio'] ?? ''));
+    $heroChips=['xp += 10','return level','if xp >= next:','level += 1'];
+    $pageChips=['for run in tests:','print("XP:", xp)','summary = profile(member)','model.fit(X, y)','return result'];
+    echo '<main class="profile-page sp-page">'.profile_code_chips($pageChips,'sp-float','sp-float__chip').'<div class="container">';
+    echo '<nav class="profile-crumb" aria-label="مسیر صفحه"><a href="'.h(url('learners')).'">جامعه یادگیرندگان</a><span aria-current="page">'.h($profile['name']).'</span></nav>';
+    echo '<section class="profile-hero"><div class="sp-hero__scene" aria-hidden="true"><canvas class="sp-hero__canvas" data-three-scene></canvas><span class="sp-hero__glow"></span></div>'
+        .profile_code_chips($heroChips,'sp-hero__float','sp-hero__chip')
+        .'<div class="profile-hero-main"><div class="profile-identity"><span class="sp-hero__avatar">'.profile_member_avatar($profile,96,'sp-hero__avatar').'</span>'
+        .'<div class="sp-hero__copy"><span class="eyebrow sp-hero__eyebrow"><span class="sp-hero__dot" aria-hidden="true"></span>پروفایل مهارتی</span><h1>'.h($profile['name']).'</h1></div></div></div>'
+        .'<div class="sp-facts"><a class="sp-fact" href="'.h(url('member/'.$id.'/followers')).'"><strong data-follow-count-for="'.$id.'">'.fa($followCounts['followers']).'</strong><span>دنبال‌کننده‌ها</span></a>'
+        .'<a class="sp-fact" href="'.h(url('member/'.$id.'/following')).'"><strong>'.fa($followCounts['following']).'</strong><span>دنبال‌شوندگان</span></a></div>'
+        .profile_medal_block($medal);
+    if (!$own) {
+        echo '<div class="profile-actions">'.follow_button(['id'=>$id,'name'=>$profile['name'],'following'=>$following],$viewer,'member/'.$id).'</div>';
     }
-    echo '</div></section><div class="profile-grid"><div class="profile-column">';
+    echo '</section>';
+    profile_message_box($profile,$own,$signedIn);
+    echo '<div class="profile-grid"><div class="profile-column">';
+    profile_code_section($profile);
     profile_progress_section($profile);
+    profile_specialist_badges_section($profile);
     profile_featured_badges_section($profile,$own);
     profile_skills_section($profile);
-    profile_projects_section($profile);
-    echo profile_activity_tabs((int)$profile['id'],$tab,$page,$own);
-    $about=trim((string)($profile['bio'] ?? ''));
     echo '</div><aside class="profile-column">';
-    profile_community_section($profile,$own);
-    profile_follow_section($profile,$own);
-    echo '<section class="profile-card"><span class="eyebrow">دربارهٔ این پروفایل</span><h2>'.($about!==''?'دربارهٔ من':'چه چیزی اینجا دیده می‌شود؟').'</h2><p class="muted">'.($about!==''?nl2br(h($about)):'فقط پیشرفت واقعی ثبت‌شده نمایش داده می‌شود: پروژه‌هایی که ارزیابی را گذرانده‌اند و درس‌هایی که با آزمون تکمیل شده‌اند. شماره تماس و ایمیل هیچ‌وقت نمایش داده نمی‌شود.').'</p></section></aside></div>';
-    // A reader who is not the owner is looking for people like this one, so
-    // the profile ends with real, followable members.
-    if (!$own) echo '<div class="profile-suggest-wrap">'.suggestions_view(follow_suggestions($viewer,4),$viewer,'member/'.$profile['id']).'</div>';
-    echo '</div></main>';
+    echo '<section class="profile-card" data-sp-reveal><span class="eyebrow">دربارهٔ این پروفایل</span><h2>'.($about!==''?'دربارهٔ من':'چه چیزی اینجا دیده می‌شود؟').'</h2><p class="muted">'.($about!==''?nl2br(h($about)):'فقط پیشرفت واقعی ثبت‌شده نمایش داده می‌شود: پروژه‌هایی که ارزیابی را گذرانده‌اند و درس‌هایی که با آزمون تکمیل شده‌اند. شماره تماس و ایمیل هیچ‌وقت نمایش داده نمی‌شود.').'</p></section>';
+    echo '</aside></div></div></main>';
 }
 
 // Identity of the message control (ids, labels) lives here so the compact form on

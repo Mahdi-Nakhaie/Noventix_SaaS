@@ -466,7 +466,9 @@ function route(): void {
     }
     if ($path==='login' || $path==='register') {
         $next=$_GET['next'] ?? null;
-        if ($next==='course/'.FREE_COURSE_SLUG || (is_string($next) && preg_match('~^(?:course(?:/[a-z0-9-]+)?(?:#reviews)?|dashboard/darycheh(?:/[1-9][0-9]*)?)$~D',$next)) || in_array($next,['cart','cart/checkout'],true)) $_SESSION['auth_return_to']=$next;
+        // A slug or member id from the profile's message button may return to
+        // the conversation after sign-in; the pattern stays strictly local.
+        if ($next==='course/'.FREE_COURSE_SLUG || (is_string($next) && preg_match('~^(?:course(?:/[a-z0-9-]+)?(?:#reviews)?|dashboard/darycheh(?:/[1-9][0-9]*)?|messages/[1-9][0-9]*)$~D',$next)) || in_array($next,['cart','cart/checkout'],true)) $_SESSION['auth_return_to']=$next;
         page_login($path==='register'); return;
     }
     if ($path==='verify') { page_verify(); return; }

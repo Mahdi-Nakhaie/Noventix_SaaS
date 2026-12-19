@@ -179,13 +179,34 @@ echo "\nthe profile page states the real identity and counters\n";
     ok(str_contains($html,'href="/member/'.$amir.'/following"'),'the following count links to the real list');
     ok(!str_contains($html,'09994'),'no phone number is printed');
     ok(!str_contains($html,'@'),'no email is printed');
+
+    ok(str_contains($html,'class="profile-card sp-message"'),'the profile carries a separate message box');
+    ok(str_contains($html,'href="/messages/'.$amir.'"'),'its one button opens the conversation page for this member');
+    ok(str_contains($html,'ارسال پیام'),'the button is labelled with what it does');
+    ok(str_contains($html,'نشان‌های تخصصی'),'the specialist badges section is on the profile');
+    ok(str_contains($html,'id="specialist-badges"'),'and is the real specialist badge block');
+    ok(str_contains($html,'data-three-scene'),'the hero mounts the home page 3D canvas');
+    ok(str_contains($html,'class="sp-code"'),'the 3D code window is rendered');
+    ok(str_contains($html,'data-sp-type'),'the code window is wired for the typing effect');
+    ok(!str_contains($html,'class="pf-activity"'),'the posts / replies / projects activity tabs are gone');
+    ok(!str_contains($html,'id="profile-activity"'),'no activity anchor is left behind');
+    ok(!str_contains($html,'class="profile-card profile-projects"'),'the completed-projects card is gone');
+    ok(!str_contains($html,'اعضایی که می‌توانید دنبال کنید'),'the follow suggestions are gone');
+    ok(!str_contains($html,'حضور در جامعه'),'the community summary card is gone');
+    ok(!str_contains($html,'مسیر این عضو'),'the follow summary card is gone');
 }
 
 echo "\nthe owner gets management, not a follow button\n";
 {
     $own=community_profile_page_html(member_public_profile($amir),true,true);
     ok(!str_contains($own,'data-follow-form'),'the owner is not offered to follow themselves');
-    ok(str_contains($own,'ویرایش پروفایل'),'the owner gets the manage link instead');
+    ok(!str_contains($own,'ویرایش پروفایل'),'the owner no longer gets the manage link on the profile');
+    ok(!str_contains($own,'پیام‌های من'),'and no inbox shortcut sits in the hero');
+    ok(!str_contains($own,'class="profile-card sp-message"'),'the message box stays hidden on the owner view');
+    ok(!str_contains($own,'عضو جامعه'),'the generic community label is removed');
+    ok(!str_contains($own,'عضویت از'),'the join date line is removed');
+    ok(!str_contains($own,'پروفایل مهارتی من'),'the personal-profile eyebrow is removed');
+    ok(str_contains($own,'sp-facts'),'the follower / following counters stay on the owner view');
 }
 
 echo "\na guest is sent to sign in before following\n";
@@ -194,6 +215,11 @@ echo "\na guest is sent to sign in before following\n";
     ok(str_contains($guest,'follow-btn--guest'),'the guest sees the follow invitation');
     ok(str_contains($guest,'href="/login?next='),'and it leads to the sign-in page with a return path');
     ok(!str_contains($guest,'data-follow-form'),'no signed-in follow form is rendered for a guest');
+    ok(str_contains($guest,'href="/login?next='.rawurlencode('messages/'.$amir).'"'),'the message button leads a guest to sign in and back to the conversation');
+    ok(!str_contains($guest,'href="/messages/'.$amir.'"'),'a guest never gets the direct conversation link');
+    ok(str_contains($guest,'ورود برای پیام دادن'),'the guest button says sign-in is needed');
+    $router=(string)file_get_contents(ROOT.'/src/router.php');
+    ok(str_contains($router,'|messages/[1-9][0-9]*)$~D'),'the login handler accepts the conversation return path');
 }
 
 echo "\nthe profile activity tabs read real rows\n";
@@ -332,6 +358,26 @@ echo "\nthe follow control is styled wherever it is rendered\n";
     $js=(string)file_get_contents(ROOT.'/public/assets/community-profile.js');
     ok(str_contains($js,'.cf-page'),'the in-place follow script also runs on the feed');
     ok(str_contains($js,'.cp-page'),'and on the post page');
+}
+
+echo "\nthe skill profile redesign keeps the home page's surface and motion\n";
+{
+    $views=(string)file_get_contents(ROOT.'/src/views.php');
+    ok(str_contains($views,'skill-profile.js?v='),'the profile script is registered for member pages');
+    ok(str_contains($views,'three-scene.js?v=1" defer></script><script src="/assets/skill-profile.js'),'the 3D scene and profile script load together only for /member/{id}');
+    $css=(string)file_get_contents(ROOT.'/public/assets/community-profile.css');
+    ok(str_contains($css,'.sp-page {'),'the redesign has its own scoped surface');
+    ok(str_contains($css,'radial-gradient(ellipse 58% 44% at 88% 2%'),'the page carries the home page coloured glows');
+    ok(str_contains($css,'@keyframes sp-drift'),'the drifting code chips are animated');
+    ok(str_contains($css,'@keyframes sp-rise'),'the hero elements rise in on load');
+    ok(str_contains($css,'@keyframes sp-line-in'),'the code lines enter one after another');
+    ok(preg_match('~\.sp-facts\s*\{[^}]*justify-self:\s*end~',$css)===1,'the follower / following counters are aligned to the left edge');
+    ok(str_contains($css,'.sp-page .profile-actions { grid-column: 1 / -1;'),'the follow control sits on its own row');
+    $js=(string)file_get_contents(ROOT.'/public/assets/skill-profile.js');
+    ok(str_contains($js,'data-sp-copy'),'the code window has a copy button');
+    ok(str_contains($js,'data-sp-type'),'and a typing effect');
+    ok(str_contains($js,'data-sp-reveal'),'cards reveal as they scroll in');
+    ok(str_contains($js,'prefers-reduced-motion: reduce'),'the effects respect reduced motion');
 }
 
 echo "\nthe stylesheet and the script cover every state\n";
