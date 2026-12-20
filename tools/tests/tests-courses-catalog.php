@@ -98,6 +98,22 @@ echo "\nthe grid shows nine courses per page\n";
     ok(str_contains($css,'.courses-page .lp__container,'),'the courses pages share one wider container');
     ok(str_contains($css,'.courses-catalog-page .lp__container { max-width: 1340px; }'),'the catalogue card measure is wider than the default');
     ok(str_contains($css,'grid-template-columns: repeat(3, minmax(0, 1fr));'),'three cards still share a desktop row');
+
+    // The card grid is the only grid: a second grid around it used to squeeze
+    // every card into one third of the row and strand the empty state.
+    ok(substr_count($html,'class="cc-grid"')===1,'the cards sit in one grid that fills the catalogue width');
+    ok(!str_contains($html,'class="cc-grid" data-course-grid'),'the results wrapper is not itself a grid');
+    ok(str_contains($html,'<p class="sr-only" role="status" data-catalog-count>'),'the course count is kept for screen readers only');
+    ok(!str_contains($html,'class="ccp__status"'),'no visible course count sits under the title');
+    ok(strpos($html,'data-facet="access"')<strpos($html,'data-facet="sort"'),'the ordering options follow the price filter');
+    ok(strpos($html,'class="cct__sort"')<strpos($html,'data-facet="sort" data-value="popular"'),'the ordering group is adjacent to the price filter');
+    ok(preg_match('/\.cct__sort \{[^}]*\}/',$css,$sortRule)===1 && !str_contains($sortRule[0],'margin-inline-start: auto'),'the ordering group no longer drifts to the far end');
+    ok(preg_match('/\.cf__seg \{[^}]*border-radius: 12px/',$css)===1,'the price filter box has tighter rounded corners');
+    ok(preg_match('/\.cct__chip \{[^}]*border-radius: 10px/',$css)===1,'the ordering chips share the tighter rounded corners');
+    ok(preg_match('/\.cf__seg-item \{[^}]*min-block-size: 42px/',$css)===1,'the price filter items are a little taller');
+    ok(preg_match('/\.cct__chip \{[^}]*min-block-size: 42px/',$css)===1,'the ordering chips are a little taller');
+    ok(str_contains($css,'.cct .cf__input { padding-inline-start: 2.55rem; }'),'the catalogue search keeps less padding on the typing side');
+    ok(preg_match('/\.courses-empty \{[^}]*margin-inline: auto/',$css)===1,'the empty state is centred in the page');
 }
 
 echo "\npagination follows the filtered result set\n";

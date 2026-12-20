@@ -30,6 +30,16 @@ function courses_catalog_toolbar(array $all,array $state): void {
     }
     echo '</div>';
 
+    // The ordering options sit right beside the price filter, on the start
+    // side of the row, so the two controls read as one group.
+    echo '<div class="cct__sort" role="group" aria-label="مرتب‌سازی و معیار دوره">';
+    echo '<span class="cct__label" id="catalog-sort-label">مرتب‌سازی:</span>';
+    foreach (COURSE_SORTS as $key=>$label) {
+        $active=$state['sort']===$key;
+        echo '<a href="'.h(courses_url($state,['sort'=>$key,'page'=>1])).'" class="cct__chip'.($active?' is-active':'').'"'.($active?' aria-current="page"':'').' data-catalog-link data-facet="sort" data-value="'.h($key).'">'.h($label).'</a>';
+    }
+    echo '</div>';
+
     // Real facets only: a control with no value in the catalogue is not shown.
     foreach ([['topic','حوزه و تخصص'],['instructor','مدرس'],['level','سطح']] as [$key,$label]) {
         if (!$facets[$key]) continue;
@@ -38,14 +48,6 @@ function courses_catalog_toolbar(array $all,array $state): void {
         foreach ($facets[$key] as $value) echo '<option value="'.h($value).'"'.(($state[$key] ?? '')===$value?' selected':'').'>'.h($value).'</option>';
         echo '</select></label>';
     }
-
-    echo '<div class="cct__sort" role="group" aria-label="مرتب‌سازی و معیار دوره">';
-    echo '<span class="cct__label" id="catalog-sort-label">مرتب‌سازی:</span>';
-    foreach (COURSE_SORTS as $key=>$label) {
-        $active=$state['sort']===$key;
-        echo '<a href="'.h(courses_url($state,['sort'=>$key,'page'=>1])).'" class="cct__chip'.($active?' is-active':'').'"'.($active?' aria-current="page"':'').' data-catalog-link data-facet="sort" data-value="'.h($key).'">'.h($label).'</a>';
-    }
-    echo '</div>';
     echo '</div>';
 
     // A submit without script keeps the current filter and order.
@@ -72,13 +74,15 @@ function courses_catalog_results(array $all,array $state,?array $me): void {
     echo '<section class="lp__section ccp" aria-labelledby="catalog-results-title"><div class="lp__container" data-catalog-results>';
     echo '<div class="ccp__head"><div>';
     echo '<h2 class="lp__title" id="catalog-results-title">'.h($title).'</h2>';
-    // The count is announced as well as shown: it is the number of matching
-    // courses, not the number on this page.
-    echo '<p class="ccp__status" role="status" data-catalog-count>'.($page['total']>0 ? fa($page['total']).' دوره' : 'دوره‌ای پیدا نشد').'</p>';
+    // The count stays available to screen readers, but no total sits under the
+    // title: the cards themselves are the answer. The status line is sr-only.
+    echo '<p class="sr-only" role="status" data-catalog-count>'.($page['total']>0 ? fa($page['total']).' دوره' : 'دوره‌ای پیدا نشد').'</p>';
     echo '</div>';
     echo '<p class="ccp__page" data-catalog-page-indicator'.($page['pages']>1?'':' hidden').'>'.($page['pages']>1?'صفحه '.fa($page['page']).' از '.fa($page['pages']):'').'</p>';
     echo '</div>';
-    echo '<div class="cc-grid" data-course-grid>'.($page['rows'] ? courses_grid($page['rows'],$me,$enrolled) : courses_empty_state($state)).'</div>';
+    // One grid only: the wrapper is not a grid itself, so the cards span the
+    // full catalogue width and an empty state can centre on the page.
+    echo '<div data-course-grid>'.($page['rows'] ? courses_grid($page['rows'],$me,$enrolled) : courses_empty_state($state)).'</div>';
     echo '<div class="ccp__pager" data-catalog-pagination>'.courses_pager($state,$page['page'],$page['pages']).'</div>';
     echo '</div></section>';
 }

@@ -2211,16 +2211,16 @@
   align-items: center;
   gap: 0.7rem clamp(0.8rem, 2vw, 1.15rem);
 }
-.cct__sort { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-inline-start: auto; }
+.cct__sort { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
 .cct__label { font-size: 0.9rem; font-weight: 800; color: var(--lp-text); white-space: nowrap; }
 .cct__chip {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-block-size: 38px;
-  padding: 0.4rem 0.85rem;
+  min-block-size: 42px;
+  padding: 0.5rem 1.05rem;
   border: 1px solid var(--lp-border-strong);
-  border-radius: 999px;
+  border-radius: 10px;
   background: var(--lp-surface);
   color: var(--lp-text-muted);
   font-size: 0.85rem;
@@ -2234,18 +2234,18 @@
 .cct__chip.is-active { background: var(--brand); border-color: var(--brand); color: #fff; }
 .cf__seg {
   display: inline-flex;
-  padding: 3px;
+  padding: 4px;
   border: 1px solid var(--lp-border-strong);
-  border-radius: 999px;
+  border-radius: 12px;
   background: var(--lp-surface-raised);
 }
 .cf__seg-item {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-block-size: 38px;
-  padding: 0.45rem 1.05rem;
-  border-radius: 999px;
+  min-block-size: 42px;
+  padding: 0.5rem 1.15rem;
+  border-radius: 9px;
   color: var(--lp-text-muted);
   font-size: 0.9rem;
   font-weight: 700;
@@ -2498,6 +2498,8 @@
 
 /* Empty state */
 .courses-empty {
+  max-inline-size: 720px;
+  margin-inline: auto;
   padding: clamp(1.75rem, 5vw, 3rem);
   border: 1px dashed var(--lp-border-strong);
   border-radius: var(--lp-radius);
@@ -2564,6 +2566,11 @@
 /* The catalogue has no header block above its tools any more, so the tools are
    the first thing on the page and take the top spacing themselves. */
 .courses-catalog-page .cct-section { padding-block: clamp(1.6rem, 3.2vw, 2.5rem) 0; }
+/* The catalogue search card keeps a tighter rim and lets the typed text start
+   close to the right edge of the field instead of deep beside the icon. */
+.cct.cf { padding: clamp(0.65rem, 1.4vw, 0.85rem); }
+.cct .cf__icon { inset-inline-start: 0.95rem; }
+.cct .cf__input { padding-inline-start: 2.55rem; }
 .ccp { padding-block: clamp(1.2rem, 2.6vw, 1.8rem) clamp(2rem, 4vw, 3rem); }
 .ccp__head {
   display: flex;
