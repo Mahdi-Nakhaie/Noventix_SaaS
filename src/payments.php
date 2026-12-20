@@ -428,17 +428,23 @@ function cart_items(): array {
     return $items;
 }
 function cart_total(array $items): int { return array_sum(array_column($items,'price')); }
-function cart_add(string $key): never {
+function cart_put_item(string $key): ?array {
     // A plan is bought from its own card, straight into the gateway; a request
     // that tries to put one in the basket is sent to the plan section instead.
-    if (str_starts_with($key,'plan:')) { flash('پلن‌ها مستقیم از صفحهٔ اشتراک خریداری می‌شوند و به سبد خرید اضافه نمی‌شوند.','error'); redirect('courses#plans'); }
+    if (str_starts_with($key,'plan:')) return ['message'=>'پلن‌ها مستقیم از صفحهٔ اشتراک خریداری می‌شوند و به سبد خرید اضافه نمی‌شوند.','type'=>'error','to'=>'courses#plans'];
     $catalog=cart_catalog();
-    if (!isset($catalog[$key])) { flash('این محصول دیگر در دسترس نیست.','error'); redirect('cart'); }
+    if (!isset($catalog[$key])) return ['message'=>'این محصول دیگر در دسترس نیست.','type'=>'error','to'=>'cart'];
     $u=user();
-    if ($u && $catalog[$key]['type']==='course' && entitlement_course_purchased($u,$catalog[$key]['slug'])) { flash('این دوره را قبلاً خریده‌اید و در مسیر یادگیری شماست.'); redirect('dashboard/learning'); }
+    if ($u && $catalog[$key]['type']==='course' && entitlement_course_purchased($u,$catalog[$key]['slug'])) return ['message'=>'این دوره را قبلاً خریده‌اید و در مسیر یادگیری شماست.','type'=>'success','to'=>'dashboard/learning'];
     $_SESSION['cart']=$_SESSION['cart'] ?? [];
-    if (count($_SESSION['cart'])>=20 && !isset($_SESSION['cart'][$key])) { flash('سبد خرید به سقف مجاز رسیده است.','error'); redirect('cart'); }
-    $_SESSION['cart'][$key]=1; flash('محصول به سبد خرید اضافه شد.'); redirect('cart');
+    if (count($_SESSION['cart'])>=20 && !isset($_SESSION['cart'][$key])) return ['message'=>'سبد خرید به سقف مجاز رسیده است.','type'=>'error','to'=>'cart'];
+    $_SESSION['cart'][$key]=1;
+    return null;
+}
+function cart_add(string $key): never {
+    $fail=cart_put_item($key);
+    if ($fail) { flash($fail['message'],$fail['type'] ?? 'error'); redirect($fail['to']); }
+    flash('محصول به سبد خرید اضافه شد.'); redirect('cart');
 }
 function cart_remove(string $key): never { unset($_SESSION['cart'][$key]); flash('محصول از سبد خرید حذف شد.'); redirect('cart'); }
 function cart_clear(): never { unset($_SESSION['cart']); flash('سبد خرید خالی شد.'); redirect('cart'); }

@@ -213,7 +213,10 @@ echo "\nthe syllabus respects access on every row\n";
 echo "\nthe call to action matches the viewer\n";
 {
     $guest=render(fn()=>render_course_page($paid,null));
-    ok(str_contains($guest,'login'),'a guest is sent to log in');
+    ok(str_contains($guest,'cart/add'),'a guest is offered the cart form, not a login-only button');
+    ok(str_contains($guest,'افزودن به سبد خرید'),'the paid-course button is always named add to cart');
+    ok(!str_contains($guest,'برای خرید وارد شوید'),'a guest never sees a sign-in-to-buy label');
+    ok(substr_count($guest,'افزودن به سبد خرید')===2,'the facts card and the bottom bar share the same cart label');
     ok(str_contains($guest,'cpv-facts__cta'),'the action lives in the facts card');
 
     $signedIn=course_page_data($paid,$buyer);

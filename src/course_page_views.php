@@ -242,8 +242,7 @@ function course_page_access_note(array $course,array $d): string {
     if ($d['in_cart'] && !$d['owned']) return 'این دوره در سبد خرید شماست؛ برای تکمیل خرید به سبد بروید.';
     if ($d['free']) return $d['signed_in'] ? 'این دوره رایگان است و می‌توانید همین حالا شروع کنید.' : 'این دوره رایگان است؛ با ثبت‌نام همین حالا شروع می‌کنید.';
     if ($d['owned']) return 'این دوره را خریده‌اید و همهٔ جلسه‌ها برایتان باز است.';
-    if (!$d['signed_in']) return 'برای خرید، ابتدا وارد حساب خود شوید.';
-    return 'با یک پرداخت، همهٔ جلسه‌ها و آزمون‌های دوره برایتان باز می‌شود.';
+    return 'با افزودن به سبد و یک پرداخت، همهٔ جلسه‌ها و آزمون‌های دوره برایتان باز می‌شود.';
 }
 
 // The CTA labels per state. The action itself stays in course_page_cta(), so the
@@ -255,22 +254,19 @@ function course_page_cta_main(array $course,array $d,string $class,bool $withPri
         $label=$d['purchased'] ? 'ادامهٔ یادگیری' : 'ورود به فضای یادگیری';
         return '<a class="'.h($class).'" href="'.h(url('dashboard/course/'.$slug)).'">'.$label.' ←</a>';
     }
-    if ($d['in_cart']) {
-        return '<a class="'.h($class).'" href="'.h(url('cart')).'">مشاهدهٔ سبد خرید ←</a>';
-    }
     if ($d['free'] && $d['signed_in']) {
         return '<a class="'.h($class).'" href="'.h(url('dashboard/course/'.$slug)).'">شروع دورهٔ رایگان ←</a>';
     }
-    if (!$d['signed_in']) {
-        return '<a class="'.h($class).'" href="'.h(url('login')).'">'.($d['free'] ? 'ورود و شروع رایگان' : 'برای خرید وارد شوید').'</a>';
-    }
     if ($d['free']) {
-        return '<a class="'.h($class).'" href="'.h(url('register')).'">ثبت‌نام رایگان و شروع ←</a>';
+        return '<a class="'.h($class).'" href="'.h(url('login')).'">ورود و شروع رایگان</a>';
+    }
+    if ($d['in_cart']) {
+        return '<a class="'.h($class).'" href="'.h(url('cart')).'">مشاهدهٔ سبد خرید ←</a>';
     }
     ob_start();
     form_start('cart/add');
     echo '<input type="hidden" name="csrf" value="'.h(csrf()).'"><input type="hidden" name="key" value="'.h('course:'.$slug).'">'
-        .'<button class="'.h($class).'">افزودن به سبد خرید'.($withPrice ? ' · '.money((int)$d['price']) : '').'</button></form>';
+        .'<button class="'.h($class).'" type="submit">افزودن به سبد خرید'.($withPrice ? ' · '.money((int)$d['price']) : '').'</button></form>';
     return (string)ob_get_clean();
 }
 

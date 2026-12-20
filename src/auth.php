@@ -69,8 +69,10 @@ function require_user(): array {
         // Only a known-safe destination is restored after login; an arbitrary
         // next= value would turn the login page into an open redirect.
         $next=trim(parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH) ?: '/','/');
-        if (in_array($next,['cart/checkout','cart'],true)) $_SESSION['auth_return_to']=$next;
-        redirect('login?next='.rawurlencode($next));
+        // Checkout is a POST; after sign-in the shopper lands on the cart page
+        // where they can continue payment, never on a GET of cart/checkout.
+        if (in_array($next,['cart/checkout','cart'],true)) $_SESSION['auth_return_to']='cart';
+        redirect('login?next='.rawurlencode($next==='cart/checkout' ? 'cart' : $next));
     }
     return $u;
 }

@@ -791,10 +791,12 @@ function handle_post(string $path): void {
     }
     if ($path==='cart/add' && !user()) {
         // A signed-out shopper who picks an item is sent to sign in first, then
-        // comes back to the cart with the choice already saved.
-        cart_add((string)($_POST['key'] ?? ''));
+        // comes back to the cart with the choice already saved. cart_add()
+        // never returns, so the item is stored here before the login hop.
+        $fail=cart_put_item((string)($_POST['key'] ?? ''));
+        if ($fail) { flash($fail['message'],$fail['type'] ?? 'error'); redirect($fail['to']); }
         $_SESSION['auth_return_to']='cart';
-        flash('برای تکمیل خرید، ابتدا وارد حساب خود شوید.','success');
+        flash('محصول به سبد خرید اضافه شد. برای ادامهٔ پرداخت وارد حساب شوید.');
         redirect('login?next=cart');
     }
     if ($path==='cart/add') cart_add((string)($_POST['key'] ?? ''));

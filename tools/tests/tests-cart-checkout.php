@@ -43,7 +43,7 @@ echo "the cart sells courses, never a plan\n";
 
     $src=(string)file_get_contents(ROOT.'/src/payments.php');
     ok(str_contains($src,"str_starts_with(\$key,'plan:')"),'a plan key posted to the cart is recognised');
-    ok(str_contains($src,"redirect('courses#plans')"),'and sent to the plan section instead');
+    ok(str_contains($src,"'to'=>'courses#plans'"),'and sent to the plan section instead');
     ok(str_contains($src,'cart_catalog(true)'),'the stored cart is re-priced with the plan catalogue');
 }
 
@@ -105,6 +105,25 @@ echo "\nthe checkout page is written as a gateway, not a test\n";
     ok(str_contains($src,'پرداخت و فعال‌سازی دسترسی'),'and its button states the outcome');
     $finance=(string)file_get_contents(ROOT.'/src/admin_finance.php');
     ok(str_contains($finance,'درگاه داخلی'),'the admin panel names the local gateway plainly');
+}
+
+echo "\na guest can add a course and is sent back to the cart after sign-in\n";
+{
+    unset($_SESSION['cart'],$_SESSION['auth_return_to']);
+    $added=cart_put_item('course:data-analysis');
+    ok($added===null,'a published course is stored without signing in');
+    ok(isset($_SESSION['cart']['course:data-analysis']),'the session cart holds the course');
+    $planFail=cart_put_item('plan:pro');
+    ok(is_array($planFail) && ($planFail['to'] ?? '')==='courses#plans','a plan is still refused');
+    $missing=cart_put_item('course:does-not-exist');
+    ok(is_array($missing) && ($missing['to'] ?? '')==='cart','an unknown product is refused');
+    $app=(string)file_get_contents(ROOT.'/src/app.php');
+    ok(str_contains($app,'cart_put_item'),'the guest cart post stores the item before login');
+    ok(str_contains($app,"\$_SESSION['auth_return_to']='cart'"),'and remembers the cart as the return destination');
+    ok(str_contains($app,"redirect('login?next=cart')"),'then sends the shopper to sign in');
+    $auth=(string)file_get_contents(ROOT.'/src/auth.php');
+    ok(str_contains($auth,"\$_SESSION['auth_return_to'] ?? 'dashboard'"),'login restores that destination');
+    unset($_SESSION['cart']);
 }
 
 echo "\nthe two new sessions state their real length\n";
