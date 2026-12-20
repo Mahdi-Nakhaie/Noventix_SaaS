@@ -108,7 +108,6 @@ function page_courses_catalog(): void {
     } catch (Throwable $e) {
         courses_catalog_error();
     }
-    echo '<script src="/assets/courses.js?v=6" defer></script>';
     echo '</main>';
     foot_page();
 }

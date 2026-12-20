@@ -683,7 +683,6 @@ function page_courses(): void {
     courses_learning_path();
     courses_faq();
     courses_final_cta();
-    echo '<script src="/assets/courses.js?v=6" defer></script>';
     echo '</main>';
     foot_page();
 }

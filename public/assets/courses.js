@@ -382,20 +382,43 @@
     root.classList.remove("lp--motion");
   }
 
+  function facetHref(params, facet, value) {
+    const next = new URLSearchParams(params);
+    if ((facet === "access" && value === "all") || (facet === "sort" && value === "newest")) next.delete(facet);
+    else next.set(facet, value);
+    if (next.get("access") === "all") next.delete("access");
+    if (next.get("sort") === "newest") next.delete("sort");
+    next.delete("page");
+    const qs = next.toString();
+    return "/courses/all" + (qs ? "?" + qs : "");
+  }
+
   function syncChips() {
     const params = new URLSearchParams(window.location.search);
     const state = { access: params.get("access") || "all", sort: params.get("sort") || "newest" };
+    // The toolbar is rendered once by the server, while the results are swapped
+    // in place. Rewriting each chip's href from the current URL keeps the next
+    // click on a filter or an order option on top of what is visible now.
     Array.prototype.forEach.call(root.querySelectorAll("[data-facet]"), function (chip) {
-      const active = state[chip.dataset.facet] === chip.dataset.value;
+      const facet = chip.dataset.facet;
+      const value = chip.dataset.value;
+      const active = state[facet] === value;
       chip.classList.toggle("is-active", active);
       if (active) chip.setAttribute("aria-current", "page");
       else chip.removeAttribute("aria-current");
+      if (facet === "access" || facet === "sort") chip.setAttribute("href", facetHref(params, facet, value));
     });
     if (!catalogForm) return;
-    const access = catalogForm.querySelector('input[type="hidden"][name="access"]');
-    if (access) access.value = state.access;
-    const sort = catalogForm.querySelector('input[type="hidden"][name="sort"]');
-    if (sort) sort.value = state.sort;
+    [["access", state.access], ["sort", state.sort]].forEach(function (pair) {
+      let input = catalogForm.querySelector('input[type="hidden"][name="' + pair[0] + '"]');
+      if (!input) {
+        input = document.createElement("input");
+        input.type = "hidden";
+        input.name = pair[0];
+        catalogForm.appendChild(input);
+      }
+      input.value = pair[1];
+    });
   }
 
   function catalogNavigate(url, push, scroll) {

@@ -229,6 +229,9 @@ echo "\nthe track and the toolbar are styled and wired\n";
     ok(str_contains($js,'popstate'),'back and forward restore the view');
     ok(str_contains($js,'aria-busy'),'the results region announces its busy state');
     ok(str_contains($js,'window.location.assign(url)'),'a failed update falls back to a normal navigation');
+    ok(str_contains($js,'setAttribute("href"'),'filter and ordering links are refreshed with the current state');
+    ok(str_contains($js,'facetHref'),'the refreshed link carries the visible filter and order together');
+    ok(str_contains($js,'next.delete("page")'),'changing a filter or order returns to the first page');
 }
 
 echo "\nempty and error states are honest\n";
