@@ -428,14 +428,14 @@ body.is-panel:not(.is-admin) .panel-top {
   min-width: 0;
 }
 
+/* Show the member's full name. It may wrap for very long names, but it is not
+   clipped at a fixed character count any more. */
 .pn-account strong {
   font-size: 0.9375rem;
   font-weight: 700;
   line-height: 1.5;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 14ch;
+  max-width: 24ch;
+  overflow-wrap: anywhere;
 }
 
 .pn-account span {

@@ -830,9 +830,11 @@ function greeting_for(string $role,array $me): array {
     // Only the visitor's own clock and name are used; nothing is invented.
     $hour=(int)(new DateTimeImmutable('now',new DateTimeZone('Asia/Tehran')))->format('G');
     $daypart=$hour<5?'شب‌بخیر':($hour<12?'صبح بخیر':($hour<17?'ظهر بخیر':($hour<20?'عصر بخیر':'شب بخیر')));
+    // Keep the whole stored name. Splitting on a space with the byte-based
+    // strpos and then trimming with mb_substr cut Persian names mid-word
+    // (پیمان دواتگران became پیمان دوات).
     $name=trim((string)($me['name'] ?? ''));
-    $space=strpos($name,' ');
-    $last=$name==='' ? '' : ' '.h($space===false?$name:mb_substr($name,0,$space));
+    $last=$name==='' ? '' : ' '.h($name);
     return [
         'space'=>$role==='owner'?'فضای مالک':'فضای یادگیری',
         'daypart'=>$daypart,
