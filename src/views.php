@@ -73,12 +73,11 @@ function head_page(string $title,string $description='',bool $panel=false,bool $
     // feed cards), so they share one stylesheet and one script. The feed is a
     // full page of its own and would otherwise show the control unstyled.
     if ($path==='community/feed' || str_starts_with($path,'member/') || str_starts_with($path,'community/post/')) echo '<link rel="stylesheet" href="/assets/community-profile.css?v='.$assetVer('community-profile.css').'"><script src="/assets/community-profile.js?v='.$assetVer('community-profile.js').'" defer></script>';
-    // The skill profile itself (/member/{id}) also carries the rotating
-    // wireframe in its hero and the dark code window: the same three.js pair
-    // the home page uses, plus the small script for typing, copy and reveals.
-    // The relationship lists under /member/{id}/followers and /following keep
-    // the shared profile assets only.
-    if (preg_match('~^member/[1-9][0-9]*$~D',$path)===1) echo '<script src="/assets/three.min.js?v=1" defer></script><script src="/assets/three-scene.js?v=1" defer></script><script src="/assets/skill-profile.js?v='.$assetVer('skill-profile.js').'" defer></script>';
+    // The skill profile itself (/member/{id}) has no 3D scene; only its own
+    // small script for typing, copy and reveals loads there. The relationship
+    // lists under /member/{id}/followers and /following keep the shared
+    // profile assets only.
+    if (preg_match('~^member/[1-9][0-9]*$~D',$path)===1) echo '<script src="/assets/skill-profile.js?v='.$assetVer('skill-profile.js').'" defer></script>';
     // The community landing shares the home page's components (container,
     // sections, buttons, code editor) and adds its own dark hero, purpose list
     // and feature cards. landing.js drives the code copy button and the typing

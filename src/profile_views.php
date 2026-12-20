@@ -35,7 +35,7 @@ function profile_medal_block(?array $medal): string {
     $art=gamification_artwork_url(GAMIFICATION_MEDAL_ARTWORK[$key] ?? '');
     $html='<div class="profile-medal" data-profile-medal="'.h($key).'">';
     if ($art!==null) $html.='<img class="profile-medal__art" src="'.h($art).'" alt="'.h('مدال مهارت '.$title).'" width="132" height="132" loading="lazy" decoding="async">';
-    $html.='<span class="profile-medal__copy"><span class="profile-medal__label">مدال مهارت</span><strong class="profile-medal__title">'.h($title).'</strong>'.($titleEn!==''?'<span class="profile-medal__en" lang="en" dir="ltr">'.h($titleEn).'</span>':'').'</span></div>';
+    $html.='<span class="profile-medal__copy"><strong class="profile-medal__title">'.h($title).'</strong>'.($titleEn!==''?'<span class="profile-medal__en" lang="en" dir="ltr">'.h($titleEn).'</span>':'').'</span></div>';
     return $html;
 }
 
@@ -79,7 +79,7 @@ function profile_featured_badges_section(array $profile,bool $own): void {
                 echo '<label class="profile-featured__check"><input type="checkbox" name="selected[]" value="'.h($key).'"'.($checked?' checked':'').'>';
                 if ($art!==null) echo '<img src="'.h($art).'" alt="" width="44" height="44" loading="lazy" decoding="async">';
                 echo '<span><strong>'.h((string)$candidate['title']).'</strong>'.((string)$candidate['title_en']!==''?'<small lang="en" dir="ltr">'.h((string)$candidate['title_en']).'</small>':'').'</span></label>';
-                echo '<label class="profile-featured__order"><span>ترتیب</span><input type="number" name="order['.h($key).']" min="1" max="7" inputmode="numeric" value="'.h($orderValue).'" placeholder="—"></label>';
+                echo '<label class="profile-featured__order"><span>ترتیب</span><input type="number" name="order['.h($key).']" min="1" max="6" inputmode="numeric" value="'.h($orderValue).'" placeholder="—"></label>';
                 echo '</li>';
             }
             echo '</ul>';
@@ -93,23 +93,30 @@ function profile_featured_badges_section(array $profile,bool $own): void {
 
 function profile_progress_section(array $profile): void {
     $level=$profile['level'];
+    $next=$level['next']===null ? null : max(0,(int)$level['next']-(int)$level['xp']);
     echo '<section class="profile-card profile-progress" data-sp-reveal><div class="profile-progress-head"><div><span class="eyebrow">مهارت</span><h2>پیشرفت مهارتی</h2></div>'.skill_badge($level).'</div><div class="skill-stats">';
     foreach ([['XP',fa($level['xp']),'مجموع امتیاز پروژه‌های تأییدشده'],['پروژه تکمیل‌شده',fa(count($profile['completions'])).' از '.fa(count(PROJECTS)),'پس از ارزیابی موفق'],['درس تکمیل‌شده',fa($profile['lessons']),'دوره‌های منتشرشده']] as [$label,$value,$hint]) echo '<div class="skill-stat"><span>'.h($label).'</span><strong>'.h($value).'</strong><small>'.h($hint).'</small></div>';
-    echo '</div><p class="skill-next">';
-    if ($level['next']===null) echo 'به بالاترین سطح فعلی رسیده‌اید؛ هر پروژه تازه هنوز XP اضافه می‌کند.';
-    else echo 'تا سطح '.fa($level['level']+1).'، '.fa($level['next']-$level['xp']).' XP دیگر لازم است.';
-    echo '</p>';
+    echo '</div><div class="skill-next-card">';
+    if ($next===null) {
+        echo '<span class="skill-next-card__label">بالاترین سطح</span><p class="skill-next-card__text">به بالاترین سطح فعلی رسیده‌اید؛ هر پروژه تازه هنوز XP اضافه می‌کند.</p>';
+    } else {
+        echo '<div class="skill-next-card__head"><span class="skill-next-card__label">مسیر تا سطح بعد</span><span class="skill-next-card__level">سطح '.fa($level['level']+1).'</span></div>'
+            .'<p class="skill-next-card__text"><strong class="skill-next-card__xp">'.fa($next).'</strong> <span>XP دیگر تا سطح '.fa($level['level']+1).' لازم است.</span></p>';
+    }
     skill_meter($level['progress'],'پیشرفت تا سطح بعد');
-    echo '</section>';
+    echo '</div></section>';
 }
 
 function profile_skills_section(array $profile): void {
-    echo '<section class="profile-card" data-sp-reveal><span class="eyebrow">نقشه مهارت</span><h2>توانایی در هر حوزه</h2><p class="muted">درصدها فقط از پروژه‌های تأییدشدهٔ همین حساب محاسبه می‌شوند.</p><ul class="skill-topic-list">';
+    echo '<section class="profile-card profile-skills" data-sp-reveal><span class="eyebrow">نقشه مهارت</span><h2>توانایی در هر حوزه</h2><p class="muted">درصدها فقط از پروژه‌های تأییدشدهٔ همین حساب محاسبه می‌شوند.</p><ul class="skill-topic-list">';
     foreach ($profile['topics'] as $topic) {
+        $label=skill_topic_label((string)$topic['topic']);
         $level=$topic['level'] ?? skill_level((int)$topic['earned']);
-        $next=$level['next']===null ? 'بالاترین سطح' : fa($level['next']-$level['xp']).' XP تا سطح بعد';
-        echo '<li><div class="skill-topic-head"><strong>'.h(skill_topic_label((string)$topic['topic'])).'</strong><span>'.fa($topic['earned']).' از '.fa($topic['max']).' XP · '.fa($topic['completed']).' پروژه · سطح '.fa($level['level']).' · '.h($next).'</span></div>';
-        skill_meter($topic['percent'],'مهارت '.skill_topic_label((string)$topic['topic']));
+        echo '<li class="skill-topic"><div class="skill-topic-head"><strong class="skill-topic__name">'.h($label).'</strong>'.skill_badge($level,'is-topic').'</div>'
+            .'<div class="skill-topic__meta"><span class="skill-topic__xp"><strong>'.fa($topic['earned']).'</strong> از '.fa($topic['max']).' XP</span><span class="skill-topic__sep" aria-hidden="true">·</span><span>'.fa($topic['completed']).' پروژه</span>'
+            .($level['next']===null ? '' : '<span class="skill-topic__next">'.fa($level['next']-$level['xp']).' XP تا سطح بعد</span>')
+            .'</div>';
+        skill_meter($topic['percent'],'مهارت '.$label);
         echo '</li>';
     }
     echo '</ul></section>';
@@ -242,7 +249,7 @@ function profile_message_box(array $profile,bool $own,bool $signedIn): void {
     $id=(int)$profile['id'];
     $href=$signedIn ? url('messages/'.$id) : url('login?next='.rawurlencode('messages/'.$id));
     $label=$signedIn ? 'ارسال پیام' : 'ورود برای پیام دادن';
-    echo '<section class="profile-card sp-message" data-sp-reveal><span class="sp-message__icon" aria-hidden="true">'.panel_icon('mail',26).'</span><div class="sp-message__copy"><span class="eyebrow">ارتباط مستقیم</span><h2>پیام به '.h($profile['name']).'</h2><p class="muted">صفحهٔ پیام‌ها باز می‌شود؛ پیامت را همان‌جا می‌نویسی و گفت‌وگو را ادامه می‌دهی.</p></div><a class="btn btn-primary sp-message__btn" href="'.h($href).'">'.panel_icon('send',18).'<span>'.h($label).'</span></a></section>';
+    echo '<section class="profile-card sp-message" data-sp-reveal><div class="sp-message__head"><span class="sp-message__icon" aria-hidden="true">'.panel_icon('mail',22).'</span><span class="eyebrow">ارتباط مستقیم</span></div><h2>پیام به '.h($profile['name']).'</h2><p class="muted">صفحهٔ پیام‌ها باز می‌شود؛ پیامت را همان‌جا می‌نویسی و گفت‌وگو را ادامه می‌دهی.</p><a class="btn btn-primary sp-message__btn" href="'.h($href).'">'.panel_icon('send',18).'<span>'.h($label).'</span></a></section>';
 }
 
 function page_skill_profile(array $profile,bool $own,bool $signedIn): void {
@@ -256,19 +263,16 @@ function page_skill_profile(array $profile,bool $own,bool $signedIn): void {
     $heroChips=['xp += 10','return level','if xp >= next:','level += 1'];
     $pageChips=['for run in tests:','print("XP:", xp)','summary = profile(member)','model.fit(X, y)','return result'];
     echo '<main class="profile-page sp-page">'.profile_code_chips($pageChips,'sp-float','sp-float__chip').'<div class="container">';
-    echo '<nav class="profile-crumb" aria-label="مسیر صفحه"><a href="'.h(url('learners')).'">جامعه یادگیرندگان</a><span aria-current="page">'.h($profile['name']).'</span></nav>';
-    echo '<section class="profile-hero"><div class="sp-hero__scene" aria-hidden="true"><canvas class="sp-hero__canvas" data-three-scene></canvas><span class="sp-hero__glow"></span></div>'
+    echo '<section class="profile-hero">'
         .profile_code_chips($heroChips,'sp-hero__float','sp-hero__chip')
         .'<div class="profile-hero-main"><div class="profile-identity"><span class="sp-hero__avatar">'.profile_member_avatar($profile,96,'sp-hero__avatar').'</span>'
-        .'<div class="sp-hero__copy"><span class="eyebrow sp-hero__eyebrow"><span class="sp-hero__dot" aria-hidden="true"></span>پروفایل مهارتی</span><h1>'.h($profile['name']).'</h1></div></div></div>'
-        .'<div class="sp-facts"><a class="sp-fact" href="'.h(url('member/'.$id.'/followers')).'"><strong data-follow-count-for="'.$id.'">'.fa($followCounts['followers']).'</strong><span>دنبال‌کننده‌ها</span></a>'
-        .'<a class="sp-fact" href="'.h(url('member/'.$id.'/following')).'"><strong>'.fa($followCounts['following']).'</strong><span>دنبال‌شوندگان</span></a></div>'
-        .profile_medal_block($medal);
+        .'<div class="sp-hero__copy"><h1>'.h($profile['name']).'</h1></div></div></div>'
+        .'<div class="sp-hero__aside"><div class="sp-facts"><a class="sp-fact" href="'.h(url('member/'.$id.'/followers')).'"><strong data-follow-count-for="'.$id.'">'.fa($followCounts['followers']).'</strong><span>دنبال‌کننده‌ها</span></a>'
+        .'<a class="sp-fact" href="'.h(url('member/'.$id.'/following')).'"><strong>'.fa($followCounts['following']).'</strong><span>دنبال‌شوندگان</span></a></div>';
     if (!$own) {
         echo '<div class="profile-actions">'.follow_button(['id'=>$id,'name'=>$profile['name'],'following'=>$following],$viewer,'member/'.$id).'</div>';
     }
-    echo '</section>';
-    profile_message_box($profile,$own,$signedIn);
+    echo '</div></section>';
     echo '<div class="profile-grid"><div class="profile-column">';
     profile_code_section($profile);
     profile_progress_section($profile);
@@ -276,7 +280,12 @@ function page_skill_profile(array $profile,bool $own,bool $signedIn): void {
     profile_featured_badges_section($profile,$own);
     profile_skills_section($profile);
     echo '</div><aside class="profile-column">';
+    echo '<section class="profile-card sp-medal-card" data-sp-reveal><span class="eyebrow">مدال مهارتی</span>';
+    if ($medal) echo profile_medal_block($medal);
+    else echo '<p class="muted">هنوز مدال مهارتی به این عضو تعلق نگرفته است؛ مدال پس از رسیدن به امتیاز لازم اعطا می‌شود.</p>';
+    echo '</section>';
     echo '<section class="profile-card" data-sp-reveal><span class="eyebrow">دربارهٔ این پروفایل</span><h2>'.($about!==''?'دربارهٔ من':'چه چیزی اینجا دیده می‌شود؟').'</h2><p class="muted">'.($about!==''?nl2br(h($about)):'فقط پیشرفت واقعی ثبت‌شده نمایش داده می‌شود: پروژه‌هایی که ارزیابی را گذرانده‌اند و درس‌هایی که با آزمون تکمیل شده‌اند. شماره تماس و ایمیل هیچ‌وقت نمایش داده نمی‌شود.').'</p></section>';
+    profile_message_box($profile,$own,$signedIn);
     echo '</aside></div></div></main>';
 }
 
@@ -339,9 +348,9 @@ function page_learners(array $directory,string $query,bool $signedIn): void {
             $learnerMedal=is_array($learner['medal'] ?? null) ? $learner['medal'] : null;
             $medalArt=$learnerMedal!==null ? gamification_artwork_url(GAMIFICATION_MEDAL_ARTWORK[(string)$learnerMedal['key']] ?? '') : null;
             $medalMarkup=$medalArt!==null
-                ? '<span class="lv-card__medal" title="'.h('مدال مهارت: '.$learnerMedal['title']).'"><img class="lv-card__medal-art" src="'.h($medalArt).'" alt="'.h('مدال '.$learnerMedal['title']).'" width="64" height="64" loading="lazy" decoding="async"><span class="lv-card__medal-name">'.h($learnerMedal['title']).'</span></span>'
+                ? '<span class="lv-card__medal" title="'.h('مدال مهارت: '.$learnerMedal['title']).'"><img class="lv-card__medal-art" src="'.h($medalArt).'" alt="'.h('مدال '.$learnerMedal['title']).'" width="84" height="84" loading="lazy" decoding="async"><span class="lv-card__medal-name">'.h($learnerMedal['title']).'</span></span>'
                 : '';
-            echo '<li class="lv-card-item"><a class="lv-card" href="'.h(url('member/'.$learner['id'])).'"><span class="lv-card__arrow" aria-hidden="true">←</span>'.$medalMarkup.'<span class="lv-card__avatar">'.h(mb_substr($learner['name'] ?: 'ک',0,1)).'</span><strong class="lv-card__name">'.h($learner['name']).'</strong>'.skill_badge($learner['level'],'is-card').'<span class="lv-card__stats"><span class="lv-card__stat"><strong>'.fa($learner['xp']).'</strong><small>XP</small></span><span class="lv-card__stat"><strong>'.fa($learner['completed']).'</strong><small>پروژهٔ تکمیل‌شده</small></span></span></a></li>';
+            echo '<li class="lv-card-item"><a class="lv-card" href="'.h(url('member/'.$learner['id'])).'">'.$medalMarkup.'<span class="lv-card__avatar">'.h(mb_substr($learner['name'] ?: 'ک',0,1)).'</span><strong class="lv-card__name">'.h($learner['name']).'</strong>'.skill_badge($learner['level'],'is-card').'<span class="lv-card__stats"><span class="lv-card__stat"><strong>'.fa($learner['xp']).'</strong><small>XP</small></span><span class="lv-card__stat"><strong>'.fa($learner['completed']).'</strong><small>پروژهٔ تکمیل‌شده</small></span></span></a></li>';
         }
         echo '</ul>';
         echo learner_pager($directory['page'],$directory['pages'],$query);

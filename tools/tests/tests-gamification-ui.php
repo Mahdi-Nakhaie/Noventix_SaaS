@@ -61,7 +61,7 @@ if ((int)q('SELECT COUNT(*) FROM badge_definitions')->fetchColumn()>0) {
 // ------------------------------------------------------------- A. artwork
 
 echo "\nA. Approved artwork files\n";
-same(count(GAMIFICATION_SPECIALIST_ARTWORK),7,'exactly seven specialist badge artworks are mapped');
+same(count(GAMIFICATION_SPECIALIST_ARTWORK),6,'exactly six specialist badge artworks are mapped');
 same(count(GAMIFICATION_MEDAL_ARTWORK),7,'exactly seven medal rank artworks are mapped');
 $catalog=require ROOT.'/database/seeds/gamification/catalog.php';
 foreach ($catalog['badges'] as $badge) {
@@ -168,7 +168,7 @@ ok(str_contains($hero,'سطح فعلی') && str_contains($hero,fa(2)),'the hero 
 ok(str_contains($hero,gamification_number(600)),'the hero shows the current XP');
 ok(str_contains($hero,'تا سطح'),'the hero shows the progress to the next level');
 ok(str_contains($hero,'medals/silver_medal.webp') && str_contains($hero,'توانمند'),'the hero shows the current global medal');
-ok(str_contains($hero,'از '.fa(7)),'the hero shows the earned specialist badge count');
+ok(str_contains($hero,'از '.fa(6)),'the hero shows the earned specialist badge count against six');
 ok(str_contains($hero,fa(100)) && str_contains($hero,'NEXA'),'the hero shows the current NEXA balance');
 ok(substr_count($growth,'class="gmr__node')===5,'the growth overview has five connected items');
 ok(str_contains($growth,'رتبهٔ مهارت') && str_contains($growth,'کیف پول NEXA'),'the growth overview summarises rank and wallet');
@@ -216,11 +216,12 @@ ok(str_contains($badgeCard,'badges/python_alchemist.webp') && str_contains($badg
 ok(str_contains($badgeCard,'افسونگر پایتون') && str_contains($badgeCard,'Python Alchemist'),'an earned badge shows both titles');
 ok(str_contains($badgeCard,'کاوشگر داده') && str_contains($badgeCard,'Data Explorer'),'a second earned badge shows both titles');
 ok(str_contains($badgeCard,'کسب‌شده در'),'an earned badge shows its earned date from the API');
-foreach (['bug_hunter','analytical_mind','future_builder','challenge_conqueror','neural_architect'] as $unearnedFile) {
+foreach (['bug_hunter','analytical_mind','challenge_conqueror','neural_architect'] as $unearnedFile) {
     ok(!str_contains($badgeCard,'badges/'.$unearnedFile.'.webp'),'an unearned badge has no artwork: '.$unearnedFile);
 }
-ok(!str_contains($badgeCard,'legacy-badge') && !str_contains($badgeCard,'نشان قدیمی'),'a badge outside the seven approved identities is not part of the specialist section');
-ok(str_contains($badgeCard,'از '.fa(7).' نشان تخصصی'),'the badge count is measured against the seven approved identities');
+ok(!str_contains($badgeCard,'legacy-badge') && !str_contains($badgeCard,'نشان قدیمی'),'a badge outside the six approved identities is not part of the specialist section');
+ok(str_contains($badgeCard,'از '.fa(6).' نشان تخصصی'),'the badge count is measured against the six approved identities');
+ok(!str_contains($htmlActive,'future-builder') && !str_contains($htmlActive,'سازنده آینده'),'the retired future-builder badge is gone from the page');
 foreach (['Initiate','Apprentice','Grandmaster','Adept','Expert','Master','جوینده','اسطوره','سطح نشان','tier'] as $tierWord) {
     ok(stripos($htmlActive,$tierWord)===false,'no tier wording leaks into the UI: '.$tierWord);
 }
@@ -392,9 +393,11 @@ $ownHtml=render(static fn()=>page_skill_profile($profile,true,true));
 ok(str_contains($ownHtml,'<h1>کاربر فعال</h1>'),'the profile header keeps the full name');
 ok(str_contains($ownHtml,'class="profile-medal"') && str_contains($ownHtml,'medals/silver_medal.webp'),'the profile header shows the current global medal');
 ok(str_contains($ownHtml,'توانمند') && str_contains($ownHtml,'Silver'),'the profile medal names the rank in both languages');
-$medalBlock=between($ownHtml,'class="profile-medal"','class="profile-actions"');
+$medalCard=between($ownHtml,'class="profile-card sp-medal-card"','class="profile-card" data-sp-reveal><span class="eyebrow">دربارهٔ این پروفایل');
 $heroBlock=between($ownHtml,'<section class="profile-hero"','<div class="profile-grid">');
-ok(strpos($heroBlock,'<h1>کاربر فعال</h1>') < strpos($heroBlock,'class="profile-medal"'),'the name comes before the medal in the header markup (name right, medal left)');
+ok(str_contains($heroBlock,'<h1>کاربر فعال</h1>') && !str_contains($heroBlock,'class="profile-medal"'),'the medal no longer sits in the hero header');
+ok(str_contains($medalCard,'class="profile-medal"') && str_contains($medalCard,'مدال مهارتی'),'the medal sits in its own skill-medal card in the second column');
+ok(strpos($ownHtml,'class="profile-card sp-medal-card"') < strpos($ownHtml,'دربارهٔ این پروفایل'),'the skill-medal card comes above the about card');
 ok(str_contains($ownHtml,'نشان‌های منتخب'),'the profile carries the featured badges section');
 ok(str_contains($ownHtml,'action="/badges/selected"'),'the owner gets the selection form');
 ok(str_contains($ownHtml,'name="csrf"'),'the selection form carries a CSRF token');
@@ -407,7 +410,7 @@ ok(str_contains(between($ownHtml,'profile-featured__list','profile-featured__man
 ok(!str_contains($ownHtml,'gmv-card--achievements'),'no achievements block is added to the profile');
 
 $visitorHtml=render(static fn()=>page_skill_profile($profile,false,true));
-ok(str_contains($visitorHtml,'class="profile-medal"'),'the visitor sees the medal in the public header');
+ok(str_contains($visitorHtml,'class="profile-medal"'),'the visitor sees the medal in the second-column skill-medal card');
 ok(!str_contains($visitorHtml,'action="/badges/selected"'),'a visitor cannot change the badge selection');
 ok(substr_count($visitorHtml,'data-featured-badge=')===2,'the public profile shows the selected badges');
 ok(str_contains($visitorHtml,'نشان‌های منتخب'),'the public profile has the featured badges section');

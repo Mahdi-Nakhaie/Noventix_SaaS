@@ -259,7 +259,6 @@ const GAMIFICATION_SPECIALIST_ARTWORK = [
     'data-explorer'=>'badges/data_explorer.webp',
     'bug-hunter'=>'badges/bug_hunter.webp',
     'analytical-mind'=>'badges/analytical_mind.webp',
-    'future-builder'=>'badges/future_builder.webp',
     'challenge-conqueror'=>'badges/challenge_conqueror.webp',
 ];
 

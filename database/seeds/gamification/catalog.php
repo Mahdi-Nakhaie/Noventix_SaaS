@@ -16,14 +16,13 @@ declare(strict_types=1);
  */
 
 return [
-    // Seven approved badge identities (task 04-A.1 §3.1).
+    // Six approved badge identities (task 04-A.1 §3.1).
     'badges' => [
         ['badge_key'=>'python-alchemist','title'=>'افسونگر پایتون','title_en'=>'Python Alchemist'],
         ['badge_key'=>'neural-architect','title'=>'معمار هوشمند','title_en'=>'Neural Architect'],
         ['badge_key'=>'data-explorer','title'=>'کاوشگر داده','title_en'=>'Data Explorer'],
         ['badge_key'=>'bug-hunter','title'=>'شکارچی باگ','title_en'=>'Bug Hunter'],
         ['badge_key'=>'analytical-mind','title'=>'ذهن تحلیل‌گر','title_en'=>'Analytical Mind'],
-        ['badge_key'=>'future-builder','title'=>'سازنده آینده','title_en'=>'Future Builder'],
         ['badge_key'=>'challenge-conqueror','title'=>'فاتح چالش','title_en'=>'Challenge Conqueror'],
     ],
 

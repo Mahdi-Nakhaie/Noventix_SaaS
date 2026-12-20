@@ -86,14 +86,14 @@ echo "A. The approved catalog seeds and is idempotent\n";
 // engine can resolve a rank on a fresh install; the catalog seed therefore
 // inserts the badges and tiers and reports the ranks as already present.
 $first=gamification_catalog_seed();
-same(count($first['inserted']),13,'the first seed inserts 7 badges + 6 tiers');
+same(count($first['inserted']),12,'the first seed inserts 6 badges + 6 tiers');
 same(count($first['unchanged']),7,'the seven ranks seeded by the engine migration are already in place');
 same(count($first['failed']),0,'the first seed has no failures');
 $second=gamification_catalog_seed();
 same(count($second['inserted']),0,'a second seed inserts nothing');
 same(count($second['updated']),0,'a second seed updates nothing');
-same(count($second['unchanged']),20,'a second seed reports every row unchanged');
-same(tm_count('SELECT COUNT(*) FROM badge_definitions'),7,'the seven badge identities exist');
+same(count($second['unchanged']),19,'a second seed reports every row unchanged');
+same(tm_count('SELECT COUNT(*) FROM badge_definitions'),6,'the six badge identities exist');
 same(tm_count('SELECT COUNT(*) FROM badge_tier_catalog'),6,'the six tier identities exist');
 same(tm_count('SELECT COUNT(*) FROM medal_ranks'),7,'the seven medal ranks exist');
 
@@ -103,7 +103,6 @@ $expectedBadges=[
     'data-explorer'=>['کاوشگر داده','Data Explorer'],
     'bug-hunter'=>['شکارچی باگ','Bug Hunter'],
     'analytical-mind'=>['ذهن تحلیل‌گر','Analytical Mind'],
-    'future-builder'=>['سازنده آینده','Future Builder'],
     'challenge-conqueror'=>['فاتح چالش','Challenge Conqueror'],
 ];
 foreach ($expectedBadges as $key=>[$fa,$en]) {
@@ -137,7 +136,7 @@ foreach ($expectedRanks as $index=>[$order,$key,$fa,$en]) {
 echo "\nB. Seeding preserves a custom definition\n";
 q("INSERT INTO badge_definitions(badge_key,title,title_en,description,description_en,kind,category,criteria_json,rules_version,active,catalog_active,rule_approved,sort_order) VALUES ('custom-operator-badge','نشان دلخواه','Operator Badge','','','badge','general','{}',1,1,1,1,99)");
 $third=gamification_catalog_seed();
-same(count($third['unchanged']),20,'a third seed still reports the catalog unchanged');
+same(count($third['unchanged']),19,'a third seed still reports the catalog unchanged');
 truthy(badge_definition_by_key('custom-operator-badge')!==null,'an operator definition the catalog does not know survives a seed');
 q("DELETE FROM badge_definitions WHERE badge_key='custom-operator-badge'");
 
