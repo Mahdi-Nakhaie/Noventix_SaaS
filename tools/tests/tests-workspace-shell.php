@@ -674,6 +674,9 @@ $toolsAt = strpos($nbToolbar, 'ws-nb-toolbar__group--tools');
 $runAt = strpos($nbToolbar, 'ws-nb-toolbar__group--run');
 ok($toolsAt !== false && $runAt !== false && $runAt < $toolsAt,
     'the run icons come first, so they hold the reading start and the buttons take the reading end');
+ok(str_contains($nbToolbar, 'data-ws-nb-tools-toggle') && str_contains($nbToolbar, 'aria-expanded="false"')
+    && str_contains($nbToolbar, 'aria-controls="ws-nb-tools"') && str_contains($nbToolbar, 'id="ws-nb-tools"'),
+    'the cell actions fold behind one key on a phone, and the key names the group it opens');
 foreach (['run' => 'اجرای سلول', 'run-next' => 'اجرای سلول و رفتن به بعدی', 'run-all' => 'اجرای همهٔ سلول‌ها', 'restart' => 'راه‌اندازی دوبارهٔ هسته'] as $action => $label) {
     ok((bool)preg_match('~data-ws-nb="'.$action.'"[^>]*aria-label="'.preg_quote($label, '~').'"[^>]*title="'.preg_quote($label, '~').'"~u', $nbToolbar),
         "{$action} is an icon with the Persian tooltip «{$label}»");
@@ -691,21 +694,28 @@ foreach ($widths as $width) {
     $toolsMargin = effective($rules, '.ws-nb-toolbar__group--tools', 'margin-inline-start', $width);
     ok($width <= 900 ? $toolsMargin === '0' : $toolsMargin === 'auto',
         "{$width}px: the named buttons " . ($width <= 900 ? 'join the centred row' : 'hold the reading end') . " ({$toolsMargin})");
-    // A wide cell output is reachable sideways, so the list scrolls on both
-    // axes while it stays the only scroller in the notebook.
+    // The list never pans sideways: a wide code line scrolls inside its own
+    // cell and a long output wraps inside its cell, so a sideways thumb drift
+    // cannot drag the whole list (and the page) out of place. It stays the one
+    // vertical scroller, so many cells never stretch the page.
     ok(effective($rules, '.ws-nb-cells', 'overflow-y', $width) === 'auto'
-        && effective($rules, '.ws-nb-cells', 'overflow-x', $width) === 'auto'
+        && effective($rules, '.ws-nb-cells', 'overflow-x', $width) === 'hidden'
         && effective($rules, '.ws-nb-cells', 'min-height', $width) === '0',
-        "{$width}px: the cell list is the one scroller, so many cells never stretch the page");
+        "{$width}px: the cell list is the one scroller and never pans sideways");
+    ok(effective($rules, '.ws-nb-cells', 'scroll-behavior', $width) !== 'smooth',
+        "{$width}px: the list does not smooth-animate the finger's own scroll");
     ok(effective($rules, '.ws-notebook', 'overflow', $width) === 'hidden'
         && effective($rules, '.ws-notebook', 'min-height', $width) === '0',
         "{$width}px: the notebook is bounded by its pane, so its cells scroll inside it");
     ok(effective($rules, '.ws-nb-cells>*', 'flex', $width) === '0 0 auto',
         "{$width}px: a cell keeps its own height instead of being squeezed");
     $source = effective($rules, '.ws-nb-source', 'max-height', $width) ?? '';
-    // A bound may be a fluid clamp; what matters is that a bound exists.
-    ok(str_ends_with($source, 'vh') || px($source) !== null || str_starts_with($source, 'min('),
-        "{$width}px: a long cell is bounded ({$source})");
+    // A bound may be a fluid clamp; what matters is that a bound exists above
+    // the phone width. On a phone the box grows to its lines and the list is
+    // the one scroller, so no cap is set there.
+    ok($width <= 900 ? $source === 'none'
+        : (str_ends_with($source, 'vh') || px($source) !== null || str_starts_with($source, 'min(')),
+        "{$width}px: a long cell " . ($width <= 900 ? 'grows with its lines' : "is bounded ({$source})"));
     ok(effective($rules, '.ws-nb-source', 'resize', $width) === 'vertical',
         "{$width}px: the reader can still enlarge a cell by hand");
     $out = effective($rules, '.ws-nb-out__text', 'max-height', $width) ?? '';
@@ -718,6 +728,14 @@ foreach ($widths as $width) {
     $iconWidth = (string)effective($rules, '.ws-nb-toolbar .ws-tool--icon', 'width', $width);
     ok($width <= 900 ? $iconWidth === '100%' : (px($iconWidth) ?? 0) >= 38.0,
         "{$width}px: an icon control fills its cell on a phone and keeps its square box above it ({$iconWidth})");
+    // The fold key exists only where the bar would otherwise be a tall column;
+    // on a wider screen every action fits and the key is not shown.
+    $toggle = effective($rules, '.ws-nb-toolbar__toggle', 'display', $width);
+    ok($width <= 900 ? $toggle === 'inline-flex' : $toggle === 'none',
+        "{$width}px: the cell actions have a fold key only on a phone ({$toggle})");
+    // A cell action is a thumb target on a phone, not a 30px glyph.
+    ok($width > 900 || (px(effective($rules, '.ws-nb-cell__tool', 'width', $width)) ?? 0) >= 44.0,
+        "{$width}px: a cell action is a real touch target");
 }
 
 echo "\ngallery — charts are a real dock view, and the image library is gone\n";

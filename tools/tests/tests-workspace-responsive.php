@@ -491,16 +491,26 @@ echo "\nreading surfaces keep their own scroller\n";
     foreach ([1440,390] as $w) {
         ok(effective($rules,'.ws-editor-scroll','overflow',$w)==='auto',"{$w}px: the code scrolls inside its own box");
         ok(effective($rules,'.ws-nb-cells','overflow-y',$w)==='auto',"{$w}px: the notebook cell list scrolls");
-        ok(effective($rules,'.ws-nb-cells','overflow-x',$w)==='auto',"{$w}px: and a wide output is reachable sideways");
+        ok(effective($rules,'.ws-nb-cells','overflow-x',$w)==='hidden',"{$w}px: the list never pans sideways; a wide code line scrolls inside its own cell");
     }
     ok(str_contains((string)effective($rules,'.ws-editor-scroll','-webkit-overflow-scrolling',390),'touch'),'a phone keeps its momentum scrolling');
+    ok(str_contains((string)effective($rules,'.ws-nb-cells','-webkit-overflow-scrolling',390),'touch'),'and the notebook list keeps its native momentum too');
     ok(str_contains($css,'.ws-main[data-ws-mode=notebook] .ws-notebook{min-height:0;flex:1 1 auto}'),
         'the notebook fills the column instead of claiming a floor taller than it');
-    ok(str_contains((string)@file_get_contents(ROOT.'/public/assets/workspace.js'),"touchPan"),'a touch pan scrolls the code or a notebook instead of selecting text');
-    ok(str_contains((string)@file_get_contents(ROOT.'/public/assets/workspace.js'),'Math.abs(dy) < Math.abs(dx) * 0.85'),'a clearly sideways drag is still left to the browser for selection');
-    $js=(string)@file_get_contents(ROOT.'/public/assets/workspace.js');
+    $wsJs=(string)@file_get_contents(ROOT.'/public/assets/workspace.js');
+    ok(str_contains($wsJs,"touchPan"),'a touch pan scrolls the code instead of selecting text');
+    ok(str_contains($wsJs,"target.closest('.ws-editor-scroll')") && !str_contains($wsJs,'.ws-editor-scroll,.ws-nb-cells'),
+        'the synthetic touch pan is limited to the code surface; the notebook list keeps the browser\'s own scrolling');
+    ok(str_contains($wsJs,'Math.abs(dy) < Math.abs(dx) * 0.85'),'a clearly sideways drag is still left to the browser for selection');
+    $js=$wsJs;
     ok(str_contains($js,'function keepCaretInView()'),'typing keeps the caret row inside the frame');
     ok(str_contains($js,'keepCaretInView(); });'),'and the input handler calls it');
+    $nbJs=(string)@file_get_contents(ROOT.'/public/assets/notebook.js');
+    ok(str_contains($nbJs,'function fitSource(') && str_contains($nbJs,'function revealCaret('),
+        'a notebook cell grows with its lines and keeps its caret row in view');
+    ok(str_contains($nbJs,'visualViewport'),'the notebook follows the visual viewport when the phone keyboard opens');
+    ok(str_contains($nbJs,'function placeCell(') && str_contains($nbJs,'insertBefore('),
+        'a cell added to the list is placed beside its neighbours instead of rebuilding the document');
 }
 
 echo "\nthe workbench sits flush against both edges\n";

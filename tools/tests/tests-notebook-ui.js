@@ -87,6 +87,23 @@ class El {
   appendChild(child) { child.parentNode = this; this.childNodes.push(child); return child; }
   append(...children) { children.forEach(child => this.appendChild(child)); }
   replaceChildren(...children) { this.childNodes = []; this._text = ''; children.forEach(child => this.appendChild(child)); }
+  get children() { return this.childNodes; }
+  insertBefore(child, reference) {
+    if (child.parentNode) child.remove();
+    const at = reference ? this.childNodes.indexOf(reference) : -1;
+    if (at < 0) this.childNodes.push(child); else this.childNodes.splice(at, 0, child);
+    child.parentNode = this;
+    return child;
+  }
+  remove() {
+    if (!this.parentNode) return;
+    const at = this.parentNode.childNodes.indexOf(this);
+    if (at >= 0) this.parentNode.childNodes.splice(at, 1);
+    this.parentNode = null;
+  }
+  // A textarea's content height, the one measurement notebook.js reads to grow
+  // a cell box: one 24px line per row of text.
+  get scrollHeight() { return 24 * Math.max(1, String(this.value || '').split('\n').length); }
   setRangeText(text, start, end) {
     this.value = this.value.slice(0, start) + text + this.value.slice(end);
     this.selectionStart = this.selectionEnd = start + text.length;
@@ -224,6 +241,10 @@ head.appendChild(el('span', {'data-ws-nb-meta': ''}));
 const saveNode = new El('p'); saveNode.dataset.wsNbSave = '';
 head.appendChild(saveNode);
 const toolbar = new El('div'); toolbar.className = 'ws-nb-toolbar';
+const runGroup = new El('div'); runGroup.className = 'ws-nb-toolbar__group ws-nb-toolbar__group--run';
+const toolsToggle = el('button', {'data-ws-nb-tools-toggle': '', 'aria-expanded': 'false'});
+const toolsGroup = new El('div'); toolsGroup.className = 'ws-nb-toolbar__group ws-nb-toolbar__group--tools';
+toolbar.appendChild(runGroup); toolbar.appendChild(toolsToggle); toolbar.appendChild(toolsGroup);
 const cellsNode = new El('div'); cellsNode.dataset.wsNbCells = '';
 const empty = new El('p'); empty.dataset.wsNbEmpty = ''; empty.hidden = true;
 notebook.appendChild(head); notebook.appendChild(toolbar); notebook.appendChild(empty); notebook.appendChild(cellsNode);
@@ -235,19 +256,19 @@ function el(tag, attributes) {
   Object.entries(attributes || {}).forEach(([key, value]) => node.setAttribute(key, value));
   return node;
 }
-// The toolbar exactly as ws_notebook_view() renders it: document actions with
-// words on the left, run actions as icons on the right, and the interrupt
-// control in the header that exists only while a cell runs.
+// The toolbar as ws_notebook_view() renders it: the run controls as icons in a
+// group of their own, the fold key that opens the cell actions on a phone, and
+// the document actions in their group.
 const toolButtons = {};
 ['add-code', 'add-markdown', 'up', 'down', 'type', 'remove', 'clear'].forEach(name => {
   const button = el('button', {'data-ws-nb': name, 'data-ws-nb-needs': 'cell'});
   toolButtons[name] = button;
-  toolbar.appendChild(button);
+  toolsGroup.appendChild(button);
 });
 ['run', 'run-next', 'run-all', 'restart'].forEach(name => {
   const button = el('button', {'data-ws-nb': name});
   toolButtons[name] = button;
-  toolbar.appendChild(button);
+  runGroup.appendChild(button);
 });
 const interrupt = el('button', {'data-ws-nb': 'interrupt', 'data-ws-nb-interrupt': ''});
 interrupt.hidden = true;
@@ -400,6 +421,46 @@ notebook.addEventListener('ws:notebook-state', event => states.push(event.detail
   await toolButtons['type'].fire('click');
   await advance(10);
   same(cellsNode.querySelector('.is-selected').dataset.type, 'code', 'and back again');
+  // A moved cell keeps its element, so Shift+Enter has to look its neighbour
+  // up by where the cell sits now, not the index it was built with.
+  const movedCell = cellsNode.querySelector('.is-selected');
+  const movedArea = movedCell.querySelector('.ws-nb-source');
+  await movedArea.fire('keydown', {key: 'Enter', shiftKey: true});
+  await advance(5000);
+  ok(document.activeElement === cellsNode.querySelectorAll('[data-ws-nb-source]')[3],
+    'Shift+Enter focuses the cell below a cell that was moved in place');
+  await movedArea.fire('focus');
+
+  console.log('-- adding, moving and removing a cell in place');
+  // A new cell joins the list on screen without rebuilding it: the cells above
+  // keep their elements (and so their scroll position and their textarea
+  // selection), and only the bracket numbers and move buttons are repainted.
+  const beforeAdd = cellsNode.querySelectorAll('.ws-nb-cell');
+  const beforeArea = cellsNode.querySelector('[data-ws-nb-source="' + cellIds[0] + '"]');
+  await toolButtons['add-code'].fire('click');
+  await advance(10);
+  const afterAdd = cellsNode.querySelectorAll('.ws-nb-cell');
+  same(afterAdd.length, 5, 'a code cell is added');
+  ok(afterAdd[0] === beforeAdd[0] && afterAdd[1] === beforeAdd[1], 'the cells above the new one are the same elements');
+  ok(cellsNode.querySelector('[data-ws-nb-source="' + cellIds[0] + '"]') === beforeArea, 'the first cell keeps its box and its cursor');
+  same(afterAdd.map(node => node.querySelector('.ws-nb-cell__index').textContent), ['[۱]', '[۲]', '[۳]', '[۴]', '[۵]'], 'every bracket number is repainted for its new position');
+  ok(afterAdd[4].querySelector('[data-nb-cell="down"]').disabled, 'the last cell cannot move down');
+  // The cell being typed in grows with its lines (the box is measured in the
+  // page; the fixed `rows` was only the size before the first measurement).
+  const growing = afterAdd[4].querySelector('.ws-nb-source');
+  growing.value = 'a = 1\nb = 2\nc = 3';
+  await growing.fire('input');
+  same(growing.style.height, '72px', 'typing three lines grows the box to three lines');
+  await toolButtons['remove'].fire('click');
+  await advance(10);
+  same(cellsNode.querySelectorAll('.ws-nb-cell').length, 4, 'an empty cell is removed');
+  same(cellsNode.querySelectorAll('.ws-nb-cell').map(node => node.querySelector('.ws-nb-cell__index').textContent), ['[۱]', '[۲]', '[۳]', '[۴]'], 'the numbers close up after the removal');
+
+  console.log('-- folding the toolbar on a phone');
+  await toolsToggle.fire('click');
+  ok(toolbar.classList.contains('is-tools-open') && toolsToggle.getAttribute('aria-expanded') === 'true', 'the fold key opens the cell actions');
+  await toolButtons['up'].fire('click');
+  ok(!toolbar.classList.contains('is-tools-open') && toolsToggle.getAttribute('aria-expanded') === 'false', 'an action from the opened group folds it again');
 
   console.log('-- clearing an output');
   calls.length = 0;
