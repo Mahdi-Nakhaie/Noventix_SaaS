@@ -330,6 +330,88 @@
     element.style.setProperty('--ws-nb-out-lines', String(lines));
   }
 
+  // --- measuring the cells ------------------------------------------------
+
+  function cellElement(id) {
+    return cellsNode.querySelector('[data-cell="' + id + '"]');
+  }
+  // Resolved when the move happens, not when the cell was built: cells added,
+  // removed or moved in place keep their element, so a position captured at
+  // build time would point at a neighbour that has since changed.
+  function nextCellId(cell) {
+    const index = state.cells.indexOf(cell);
+    return index < 0 ? undefined : state.cells[index + 1]?.id;
+  }
+
+  // A source box is as tall as the lines it holds, up to the cap in
+  // .ws-nb-source (workspace.css); past the cap it scrolls inside itself. A
+  // textarea left at a fixed `rows` hid the rest of a long cell behind an
+  // inner scroll, and on a phone that inner box was what a thumb dragged
+  // instead of the notebook. The layout APIs do not exist in the node test
+  // double, so the measurement is skipped there.
+  function fitSource(area) {
+    if (!area || typeof area.scrollHeight !== 'number') return;
+    area.style.height = 'auto';
+    if (area.scrollHeight > 0) area.style.height = area.scrollHeight + 'px';
+  }
+  function fitSources() {
+    cellsNode.querySelectorAll('.ws-nb-source').forEach(fitSource);
+  }
+
+  // The code editor keeps its caret row in view in workspace.js; the notebook's
+  // scroller is a different box, so it does the same here for its own
+  // textareas. When the phone keyboard opens, visualViewport shrinks the list
+  // and this brings the line under the caret back into the visible band.
+  function revealCaret(area) {
+    if (!area || !area.dataset || !area.dataset.wsNbSource) return;
+    if (document.activeElement !== area) return;
+    if (typeof cellsNode.getBoundingClientRect !== 'function') return;
+    if (typeof window.getComputedStyle !== 'function') return;
+    const style = window.getComputedStyle(area);
+    const lineHeight = parseFloat(style.lineHeight) || 24;
+    const padding = parseFloat(style.paddingTop) || 0;
+    const row = area.value.slice(0, area.selectionStart || 0).split('\n').length - 1;
+    const list = cellsNode.getBoundingClientRect();
+    const box = area.getBoundingClientRect();
+    const top = box.top - list.top + cellsNode.scrollTop + padding + row * lineHeight;
+    if (top < cellsNode.scrollTop + lineHeight) cellsNode.scrollTop = Math.max(0, top - lineHeight);
+    else if (top + lineHeight > cellsNode.scrollTop + cellsNode.clientHeight - lineHeight) {
+      cellsNode.scrollTop = top + lineHeight - cellsNode.clientHeight + lineHeight;
+    }
+  }
+
+  // Typing grows the box with its lines and keeps the caret's row in view: the
+  // two things a phone needs from a cell while the keyboard is up.
+  function wireSourceGrowth(area) {
+    const settle = () => { fitSource(area); revealCaret(area); };
+    area.addEventListener('input', settle);
+    area.addEventListener('keyup', () => revealCaret(area));
+    area.addEventListener('focus', () => revealCaret(area));
+    return settle;
+  }
+
+  // The bracket number and the move buttons depend on a cell's position, so
+  // inserting, moving or removing one repaints its neighbours in place instead
+  // of rebuilding the list (which would drop the scroll position and the
+  // measured heights of every cell on the way).
+  function renumberCells() {
+    state.cells.forEach((cell, index) => {
+      const element = cellElement(cell.id);
+      if (!element) return;
+      const label = element.querySelector('.ws-nb-cell__index');
+      if (label) {
+        label.textContent = '[' + faDigits(index + 1) + ']';
+        label.setAttribute('aria-label', 'انتخاب سلول ' + faDigits(index + 1));
+      }
+      const up = element.querySelector('[data-nb-cell="up"]');
+      if (up) up.disabled = index === 0;
+      const down = element.querySelector('[data-nb-cell="down"]');
+      if (down) down.disabled = index === state.cells.length - 1;
+      const area = element.querySelector('[data-ws-nb-source]');
+      if (area) area.setAttribute('aria-label', (cell.type === 'code' ? 'کد سلول ' : 'متن سلول ') + faDigits(index + 1));
+    });
+  }
+
   function buildCell(cell, index) {
     const wrapper = node('article', 'ws-nb-cell');
     wrapper.dataset.cell = cell.id;
@@ -376,6 +458,7 @@
       area.dataset.wsNbSource = cell.id;
       area.setAttribute('aria-label', 'کد سلول ' + faDigits(index + 1));
       area.rows = Math.min(24, Math.max(3, cell.source.split('\n').length));
+      const settle = wireSourceGrowth(area);
       area.addEventListener('focus', () => select(cell.id));
       area.addEventListener('input', () => {
         cell.source = area.value;
@@ -389,7 +472,7 @@
         } else if (event.key === 'Enter' && event.shiftKey) {
           event.preventDefault();
           select(cell.id);
-          runCells([cell.id], () => focusCell(state.cells[index + 1]?.id));
+          runCells([cell.id], () => focusCell(nextCellId(cell)));
         } else if (event.key === 'Tab') {
           // Indentation stays inside the cell instead of moving focus out of
           // the editor, the way the code editor behaves.
@@ -397,6 +480,7 @@
           const start = area.selectionStart;
           area.setRangeText('    ', start, area.selectionEnd, 'end');
           cell.source = area.value;
+          settle();
           scheduleSave();
         }
       });
@@ -408,6 +492,7 @@
       editor.dir = 'auto';
       editor.rows = Math.min(16, Math.max(2, cell.source.split('\n').length));
       editor.setAttribute('aria-label', 'متن سلول ' + faDigits(index + 1));
+      wireSourceGrowth(editor);
       const preview = renderMarkdown(cell.source);
       const toggle = node('button', 'ws-nb-md-toggle', 'نمایش قالب‌بندی');
       toggle.type = 'button';
@@ -452,6 +537,7 @@
     const focusId = focus && focus.dataset ? focus.dataset.wsNbSource : null;
     const selection = focus && typeof focus.selectionStart === 'number' ? focus.selectionStart : null;
     cellsNode.replaceChildren(...state.cells.map(buildCell));
+    fitSources();
     if (emptyNode) emptyNode.hidden = state.cells.length > 0;
     if (focusId) {
       const again = cellsNode.querySelector('[data-ws-nb-source="' + focusId + '"]');
@@ -476,12 +562,15 @@
     }
     updateTools();
   }
+  function paintSelection() {
+    cellsNode.querySelectorAll('.ws-nb-cell').forEach(element => {
+      element.classList.toggle('is-selected', element.dataset.cell === state.selected);
+    });
+  }
   function select(id) {
     if (state.selected === id) return;
     state.selected = id;
-    cellsNode.querySelectorAll('.ws-nb-cell').forEach(element => {
-      element.classList.toggle('is-selected', element.dataset.cell === id);
-    });
+    paintSelection();
     updateTools();
   }
   function focusCell(id) {
@@ -525,11 +614,24 @@
       area.setRangeText(prefix + text, start, end, 'end');
       area.focus();
       cell.source = area.value;
+      fitSource(area);
+      revealCaret(area);
     } else {
       cell.source = (cell.source ? cell.source.replace(/\n*$/, '\n') : '') + text;
     }
     scheduleSave();
     return true;
+  }
+  // A cell added to the list that is already on screen is placed beside its
+  // neighbours instead of rebuilding the document, so the reader keeps their
+  // scroll position and the cells above don't lose their measured heights.
+  // A list that cannot be placed in place falls back to render().
+  function placeCell(cell) {
+    const index = state.cells.indexOf(cell);
+    if (index < 0 || !cellsNode.children || typeof cellsNode.insertBefore !== 'function') { render(); return; }
+    const element = buildCell(cell, index);
+    cellsNode.insertBefore(element, cellsNode.children[index] || null);
+    fitSource(element.querySelector('.ws-nb-source'));
   }
   function move(id, delta) {
     const index = state.cells.findIndex(cell => cell.id === id);
@@ -537,7 +639,13 @@
     if (index < 0 || target < 0 || target >= state.cells.length) return;
     const [cell] = state.cells.splice(index, 1);
     state.cells.splice(target, 0, cell);
-    render();
+    const element = cellElement(id);
+    if (element && typeof element.remove === 'function' && cellsNode.children && typeof cellsNode.insertBefore === 'function') {
+      element.remove();
+      cellsNode.insertBefore(element, cellsNode.children[target] || null);
+      renumberCells();
+      updateTools();
+    } else render();
     focusCell(id);
     scheduleSave();
   }
@@ -546,7 +654,11 @@
     const at = afterId ? state.cells.findIndex(item => item.id === afterId) : state.cells.length - 1;
     state.cells.splice(at + 1, 0, cell);
     state.selected = cell.id;
-    render();
+    paintSelection();
+    placeCell(cell);
+    renumberCells();
+    if (emptyNode) emptyNode.hidden = state.cells.length > 0;
+    updateTools();
     focusCell(cell.id);
     scheduleSave();
   }
@@ -558,7 +670,14 @@
     state.cells = state.cells.filter(item => item.id !== id);
     delete state.outputs[id];
     if (state.selected === id) state.selected = state.cells[Math.min(index, state.cells.length - 1)]?.id || null;
-    render();
+    const element = cellElement(id);
+    if (element && typeof element.remove === 'function') {
+      element.remove();
+      renumberCells();
+      paintSelection();
+      if (emptyNode) emptyNode.hidden = state.cells.length > 0;
+      updateTools();
+    } else render();
     scheduleSave();
   }
   function toggleType() {
@@ -763,9 +882,9 @@
     'run-next': () => {
       const cell = selectedCell();
       if (!cell) return;
-      const index = state.cells.indexOf(cell);
-      if (cell.type !== 'code') { focusCell(state.cells[index + 1]?.id); return; }
-      runCells([cell.id], () => focusCell(state.cells[index + 1]?.id));
+      const next = nextCellId(cell);
+      if (cell.type !== 'code') { focusCell(next); return; }
+      runCells([cell.id], () => focusCell(next));
     },
     'run-all': () => runCells(state.cells.filter(cell => cell.type === 'code').map(cell => cell.id)),
     'interrupt': () => kernelAction('interrupt'),
@@ -787,8 +906,45 @@
   };
   root.querySelectorAll('[data-ws-nb]').forEach(button => {
     const action = button.dataset.wsNb;
-    button.addEventListener('click', () => { if (actions[action]) actions[action](); });
+    button.addEventListener('click', () => {
+      if (actions[action]) actions[action]();
+      // A cell action picked from the phone's unfolded bar closes the fold
+      // again, so the bar does not stay open over the cells it just changed.
+      if (button.closest && button.closest('.ws-nb-toolbar__group--tools')) setToolsOpen(false);
+    });
   });
+
+  // On a phone the cell actions fold behind this key so the cell list keeps the
+  // height to scroll in (workspace.css mobile block); the add-cell buttons and
+  // the run row stay visible. On a wider screen the key is hidden and every
+  // action already fits, so the class is simply kept in step and harmless.
+  const toolbarNode = root.querySelector('.ws-nb-toolbar');
+  const toolsToggle = root.querySelector('[data-ws-nb-tools-toggle]');
+  function setToolsOpen(open) {
+    if (toolbarNode) toolbarNode.classList.toggle('is-tools-open', open);
+    if (toolsToggle) toolsToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (toolsToggle) {
+    toolsToggle.addEventListener('click', () => {
+      setToolsOpen(!toolbarNode || !toolbarNode.classList.contains('is-tools-open'));
+    });
+  }
+
+  // Rotating the phone or resizing the window changes the line width, so a cell
+  // measured against the old width can be a line short or a line tall. The
+  // keyboard opening does not resize the layout viewport on every browser, only
+  // the visual one; the caret's row is brought back into view when that changes.
+  let fitTimer = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(fitTimer);
+    fitTimer = setTimeout(() => {
+      fitSources();
+      revealCaret(document.activeElement);
+    }, 120);
+  });
+  if (window.visualViewport && typeof window.visualViewport.addEventListener === 'function') {
+    window.visualViewport.addEventListener('resize', () => revealCaret(document.activeElement));
+  }
 
   // Ctrl/Cmd+S while the notebook has the focus writes the file, the same way
   // it writes the textarea's file everywhere else in the editor.

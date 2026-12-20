@@ -4346,11 +4346,14 @@
      scrolling, not to the browser's caret: a phone has no scrollbar to grab, and
      a textarea that follows the finger selects text instead of moving the frame,
      which is why a long file could not be scrolled on a phone. A mostly vertical
-     drag now moves the nearest code or notebook scroller exactly as a mouse wheel
-     would; a mostly horizontal drag is left to the browser, so selecting and
-     dragging the caret still work. */
+     drag now moves the code scroller exactly as a mouse wheel would; a mostly
+     horizontal drag is left to the browser, so selecting and dragging the caret
+     still work. The notebook list is deliberately not in this scope: it is a
+     native touch scroller that flings with momentum and lets a cell textarea
+     grow to its content (notebook.js), so a synthetic scrollTop write would
+     only take the gesture away from the browser and lose the fling. */
   let touchPan = null;
-  const panScope = target => (target instanceof Element ? target.closest('.ws-editor-scroll,.ws-nb-cells') : null);
+  const panScope = target => (target instanceof Element ? target.closest('.ws-editor-scroll') : null);
   function touchPanEnd() { touchPan = null; }
   root.addEventListener('touchstart', event => {
     touchPan = null;

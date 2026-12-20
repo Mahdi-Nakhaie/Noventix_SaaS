@@ -12,7 +12,7 @@ require_once __DIR__.'/project_productivity_views.php';
 require_once __DIR__.'/icons.php';
 
 function ws_assets(): void {
-    echo '<link rel="stylesheet" href="/assets/workspace.css?v=75"><script src="/assets/workspace.js?v=81" defer></script><script src="/assets/notebook.js?v=6" defer></script>';
+    echo '<link rel="stylesheet" href="/assets/workspace.css?v=76"><script src="/assets/workspace.js?v=82" defer></script><script src="/assets/notebook.js?v=7" defer></script>';
 }
 
 // The notebook is a way of editing a .ipynb file, not a second workspace: it
@@ -50,7 +50,11 @@ function ws_notebook_view(int $id,?array $definition=null): void {
         .$icon('run-all','اجرای همهٔ سلول‌ها','play-all',' ws-tool--primary')
         .$icon('restart','راه‌اندازی دوبارهٔ هسته','refresh')
         .'</div>'
-        .'<div class="ws-nb-toolbar__group ws-nb-toolbar__group--tools">'
+        // On a phone the cell actions fold behind this key (workspace.css mobile
+        // block; notebook.js toggles is-tools-open). The two add-cell buttons and
+        // the run row stay visible, so the common next step is still one tap.
+        .'<button type="button" class="ws-tool ws-tool--icon ws-nb-toolbar__toggle" data-ws-nb-tools-toggle aria-expanded="false" aria-controls="ws-nb-tools" aria-label="ابزارهای سلول" title="ابزارهای سلول">'.panel_icon('more',20).'</button>'
+        .'<div class="ws-nb-toolbar__group ws-nb-toolbar__group--tools" id="ws-nb-tools">'
         .$action('add-code','+ سلول کد','افزودن سلول کد بعد از سلول انتخاب‌شده','plus')
         .$action('add-markdown','+ سلول متن','افزودن سلول متن بعد از سلول انتخاب‌شده','note')
         .$action('up','↑ بالا','انتقال سلول انتخاب‌شده به بالا','chevron')

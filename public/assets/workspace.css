@@ -1481,7 +1481,12 @@ body.nv-js.is-panel .ws-toolbar .nv-select__caret svg{width:14px;height:14px}
 .ws-notebook[hidden]{display:none}
 /* The cell list is the notebook's only scroll container. It is bounded by the
    pane, never by its own content, so a long document scrolls inside the
-   notebook instead of pushing the page taller and leaving nothing to scroll. */
+   notebook instead of pushing the page taller and leaving nothing to scroll.
+   It never pans sideways: a wide code line scrolls inside its own textarea and
+   a long output wraps inside its cell, so a sideways thumb drift cannot drag
+   the whole list out of place. It carries no scroll-behavior:smooth either: the
+   native touch fling is the motion, and a smooth animation on top of a finger
+   or a direct scrollTop write makes the list lag behind and drift after it. */
 .ws-main[data-ws-mode=notebook]{overflow:hidden}
 .ws-nb-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--ws-space-3);flex-wrap:wrap;padding:var(--ws-space-3) var(--ws-space-4);border-bottom:1px solid var(--ws-line);background:var(--ws-surface)}
 /* The name is the left edge of the row and the kernel state is the right edge,
@@ -1510,13 +1515,16 @@ body.nv-js.is-panel .ws-toolbar .nv-select__caret svg{width:14px;height:14px}
 .ws-nb-toolbar__group--assess{margin-inline-start:var(--ws-space-1)}
 .ws-nb-toolbar .ws-tool{min-height:36px;font-size:1rem}
 .ws-nb-toolbar .ws-tool--icon{width:38px;height:38px;min-height:38px;padding:0}
+/* The phone toolbar folds its cell actions behind this key (workspace.css
+   mobile block); on a wide screen every button fits, so the key is not shown. */
+.ws-nb-toolbar__toggle{display:none}
 .ws-nb-save{margin:0;font-size:0.9375rem;color:var(--ws-muted);min-height:1.2em;max-width:34ch;text-align:right}
 .ws-nb-save[data-state=saved]{color:var(--ws-ok)}
 .ws-nb-save[data-state=saving],.ws-nb-save[data-state=pending]{color:#6B4C00}
 .ws-nb-save[data-state=error],.ws-nb-save[data-state=conflict]{color:var(--ws-danger);font-weight:600}
-.ws-nb-cells{display:flex;flex-direction:column;gap:var(--ws-space-2);flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:manipulation;padding:var(--ws-space-3) var(--ws-space-4);scroll-behavior:smooth}
+.ws-nb-cells{display:flex;flex-direction:column;gap:var(--ws-space-2);flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:manipulation;padding:var(--ws-space-3) var(--ws-space-4)}
 .ws-nb-cells>*{flex:0 0 auto}
-.ws-nb-cell{border:1px solid var(--ws-line);border-radius:10px;background:var(--ws-surface);box-shadow:0 1px 0 rgba(40,18,62,.03);overflow:hidden}
+.ws-nb-cell{border:1px solid var(--ws-line);border-radius:10px;background:var(--ws-surface);box-shadow:0 1px 0 rgba(40,18,62,.03);overflow:hidden;min-width:0}
 .ws-nb-cell.is-selected{border-color:var(--ws-primary-line);box-shadow:0 0 0 2px var(--ws-primary-soft)}
 .ws-nb-cell.is-running{border-color:var(--ws-accent);box-shadow:0 0 0 2px var(--ws-accent-soft)}
 .ws-nb-cell__head{display:flex;align-items:center;gap:.4rem;padding:.25rem .5rem;border-bottom:1px solid var(--ws-code-line);background:var(--ws-sunken);min-height:34px}
@@ -1528,6 +1536,10 @@ body.nv-js.is-panel .ws-toolbar .nv-select__caret svg{width:14px;height:14px}
 .ws-nb-cell__tool{width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--ws-muted);font:0.875rem/1 ui-monospace,monospace;cursor:pointer}
 .ws-nb-cell__tool:hover:not(:disabled){border-color:var(--ws-line-strong);background:var(--ws-primary-soft);color:var(--ws-primary-strong)}
 .ws-nb-cell__tool:disabled{opacity:.35;cursor:not-allowed}
+/* notebook.js sets the height to the content, so a cell shows every line it
+   holds; `rows` is only the size before that first measurement. The cap above
+   the phone width bounds a very long cell, which then scrolls inside itself;
+   on a phone the list is the only vertical scroller (see the mobile block). */
 .ws-nb-source{display:block;width:100%;box-sizing:border-box;min-height:76px;max-height:60vh;resize:vertical;padding:.6rem .75rem;border:0;background:var(--ws-code-bg);color:var(--ws-code-text);font:1rem/1.75 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;tab-size:4;white-space:pre;overflow:auto}
 .ws-nb-source:focus{outline:none;background:#FFFDF7}
 .ws-nb-source--md{white-space:pre-wrap;font-family:inherit;font-size:1rem;line-height:1.9;direction:rtl;text-align:start}
@@ -1543,7 +1555,7 @@ body.nv-js.is-panel .ws-toolbar .nv-select__caret svg{width:14px;height:14px}
 .ws-md-pre{margin:.3rem 0;padding:.45rem .6rem;border:1px solid var(--ws-code-line);border-radius:8px;background:var(--ws-sunken);direction:ltr;text-align:left;overflow:auto}
 .ws-md-pre code,.ws-md-code{font:0.875rem/1.7 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--ws-primary-strong)}
 .ws-md a{color:var(--ws-primary);font-weight:600}
-.ws-nb-out{border-top:1px solid var(--ws-code-line);background:var(--ws-sunken)}
+.ws-nb-out{border-top:1px solid var(--ws-code-line);background:var(--ws-sunken);min-width:0;max-width:100%}
 .ws-nb-out:empty{display:none}
 .ws-nb-out[data-status=error]{background:var(--ws-danger-soft)}
 .ws-nb-out[data-status=timeout],.ws-nb-out[data-status=interrupted]{background:var(--ws-accent-soft)}
@@ -1563,7 +1575,6 @@ body.nv-js.is-panel .ws-toolbar .nv-select__caret svg{width:14px;height:14px}
 .ws-nb-empty{margin:1rem;padding:.9rem;border:1px dashed var(--ws-line-strong);border-radius:10px;color:var(--ws-muted);text-align:center;font-size:0.875rem}
 .ws-nb-hint{margin:0;padding:.35rem .85rem .6rem;color:var(--ws-muted);font-size:0.875rem}
 @media(max-width:760px){
-  .ws-nb-cell__tool{width:30px;height:30px}
   .ws-nb-save{margin-inline-start:0;text-align:start;max-width:none}
   .ws-nb-cells{padding:.55rem}
   .ws-nb-source{min-height:90px;font-size:0.9375rem}
@@ -1782,7 +1793,19 @@ body.nv-js.is-panel .ws-toolbar .nv-select__caret svg{width:14px;height:14px}
   .ws-nb-cell{min-width:0}
   .ws-nb-out{min-width:0;max-width:100%}
   .ws-nb-out__text{max-height:min(calc(var(--ws-nb-out-lines,24) * 1.7em),46vh)}
-  .ws-nb-source{max-height:min(60vh,420px)}
+  /* A phone cell grows to the lines it holds: the cell list is the one vertical
+     scroller, so a capped box with a scroll of its own would be a second one
+     under the same thumb. The cap above the phone width still applies. */
+  .ws-nb-source{max-height:none}
+  /* A cell action is a thumb target, not a 30px glyph. */
+  .ws-nb-cell__tool{width:44px;height:44px;font-size:1rem}
+  /* The editor's status row repeats the finder's own save state and the
+     notebook header carries the kernel, so on a phone that row is given back
+     to the cells. */
+  .ws-main[data-ws-mode=notebook] .ws-editor-status{display:none}
+  /* A notebook's run target is the file its tab already names; the runbar keeps
+     only the controls that act. */
+  .ws-main[data-ws-mode=notebook] .ws-run-target{display:none}
 
   /* Notebook header: the kernel state, the save state and the interrupt sit on
      one line. The file's name is not repeated here — the open tab above already
@@ -1799,13 +1822,20 @@ body.nv-js.is-panel .ws-toolbar .nv-select__caret svg{width:14px;height:14px}
      paragraph of shortcuts above its cells. */
   .ws-nb-hint{display:none}
 
-  /* Notebook (Jupyter) tools: two columns, right-aligned, every control the
-     full width of its cell. Each cell action carries its own icon, so the
-     buttons read as a grid instead of a ragged row of labels. */
-  .ws-nb-toolbar{display:flex;flex-direction:column;align-items:stretch;gap:.4rem;padding:.5rem .55rem}
+  /* Notebook (Jupyter) tools on a phone: the run row and the fold key share the
+     first row, the two add-cell buttons stay one tap away beneath them, and the
+     remaining cell actions open from the key as a two-column grid. Laid out
+     flat, the bar was a seven-button column that took most of the screen the
+     cells needed; folded, the list keeps the height to scroll in. Each cell
+     action carries its own icon, so the buttons read as a grid instead of a
+     ragged row of labels. */
+  .ws-nb-toolbar{display:grid;grid-template-columns:minmax(0,1fr) 44px;grid-template-areas:"run toggle" "tools tools";align-items:stretch;gap:.4rem;padding:.5rem .55rem}
   .ws-nb-toolbar__group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem;margin-inline-start:0;justify-items:stretch}
-  .ws-nb-toolbar__group--tools{margin-inline-start:0}
-  .ws-nb-toolbar__group--run{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .ws-nb-toolbar__group--tools{grid-area:tools;margin-inline-start:0}
+  .ws-nb-toolbar__group--run{grid-area:run;grid-template-columns:repeat(4,minmax(0,1fr))}
+  .ws-nb-toolbar__toggle{grid-area:toggle;display:inline-flex}
+  .ws-nb-toolbar:not(.is-tools-open) .ws-nb-toolbar__group--tools>[data-ws-nb]:not([data-ws-nb="add-code"]):not([data-ws-nb="add-markdown"]){display:none}
+  .ws-nb-toolbar__toggle[aria-expanded=true]{background:var(--ws-primary-soft);border-color:var(--ws-primary-line);color:var(--ws-primary-strong)}
   .ws-nb-toolbar .ws-tool{width:100%;min-height:44px;justify-content:flex-start;padding-inline:.55rem;font-size:0.9375rem;gap:.35rem;text-align:start}
   .ws-nb-toolbar .ws-tool--icon{width:100%;height:44px;min-height:44px;justify-content:center;padding-inline:0}
   .ws-nb-btn__icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
@@ -1882,6 +1912,13 @@ body.nv-js.is-panel .ws-toolbar .nv-select__caret svg{width:14px;height:14px}
   body.is-panel.ws-typing .ws-guide,
   body.is-panel.ws-typing .ws-activity,
   body.is-panel.ws-typing .ws-project{display:none}
+  /* Typing in a notebook cell on a phone: the foldable cell actions step aside,
+     leaving the kernel/save line and the run row above the cell being typed.
+     The frame already ends where the keys begin (.ws-typing), so this is the
+     height that lets the caret's own lines stay on screen. */
+  body.is-panel.ws-typing .ws-main[data-ws-mode=notebook] .ws-nb-toolbar__group--tools,
+  body.is-panel.ws-typing .ws-main[data-ws-mode=notebook] .ws-nb-toolbar__toggle{display:none}
+  body.is-panel.ws-typing .ws-main[data-ws-mode=notebook] .ws-nb-toolbar{grid-template-columns:minmax(0,1fr);grid-template-areas:"run"}
 
   /* Version history: the title and its description are centred, and the
      refresh control takes the whole width under them with real padding. */
