@@ -31,6 +31,15 @@ function validate_csrf(): void {
         echo json_encode(['ok'=>false,'error'=>['code'=>'csrf_invalid','message'=>'توکن امنیتی معتبر نیست؛ صفحه را دوباره بارگذاری کنید.']],JSON_UNESCAPED_UNICODE);
         exit;
     }
+    // The in-place community delete asks for JSON so its dialog can show the
+    // refusal next to the button; a plain form still gets the browser message.
+    $deleteFetch=($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')==='community-delete'
+        && preg_match('~(?:^|/)community/delete$~',$requestPath)===1;
+    if ($deleteFetch) {
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['ok'=>false,'error'=>'توکن امنیتی معتبر نیست؛ صفحه را دوباره بارگذاری کنید.'],JSON_UNESCAPED_UNICODE);
+        exit;
+    }
     exit('درخواست نامعتبر است. صفحه را دوباره بارگذاری کنید.');
 }
 function redirect(string $path): never { header('Location: '.url($path),true,303); exit; }

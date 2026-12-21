@@ -265,7 +265,7 @@ function community_post_view(array $post, array $thread, ?array $viewer, int $to
     if ($canDeletePost) {
         // The link is the no-script path: it opens a real confirmation page.
         // The script turns the same click into the dialog below.
-        $html.='<a class="cp-action cp-action--danger" href="'.h(url('community/post/'.$postId.'/delete')).'" data-cp-delete-open>حذف پست</a>';
+        $html.='<a class="cp-action cp-action--danger" href="'.h(url('community/post/'.$postId.'/delete')).'" data-cp-delete-open data-post-id="'.$postId.'" data-post-title="'.h($post['title']).'" data-delete-scope="post" data-return-to="community/feed">حذف پست</a>';
     }
     // Reporting is offered to a signed-in reader on somebody else's post, and
     // never on a post written by the management account.
@@ -288,19 +288,7 @@ function community_post_view(array $post, array $thread, ?array $viewer, int $to
             .'<p class="cp-field-error" data-cp-error role="alert"></p></form>';
     }
 
-    if ($canDeletePost) {
-        $html.='<dialog class="cp-dialog" data-cp-delete-dialog aria-labelledby="cp-delete-title">'
-            .'<div class="cp-dialog__body"><h2 id="cp-delete-title">حذف محتوا</h2>'
-            .'<p class="cp-dialog__question">از حذف این محتوا مطمئن هستید؟</p>'
-            .'<p class="cp-dialog__name">«'.h($post['title']).'»</p>'
-            .'<form action="'.h(url('community/delete')).'" method="post">'
-            .'<input type="hidden" name="csrf" value="'.h(csrf()).'">'
-            .'<input type="hidden" name="post_id" value="'.$postId.'">'
-            .'<input type="hidden" name="return_to" value="community/feed">'
-            .'<input type="hidden" name="confirm" value="delete">'
-            .'<div class="cp-dialog__actions"><button type="submit" class="cp-btn cp-btn--danger cp-btn--block">حذف محتوا</button>'
-            .'<button type="button" class="cp-btn cp-btn--ghost cp-btn--block" data-cp-delete-cancel>لغو</button></div></form></div></dialog>';
-    }
+    if ($canDeletePost) $html.=community_post_delete_dialog('community/feed');
 
     // One confirmation dialog for every comment on the page: the delete button
     // names the comment, the dialog posts the same form the server already

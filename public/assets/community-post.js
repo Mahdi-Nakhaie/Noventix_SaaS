@@ -421,7 +421,6 @@
   // delete link opens a real confirmation page.
   // ---------------------------------------------------------------------
   var editForm = page.querySelector('form[data-cp-form="post-edit"]');
-  var deleteDialog = page.querySelector("[data-cp-delete-dialog]");
   var commentDialog = page.querySelector("[data-cp-comment-dialog]");
 
   function editCounts() {
@@ -498,14 +497,6 @@
       if (editForm) { editForm.hidden = true; fieldError(editForm, ""); }
       return;
     }
-    var openDelete = event.target.closest("[data-cp-delete-open]");
-    if (openDelete && deleteDialog && typeof deleteDialog.showModal === "function") {
-      event.preventDefault();
-      deleteDialog.showModal();
-      return;
-    }
-    var cancelDelete = event.target.closest("[data-cp-delete-cancel]");
-    if (cancelDelete && deleteDialog) deleteDialog.close();
     var deleteComment = event.target.closest("[data-cp-delete-comment]");
     if (deleteComment && commentDialog) {
       event.preventDefault();

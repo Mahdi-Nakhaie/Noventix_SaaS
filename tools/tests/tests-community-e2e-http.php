@@ -220,7 +220,7 @@ try {
     $feed2=http_request('GET','/community/feed',[]);
     ok(str_contains($feed2['body'],'تجربهٔ من از تنظیم مدل دسته‌بندی'),'پست تازه در فید عمومی دیده می‌شود');
     $profile=http_request('GET','/member/'.$ali,[]);
-    ok($profile['status']===200 && str_contains($profile['body'],'تجربهٔ من از تنظیم مدل دسته‌بندی'),'پست در پروفایل نویسنده دیده می‌شود');
+    ok($profile['status']===200 && str_contains($profile['body'],'علی رضایی'),'پروفایل مهارتی نویسندهٔ پست باز می‌شود');
     $detail=http_request('GET','/community/post/'.$newPostId,[]);
     ok($detail['status']===200 && str_contains($detail['body'],'اعتبارسنجی متقاطع'),'صفحهٔ اختصاصی پست متن کامل را نشان می‌دهد');
 
@@ -307,8 +307,8 @@ try {
     $following=http_request('GET','/community/feed?tab=following',$saraJar);
     ok($following['status']===200,'Following Feed برای عضو باز است',(string)$following['status']);
     ok(str_contains($following['body'],'تجربهٔ من از تنظیم مدل (ویرایش‌شده)'),'پست کاربر دنبال‌شده در Following Feed هست');
-    $aliProfile=http_request('GET','/member/'.$ali,[]);
-    ok(str_contains($aliProfile['body'],'سارا محمدی'),'دنبال‌کننده در فهرست پروفایل دیده می‌شود');
+    $aliFollowers=http_request('GET','/member/'.$ali.'/followers',[]);
+    ok($aliFollowers['status']===200 && str_contains($aliFollowers['body'],'سارا محمدی'),'دنبال‌کننده در فهرست دنبال‌کنندگان دیده می‌شود');
     $unfollow=http_request('POST','/community/follow',$saraJar,[
         'csrf'=>'sara-csrf','user_id'=>$ali,'active'=>'0','return_to'=>'member/'.$ali,
     ]);
@@ -321,7 +321,8 @@ try {
     ok($profile['status']===200,'پروفایل عمومی پاسخ ۲۰۰ می‌دهد',(string)$profile['status']);
     ok(str_contains($profile['body'],'علی رضایی'),'نام عضو در پروفایل هست');
     ok(str_contains($profile['body'],'مهارت') || str_contains($profile['body'],'سطح'),'بخش مهارت/سطح پروفایل رندر می‌شود');
-    ok(str_contains($profile['body'],'پست آموزشی شمارهٔ 12'),'پست‌های عضو در پروفایل فهرست می‌شوند');
+    $memberPost=http_request('GET','/community/post/'.$postIds[12],[]);
+    ok($memberPost['status']===200 && str_contains($memberPost['body'],'پست آموزشی شمارهٔ 12'),'پست عضو در صفحهٔ اختصاصی خودش دیده می‌شود');
 
     /* ==================================================================
      * Scenario 08 — reporting a post

@@ -39,6 +39,32 @@ function community_admin_author_name(): string {
     return COMMUNITY_ADMIN_AUTHOR_NAME;
 }
 
+/**
+ * The confirmation card every delete control in the community opens: the feed
+ * card, the post page and the member's panel list all share this one markup.
+ * The trigger carries the post id and its return path; the script fills the
+ * hidden fields before the card opens. Without the script the delete link
+ * still opens the real confirmation page.
+ */
+function community_post_delete_dialog(string $returnTo='community/feed'): string {
+    $icon='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9.5 7V4.6a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1V7"/><path d="M18.5 7l-1 12.4a1.6 1.6 0 0 1-1.6 1.5H8.1a1.6 1.6 0 0 1-1.6-1.5L5.5 7"/><path d="M10.2 11v5.6M13.8 11v5.6"/></svg>';
+    return '<dialog class="cp-dialog cp-dialog--delete" data-cp-delete-dialog aria-labelledby="cp-delete-title" aria-describedby="cp-delete-note">'
+        .'<div class="cp-dialog__body">'
+        .'<span class="cp-dialog__mark" aria-hidden="true">'.$icon.'</span>'
+        .'<h2 id="cp-delete-title">آیا از حذف این پست مطمئنید؟</h2>'
+        .'<p class="cp-dialog__note" id="cp-delete-note">بعد از حذف امکان برگشت این پست وجود ندارد</p>'
+        .'<form action="'.h(url('community/delete')).'" method="post" data-cp-delete-form>'
+        .'<input type="hidden" name="csrf" value="'.h(csrf()).'">'
+        .'<input type="hidden" name="post_id" value="">'
+        .'<input type="hidden" name="return_to" value="'.h($returnTo).'">'
+        .'<input type="hidden" name="confirm" value="delete">'
+        .'<p class="cp-dialog__error" data-cp-delete-error role="alert"></p>'
+        .'<div class="cp-dialog__actions">'
+        .'<button type="submit" class="cp-btn cp-btn--danger" data-cp-delete-confirm>حذف پست</button>'
+        .'<button type="button" class="cp-btn cp-btn--ghost" data-cp-delete-cancel>انصراف</button>'
+        .'</div></form></div></dialog>';
+}
+
 /** The author fields every shape carries, from a row that joined both identities. */
 function community_author_fields(array $row): array {
     $isAdmin=isset($row['admin_account_id']) && $row['admin_account_id']!==null;

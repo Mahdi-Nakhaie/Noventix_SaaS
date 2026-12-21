@@ -128,7 +128,7 @@ function community_feed_card(array $post, ?array $viewer, string $returnTo): str
     } elseif ($ownPost) {
         $html.='<span class="cf-owner">'
             .'<a class="cf-action cf-action--edit" href="'.h(url('community/post/'.$id.'/edit')).'">ویرایش</a>'
-            .'<a class="cf-action cf-action--danger" href="'.h(url('community/post/'.$id.'/delete')).'">حذف</a></span>';
+            .'<a class="cf-action cf-action--danger" href="'.h(url('community/post/'.$id.'/delete')).'" data-cp-delete-open data-post-id="'.$id.'" data-post-title="'.h($post['title']).'" data-delete-scope="card" data-return-to="'.h($returnTo).'">حذف</a></span>';
     }
     $html.='<a class="cf-post__open" href="'.h($full).'" data-no-spa>مشاهدهٔ کامل پست ←</a>'
         .'</div></footer></div></article>';
@@ -242,6 +242,6 @@ function community_feed_view(array $request, array $page, ?array $viewer, array 
             .'پست‌های بیشتر</a>'
             .'<p class="cf-more__status" data-cf-status role="status" aria-live="polite"></p></div>';
     }
-    $html.='</section></div></main>';
+    $html.='</section></div></main>'.($signedIn ? community_post_delete_dialog($returnTo) : '');
     return $html;
 }

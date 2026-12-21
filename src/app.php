@@ -1146,12 +1146,30 @@ function handle_post(string $path): void {
         redirect($returnTo);
     }
     if ($path==='community/delete') {
+        // The dialog deletes in place: a fetch from the community asks for JSON
+        // and the card is removed without a page load. Without the script the
+        // same form still posts and redirects to the real destination.
+        $wantsJson=(($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')==='community-delete');
+        $refuse=static function (string $message, int $status) use ($wantsJson): void {
+            http_response_code($status);
+            if ($wantsJson) {
+                header('Content-Type: application/json; charset=utf-8');
+                echo json_encode(['ok'=>false,'error'=>$message],JSON_UNESCAPED_UNICODE);
+                exit;
+            }
+            exit($message);
+        };
         $id=filter_var($_POST['post_id'] ?? '',FILTER_VALIDATE_INT);
-        if (!$id || ($_POST['confirm'] ?? '')!=='delete') { http_response_code(422); exit('حذف پست را تأیید کنید.'); }
+        if (!$id || ($_POST['confirm'] ?? '')!=='delete') $refuse('حذف پست را تأیید کنید.',422);
         // A soft removal: the row and its comments stay, every public read
         // stops returning it, and the author may not reach it again.
         try { community_post_soft_delete((int)$u['id'],(int)$id,($u['role'] ?? '')==='admin'); }
-        catch (CommunityPostError $e) { http_response_code($e->status); exit($e->getMessage()); }
+        catch (CommunityPostError $e) { $refuse($e->getMessage(),$e->status); }
+        if ($wantsJson) {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['ok'=>true,'post_id'=>(int)$id],JSON_UNESCAPED_UNICODE);
+            exit;
+        }
         flash('پست از انجمن حذف شد.');
         $target=community_return_path($_POST['return_to'] ?? 'community/feed');
         // A removed post has no page left to return to; the feed is the honest

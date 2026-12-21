@@ -52,7 +52,7 @@ function community_panel_row_actions(array $row, int $viewerId): string {
     $icons=community_panel_icons();
     return '<span class="pn-actions">'
         .'<a class="pn-icon-btn" href="'.h($row['edit_href']).'" title="ویرایش '.h($row['title']).'" aria-label="ویرایش '.h($row['title']).'">'.$icons['edit'].'</a>'
-        .'<a class="pn-icon-btn pn-icon-btn--danger" href="'.h($row['delete_href']).'" title="حذف '.h($row['title']).'" aria-label="حذف '.h($row['title']).'">'.$icons['delete'].'</a>'
+        .'<a class="pn-icon-btn pn-icon-btn--danger" href="'.h($row['delete_href']).'" data-no-spa data-cp-delete-open data-post-id="'.$row['id'].'" data-post-title="'.h($row['title']).'" data-delete-scope="panel" data-return-to="dashboard/community" title="حذف '.h($row['title']).'" aria-label="حذف '.h($row['title']).'">'.$icons['delete'].'</a>'
         .'</span>';
 }
 
@@ -96,7 +96,7 @@ function community_panel_list_view(array $posts, string $filter, int $page, int 
             .($saved
                 ? '<a class="pn-community__empty-btn" href="'.h(url('community/feed')).'">دیدن فید انجمن ←</a>'
                 : '<a class="pn-community__empty-btn" href="'.h(url('dashboard/community/new')).'">نوشتن اولین پست ←</a>')
-            .'</div></section>';
+            .'</div>'.community_post_delete_dialog('dashboard/community').'</section>';
         return $html;
     }
 
@@ -107,7 +107,7 @@ function community_panel_list_view(array $posts, string $filter, int $page, int 
         .'<thead><tr><th scope="col">عنوان</th><th scope="col">نوع</th><th scope="col">موضوع</th><th scope="col">تاریخ</th><th scope="col">پاسخ</th><th scope="col"><span class="pn-table__action-head">عملیات</span></th></tr></thead><tbody>';
     foreach ($posts as $post) {
         $row=community_panel_row($post);
-        $html.='<tr class="pn-table__row" data-href="'.h($row['href']).'">'
+        $html.='<tr class="pn-table__row" data-href="'.h($row['href']).'" data-post-row="'.$row['id'].'">'
             .'<td><a class="pn-table__title" href="'.h($row['href']).'">'.h($row['title']).'</a></td>'
             .'<td><span class="pn-chip'.($row['kind']==='question' ? ' pn-chip--question' : '').'">'.h($row['kind_label']).'</span></td>'
             .'<td><span class="pn-chip pn-chip--topic">'.h($row['category_label']).'</span></td>'
@@ -122,7 +122,7 @@ function community_panel_list_view(array $posts, string $filter, int $page, int 
     $html.='<ul class="pn-cards" aria-label="'.h($listLabel).'">';
     foreach ($posts as $post) {
         $row=community_panel_row($post);
-        $html.='<li class="pn-card"><a class="pn-card__title" href="'.h($row['href']).'">'.h($row['title']).'</a>'
+        $html.='<li class="pn-card" data-post-row="'.$row['id'].'"><a class="pn-card__title" href="'.h($row['href']).'">'.h($row['title']).'</a>'
             .'<div class="pn-card__meta"><span class="pn-chip'.($row['kind']==='question' ? ' pn-chip--question' : '').'">'.h($row['kind_label']).'</span>'
             .'<span class="pn-chip pn-chip--topic">'.h($row['category_label']).'</span></div>'
             .'<div class="pn-card__foot"><time datetime="'.h(str_replace(' ','T',$row['created_at']).'Z').'">'.h(jdate($row['created_at'])).'</time>'
@@ -143,5 +143,5 @@ function community_panel_list_view(array $posts, string $filter, int $page, int 
         $html.='</nav>';
     }
 
-    return $html.'</section>';
+    return $html.'</section>'.community_post_delete_dialog('dashboard/community');
 }
