@@ -36,8 +36,8 @@ function head_page(string $title,string $description='',bool $panel=false,bool $
         return $stamp===false ? '1' : (string)$stamp;
     };
     if ($path==='') echo '<link rel="stylesheet" href="/assets/landing.css?v=28"><script src="/assets/three.min.js?v=1" defer></script><script src="/assets/three-scene.js?v=1" defer></script><script src="/assets/landing.js?v=8" defer></script>';
-    // The cart page shares the home page's visual language (hero glow, drifting
-    // code chips, code-line texture, tinted bands) and layers cart.css on top.
+    // The cart page shares the home page's visual language (code-line texture,
+    // tinted bands) and layers cart.css on top.
     if ($path==='cart') echo '<link rel="stylesheet" href="/assets/landing.css?v='.$assetVer('landing.css').'">';
     // The courses pages reuse the landing's visual language (surfaces, hero
     // rhythm, drifting chips, 3D cover) but not its WebGL scene or rail script.
