@@ -346,12 +346,13 @@
   line-height: 1.6;
 }
 
-/* The level badge sits inside the box, centred under the name; it keeps the
-   shared badge look with a little air, so every learner's card reads as one
-   centred column (avatar, name, level, stats). */
+/* The level badge sits inside the box, exactly on the left (inline-end) side
+   of the card; it keeps the shared badge look with a little air. */
 .lv-card .skill-level {
-  position: static;
-  align-self: center;
+  position: absolute;
+  inset-block-start: 0.85rem;
+  inset-inline-end: 0.85rem;
+  z-index: 2;
   margin: 0;
   background: #fff;
   box-shadow: 0 10px 18px -14px rgba(40, 18, 62, 0.5);
@@ -464,9 +465,7 @@
 @media (max-width: 760px) {
   .lv-hero__scene,
   .lv-hero__glow { display: none; }
-  .lv-hero__copy { max-inline-size: none; text-align: center; }
-  .lv-hero__lead { margin-inline-start: auto; margin-inline-end: auto; }
-  .lv-hero__meta { margin-inline-start: auto; margin-inline-end: auto; }
+  .lv-hero__copy { max-inline-size: none; }
   .lv-search {
     flex-direction: column;
     align-items: stretch;
@@ -480,7 +479,6 @@
   .lv-hero { padding: 1.4rem 1.2rem 2.6rem; }
   .lv-hero__scene,
   .lv-hero__glow { display: none; }
-  .lv-hero__copy { text-align: center; }
   .lv-hero h1 { font-size: 1.6rem; }
   .lv-hero__lead { font-size: 0.98rem; }
   .lv-search__field { padding-inline: 0.6rem; }
@@ -505,19 +503,19 @@
 }
 
 /* Global skill medal on a learner card (task 04 final).
-   It sits in the card's centred column, above the avatar, and scrolls with the
-   card's own flow so the whole card stays symmetrical; a learner with no rank
-   renders no element at all. The whole medal is inside the card link, so
-   clicking it opens that member's skill profile. */
+   It is larger and pinned to the top-right corner (inline-start in RTL) of the
+   card, poking a little outside the box; a learner with no rank renders no
+   element at all. The whole medal is inside the card link, so clicking it
+   opens that member's skill profile. */
 .lv-card__medal {
-  position: static;
-  align-self: center;
+  position: absolute;
+  inset-block-start: -20px;
+  inset-inline-start: -14px;
   z-index: 2;
   display: inline-flex;
   flex-direction: column;
   align-items: center;
   gap: 0.05rem;
-  margin-block-end: -0.2rem;
   pointer-events: auto;
 }
 
@@ -546,7 +544,7 @@
 
 @media (max-width: 560px) {
   .lv-card__medal-art { inline-size: 72px; block-size: 72px; }
-  .lv-card__medal { inset: auto; }
+  .lv-card__medal { inset-block-start: -16px; inset-inline-start: -10px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1237,10 +1237,10 @@
 }
 
 .sp-code__scroll {
+  direction: ltr;
   overflow-x: auto;
   overflow-y: hidden;
-  max-inline-size: 100%;
-  touch-action: pan-x pan-y;
+  overscroll-behavior-x: contain;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
@@ -1606,16 +1606,7 @@
 
 /* ---- Responsive ---------------------------------------------------------- */
 @media (max-width: 900px) {
-  /* The coloured glow layers stay off small screens: the surface is the plain
-     light wash, with no purple orb behind the cards. */
-  .sp-page::before { display: none; }
-  .sp-page .profile-hero {
-    grid-template-columns: minmax(0, 1fr);
-    background: linear-gradient(160deg, #ffffff 0%, #fbf8ff 60%, #f6f0fc 100%);
-  }
-  .sp-page .profile-hero-main { justify-content: center; }
-  .profile-identity { justify-content: center; text-align: center; }
-  .sp-hero__copy { text-align: center; }
+  .sp-page .profile-hero { grid-template-columns: minmax(0, 1fr); }
   .sp-hero__aside {
     grid-column: 1;
     grid-row: 2;
@@ -1626,19 +1617,14 @@
     gap: 0.6rem;
   }
   .sp-facts { flex-direction: column; inline-size: 100%; }
-  .sp-fact { inline-size: 100%; text-align: center; justify-items: center; }
-  .sp-hero__aside .profile-actions { inline-size: 100%; justify-content: stretch; }
+  .sp-fact { inline-size: 100%; }
+  .sp-hero__aside .profile-actions { inline-size: 100%; }
   .sp-hero__aside .profile-actions .btn { inline-size: 100%; }
-  /* «توانایی در هر حوزه» — centred on narrow screens. */
-  .profile-skills { text-align: center; }
+  /* «توانایی در هر حوزه» heading, the medal title, the about card and the
+     message box are centred on narrow screens; the topic rows keep their
+     right-aligned layout. */
   .profile-skills h2 { text-align: center; }
-  .skill-topic { text-align: center; }
-  .skill-topic .skill-topic-head { justify-content: center; flex-wrap: wrap; }
-  .skill-topic__meta { justify-content: center; }
-  .skill-topic__next { margin-inline-start: 0; }
-  /* «مدال مهارتی», «دربارهٔ این پروفایل» and the message box — centred. */
   .sp-medal-card__title { text-align: center; }
-  .sp-medal-card .profile-medal { justify-content: center; }
   .sp-about-card { text-align: center; }
   .sp-about-card h2,
   .sp-about-card p { text-align: center; }
@@ -1651,12 +1637,9 @@
 @media (max-width: 640px) {
   .sp-float,
   .sp-hero__float { display: none; }
-  .sp-page::before { display: none; }
   .sp-page .profile-hero { padding: 1.15rem; gap: 0.8rem; }
   .sp-hero__avatar { inline-size: 72px; block-size: 72px; font-size: 1.5rem; }
   .sp-hero__aside { flex-wrap: wrap; gap: 0.6rem; }
-  .sp-facts { flex-direction: column; inline-size: 100%; }
-  .sp-fact { inline-size: 100%; }
   .sp-hero__aside .profile-actions { inline-size: 100%; }
   .sp-hero__aside .profile-actions .btn { inline-size: 100%; }
   .sp-message__btn { inline-size: 100%; }
