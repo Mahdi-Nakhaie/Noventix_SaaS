@@ -516,20 +516,38 @@ function payment_grant_cart(array $order,array $verification): bool {
  * free course's start when the cart is empty, or the chosen courses when it is
  * not — with no hero above it. public/assets/cart.css owns the cart-only
  * layer; the legacy cart rules in style.css stay as the base under it. */
+/* The confirmation card emptying the basket opens: the delete-post dialog's
+ * own markup and stylesheet, so the question, the warning mark and the spring
+ * are the same. The trigger button opens it; the form inside posts the clear
+ * action with its CSRF token, exactly as the old inline form did. */
+function cart_clear_dialog(): string {
+    $icon='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9.5 7V4.6a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1V7"/><path d="M18.5 7l-1 12.4a1.6 1.6 0 0 1-1.6 1.5H8.1a1.6 1.6 0 0 1-1.6-1.5L5.5 7"/><path d="M10.2 11v5.6M13.8 11v5.6"/></svg>';
+    return '<dialog class="cp-dialog cp-dialog--delete cart-clear-dialog" id="cart-clear-dialog" data-cart-clear-dialog aria-labelledby="cart-clear-title" aria-describedby="cart-clear-note">'
+        .'<div class="cp-dialog__body">'
+        .'<span class="cp-dialog__mark" aria-hidden="true">'.$icon.'</span>'
+        .'<h2 id="cart-clear-title">آیا از خالی‌کردن سبد مطمئنید؟</h2>'
+        .'<p class="cp-dialog__note" id="cart-clear-note">همهٔ دوره‌های سبد حذف می‌شوند و بعد از آن امکان برگشت نیست</p>'
+        .'<form action="'.h(url('cart/clear')).'" method="post">'
+        .'<input type="hidden" name="csrf" value="'.h(csrf()).'">'
+        .'<div class="cp-dialog__actions">'
+        .'<button type="submit" class="cp-btn cp-btn--danger">خالی‌کردن سبد</button>'
+        .'<button type="button" class="cp-btn cp-btn--ghost" data-cart-clear-cancel>انصراف</button>'
+        .'</div></form></div></dialog>';
+}
+
 function cart_page(): void {
     global $me;
     $items=cart_items(); $catalog=cart_catalog(); $total=cart_total($items); $available=array_values(array_filter($catalog,fn(array $item): bool=>!isset($items[$item['key']])));
-    $count=count($items);
     echo '<main class="lp cart-page">';
     if (!$items) {
         echo '<section class="lp__section cart-main" aria-label="سبد خرید"><div class="lp__container"><section class="cart-empty" aria-labelledby="cart-empty-title"><div class="cart-empty-mark" aria-hidden="true">＋</div><span class="eyebrow">هنوز چیزی انتخاب نشده</span><h1 id="cart-empty-title">سبدت آمادهٔ اولین انتخاب توست.</h1><p>یک دورهٔ مناسب مسیرت را انتخاب کن و یادگیری را هدفمندتر ادامه بده.</p><div class="cart-empty-actions">'; linkto('course/'.FREE_COURSE_SLUG,'شروع با دورهٔ رایگان','lp__btn lp__btn--primary'); linkto('courses','دیدن دوره‌ها','lp__btn lp__btn--ghost'); echo '</div></section></div></section>';
     } else {
-        echo '<section class="lp__section cart-main" aria-label="اقلام سبد خرید"><div class="lp__container"><div class="cart-layout"><section class="cart-items-card" aria-labelledby="cart-items-title"><div class="cart-card-heading"><div><span class="eyebrow">انتخاب‌های تو</span><h1 id="cart-items-title">دوره‌های سبد <span>('.fa($count).')</span></h1></div>';
-        // Emptying the basket is a real destructive action, so it posts with a
-        // CSRF token and wears a button. No per-item remove button is shown;
-        // the whole basket is emptied from here.
-        form_start('cart/clear','cart-clear-form');
-        echo '<button class="cart-clear-link" type="submit"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg><span>خالی‌کردن سبد</span></button></form>';
+        echo '<section class="lp__section cart-main" aria-label="اقلام سبد خرید"><div class="lp__container"><div class="cart-layout"><section class="cart-items-card" aria-labelledby="cart-items-title"><div class="cart-card-heading"><h1 id="cart-items-title">دوره‌های سبد</h1>';
+        // Emptying the basket is a real destructive action, so it opens a
+        // confirmation card (the delete-post dialog's own shape) and its form
+        // posts the clear action with a CSRF token. No per-item remove button
+        // is shown; the whole basket is emptied from the dialog.
+        echo '<button class="cart-clear-link" type="button" data-cart-clear-open aria-haspopup="dialog" aria-controls="cart-clear-dialog"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg><span>خالی‌کردن سبد</span></button>';
         echo '</div><div class="cart-course-grid">';
         // Every item is a course card: the course's own poster, its name, one
         // line about it and its price. The grid gives each card the same width
@@ -545,7 +563,6 @@ function cart_page(): void {
                     : '<span class="cart-course__glyph" aria-hidden="true">⌘</span>')
                 .'</a>'
                 .'<div class="cart-course__body">'
-                .'<span class="pill">دورهٔ آموزشی</span>'
                 .'<h3><a href="'.h($href).'">'.h($item['title']).'</a></h3>'
                 .'<p>'.h($item['description']).'</p>'
                 .'<div class="cart-course__foot"><strong>'.money((int)$item['price']).'</strong></div>'
@@ -554,6 +571,7 @@ function cart_page(): void {
         echo '</div></section><aside class="cart-summary" aria-labelledby="cart-summary-title"><div class="summary-kicker"><span class="eyebrow">خلاصهٔ سفارش</span><span class="summary-secure">قفل امن</span></div><h2 id="cart-summary-title">پرداخت تو</h2><div class="summary-lines"><div><span>جمع اقلام</span><strong>'.money($total).'</strong></div><div><span>تخفیف</span><strong class="summary-muted">فعلاً ندارد</strong></div><div><span>هزینهٔ ارسال</span><strong class="summary-free">رایگان</strong></div></div><div class="summary-total"><span>مبلغ نهایی</span><strong>'.money($total).'</strong></div>';
         form_start('cart/checkout','cart-checkout-form'); echo '<button class="btn btn-primary cart-checkout" type="submit">ادامه و پرداخت <span aria-hidden="true">←</span></button></form>';
         echo '<p class="summary-note">با ادامه، به درگاه امن پرداخت منتقل می‌شوی.</p></aside></div></div></section>';
+        echo cart_clear_dialog();
     }
     if ($available) {
         // The next-step shelf sits in the home page's tinted, dotted band and

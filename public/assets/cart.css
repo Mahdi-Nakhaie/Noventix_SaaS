@@ -75,33 +75,14 @@ main.cart-page.lp {
 
 .cart-page .cart-card-heading :is(h1, h2) {
   margin: 0;
-  font-size: clamp(1.25rem, 2vw, 1.55rem);
+  font-size: clamp(1.3rem, 2vw, 1.6rem);
   font-weight: 800;
   letter-spacing: -0.01em;
 }
 
-.cart-page .cart-card-heading :is(h1, h2) span {
-  display: inline-grid;
-  place-items: center;
-  min-width: 2rem;
-  height: 1.85rem;
-  margin-inline-start: 0.3rem;
-  padding-inline: 0.45rem;
-  border-radius: 999px;
-  background: var(--brand-soft);
-  border: 1px solid var(--brand-line);
-  color: var(--brand-2);
-  font-size: 0.78rem;
-  font-weight: 800;
-  vertical-align: middle;
-}
-
 /* Emptying the basket reads as a real button: a visible edge, a soft danger
-   fill, an icon and a pressed state. The form itself adds no box. */
-.cart-page .cart-clear-form {
-  margin: 0;
-}
-
+   fill, an icon and a pressed state. It opens the confirmation card below
+   (see cart_clear_dialog) instead of submitting straight away. */
 .cart-page .cart-clear-link {
   display: inline-flex;
   align-items: center;
@@ -158,34 +139,46 @@ main.cart-page.lp {
 
 .cart-page .cart-course {
   position: relative;
+  isolation: isolate;
   border: 1px solid var(--lp-border);
-  border-radius: 18px;
+  border-radius: 20px;
   background: var(--lp-surface-raised);
   box-shadow: 0 16px 34px -30px rgba(40, 18, 62, 0.45);
   transition:
-    transform 240ms var(--lp-ease),
-    box-shadow 240ms var(--lp-ease),
-    border-color 240ms var(--lp-ease);
+    transform 440ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 440ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 300ms var(--lp-ease);
 }
 
+/* On hover a brand-to-gold rim fades in around the card, drawn as a masked
+   gradient border so it follows the rounded corners without a layout shift. */
 .cart-page .cart-course::after {
   content: "";
   position: absolute;
   inset: 0;
+  z-index: 3;
   border-radius: inherit;
+  padding: 1.5px;
+  background: linear-gradient(140deg, var(--brand) 0%, #a855f7 45%, var(--gold) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0;
   pointer-events: none;
-  box-shadow: 0 0 0 1px rgba(106, 13, 173, 0) inset;
-  transition: box-shadow 240ms var(--lp-ease);
+  transition: opacity 340ms var(--lp-ease);
 }
 
-.cart-page .cart-course:hover {
-  transform: translateY(-5px);
-  border-color: var(--brand-line);
-  box-shadow: 0 30px 50px -32px rgba(78, 8, 127, 0.5);
+.cart-page .cart-course:is(:hover, :focus-within) {
+  transform: translateY(-8px) scale(1.012);
+  border-color: transparent;
+  box-shadow:
+    0 36px 62px -30px rgba(78, 8, 127, 0.45),
+    0 18px 30px -22px rgba(184, 134, 11, 0.42);
 }
 
-.cart-page .cart-course:hover::after {
-  box-shadow: 0 0 0 1px rgba(106, 13, 173, 0.18) inset;
+.cart-page .cart-course:is(:hover, :focus-within)::after {
+  opacity: 1;
 }
 
 .cart-page .cart-course__cover {
@@ -194,6 +187,22 @@ main.cart-page.lp {
     radial-gradient(circle at 28% 18%, rgba(168, 85, 247, 0.18), transparent 62%),
     linear-gradient(160deg, #f6effc, #fff 72%);
   border-block-end: 1px solid var(--lp-border);
+}
+
+/* A soft band of light sweeps across the poster on hover. It starts outside
+   the frame and leaves on the far side, so nothing pops into view. */
+.cart-page .cart-course__cover::before {
+  content: "";
+  position: absolute;
+  inset: 0 -70%;
+  z-index: 2;
+  background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.6) 50%, transparent 62%);
+  transform: translateX(-75%) skewX(-12deg);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 760ms cubic-bezier(0.22, 0.61, 0.36, 1),
+    opacity 220ms ease;
 }
 
 .cart-page .cart-course__cover::after {
@@ -207,11 +216,16 @@ main.cart-page.lp {
 
 .cart-page .cart-course__cover img {
   padding: 0.6rem 0.6rem 0;
-  transition: transform 420ms var(--lp-ease);
+  transition: transform 560ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.cart-page .cart-course:hover .cart-course__cover img {
-  transform: scale(1.035);
+.cart-page .cart-course:is(:hover, :focus-within) .cart-course__cover::before {
+  transform: translateX(75%) skewX(-12deg);
+  opacity: 1;
+}
+
+.cart-page .cart-course:is(:hover, :focus-within) .cart-course__cover img {
+  transform: scale(1.065) translateY(-3px);
 }
 
 .cart-page .cart-course__glyph {
@@ -220,28 +234,34 @@ main.cart-page.lp {
 }
 
 .cart-page .cart-course__body {
-  gap: 0.5rem;
+  gap: 0.55rem;
   padding: 1.15rem 1.2rem 1.2rem;
-}
-
-.cart-page .cart-course__body .pill {
-  padding: 0.2rem 0.65rem;
-  border: 1px solid var(--brand-line);
-  background: linear-gradient(180deg, #f8f1fc, #efe2f9);
-  color: var(--brand-2);
-  font-size: 0.68rem;
 }
 
 .cart-page .cart-course h3 {
   font-size: 1.08rem;
   font-weight: 800;
   line-height: 1.8;
+  transition: transform 340ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+.cart-page .cart-course h3 a {
+  transition: color 240ms var(--lp-ease);
+}
+
+.cart-page .cart-course:is(:hover, :focus-within) h3 {
+  transform: translateY(-1px);
+}
+
+.cart-page .cart-course:is(:hover, :focus-within) h3 a {
+  color: var(--brand-2);
+}
+
+/* The description is the reason to buy, so it reads larger than a card note. */
 .cart-page .cart-course p {
   color: var(--ink-2);
-  font-size: 0.82rem;
-  line-height: 1.95;
+  font-size: 0.95rem;
+  line-height: 2;
 }
 
 .cart-page .cart-course__foot {
@@ -254,6 +274,15 @@ main.cart-page.lp {
   color: var(--brand-2);
   font-size: 1.1rem;
   font-weight: 900;
+  transform-origin: right center;
+  transition:
+    color 240ms var(--lp-ease),
+    transform 360ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.cart-page .cart-course:is(:hover, :focus-within) .cart-course__foot strong {
+  color: var(--brand);
+  transform: scale(1.06);
 }
 
 /* --------------------------------------------------------------------------
@@ -531,15 +560,30 @@ main.cart-page.lp {
   .cart-page .cart-empty-actions .lp__btn {
     width: 100%;
   }
+  .cart-page .cart-course p {
+    font-size: 0.92rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cart-page .cart-course:hover,
-  .cart-page .cart-course:hover .cart-course__cover img,
+  .cart-page .cart-course,
+  .cart-page .cart-course:is(:hover, :focus-within),
+  .cart-page .cart-course::after,
+  .cart-page .cart-course__cover::before,
+  .cart-page .cart-course__cover img,
+  .cart-page .cart-course:is(:hover, :focus-within) .cart-course__cover img,
+  .cart-page .cart-course h3,
+  .cart-page .cart-course:is(:hover, :focus-within) h3,
+  .cart-page .cart-course__foot strong,
+  .cart-page .cart-course:is(:hover, :focus-within) .cart-course__foot strong,
   .cart-page .cart-checkout:hover,
   .cart-page .cart-checkout:hover span,
   .cart-page .cart-clear-link:hover {
     transform: none;
+    transition: none;
+  }
+  .cart-page .cart-course__cover::before {
+    display: none;
   }
   .cart-page .cart-empty-mark {
     transform: none;
