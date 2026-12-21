@@ -1276,7 +1276,9 @@
   color: rgba(255, 255, 255, 0.45);
 }
 
-/* ---- «نشان‌های تخصصی» — the seven specialist badges ---------------------- */
+/* ---- «نشان‌های تخصصی» — the six specialist badges ------------------------
+   The section lives in the narrower second column, so the badges sit three
+   per row with compact cards that still fit their artwork and titles. */
 .profile-specialist__head {
   display: flex;
   align-items: center;
@@ -1306,8 +1308,8 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 0.75rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
 }
 
 .profile-specialist__item {
@@ -1315,9 +1317,10 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.3rem;
-  padding: 0.95rem 0.7rem 0.85rem;
-  border-radius: 16px;
+  gap: 0.22rem;
+  min-inline-size: 0;
+  padding: 0.75rem 0.4rem 0.7rem;
+  border-radius: 14px;
   border: 1px solid var(--sp-border);
   background: #fff;
   text-align: center;
@@ -1341,8 +1344,8 @@
 .profile-specialist__art {
   display: grid;
   place-items: center;
-  inline-size: 76px;
-  block-size: 76px;
+  inline-size: 60px;
+  block-size: 60px;
   flex: none;
 }
 
@@ -1361,14 +1364,14 @@
   color: rgba(40, 18, 62, 0.28);
 }
 
-.profile-specialist__name { font-size: 0.88rem; font-weight: 800; line-height: 1.6; color: var(--ink, #211b2a); }
+.profile-specialist__name { font-size: 0.78rem; font-weight: 800; line-height: 1.5; color: var(--ink, #211b2a); overflow-wrap: anywhere; }
 .profile-specialist__item.is-locked .profile-specialist__name { color: var(--muted, #7a7285); }
-.profile-specialist__item small { font-size: 0.7rem; color: var(--muted, #7a7285); letter-spacing: 0.02em; }
+.profile-specialist__item small { font-size: 0.62rem; color: var(--muted, #7a7285); letter-spacing: 0.02em; overflow-wrap: anywhere; }
 
 .profile-specialist__state {
-  font-size: 0.7rem;
+  font-size: 0.62rem;
   font-weight: 800;
-  padding: 0.12rem 0.5rem;
+  padding: 0.1rem 0.42rem;
   border-radius: 999px;
 }
 
@@ -1589,7 +1592,11 @@
   .sp-hero__aside .profile-actions .follow-form,
   .sp-hero__aside .profile-actions .follow-btn { inline-size: 100%; }
   .sp-message__btn { inline-size: 100%; }
-  .profile-specialist__grid { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
+  .profile-specialist__grid { gap: 0.4rem; }
+  .profile-specialist__item { padding: 0.65rem 0.3rem 0.6rem; }
+  .profile-specialist__art { inline-size: 52px; block-size: 52px; }
+  .profile-specialist__name { font-size: 0.72rem; }
+  .profile-specialist__item small { font-size: 0.58rem; }
 }
 
 /* ---- Reduced motion ------------------------------------------------------ */

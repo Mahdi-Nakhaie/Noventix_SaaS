@@ -124,9 +124,10 @@ function profile_code_chips(array $chips,string $layer,string $chip): string {
     return $html.'</div>';
 }
 
-/* «نشان‌های تخصصی» — the seven specialist badges and this learner's earned
+/* «نشان‌های تخصصی» — the six specialist badges and this learner's earned
    state, read from the real badge backend. Earned badges carry their artwork;
-   the rest stay as quiet locked slots so the record is honest. */
+   the rest stay as quiet locked slots so the record is honest. The grid sits
+   in the second column, three badges per row. */
 function profile_specialist_badges_section(array $profile): void {
     $badges=function_exists('gamification_specialist_badges')
         ? gamification_specialist_badges((int)$profile['id'])
@@ -214,7 +215,6 @@ function page_skill_profile(array $profile,bool $own,bool $signedIn): void {
     echo '<div class="profile-grid"><div class="profile-column">';
     profile_code_section($profile);
     profile_progress_section($profile);
-    profile_specialist_badges_section($profile);
     profile_skills_section($profile);
     echo '</div><aside class="profile-column">';
     echo '<section class="profile-card sp-medal-card" data-sp-reveal><h2 class="sp-medal-card__title">مدال مهارتی</h2>';
@@ -223,6 +223,7 @@ function page_skill_profile(array $profile,bool $own,bool $signedIn): void {
     echo '</section>';
     echo '<section class="profile-card sp-about-card" data-sp-reveal><h2>'.($about!==''?'دربارهٔ من':'چه چیزی اینجا دیده می‌شود؟').'</h2><p class="muted">'.($about!==''?nl2br(h($about)):'فقط پیشرفت واقعی ثبت‌شده نمایش داده می‌شود: پروژه‌هایی که ارزیابی را گذرانده‌اند و درس‌هایی که با آزمون تکمیل شده‌اند. شماره تماس و ایمیل هیچ‌وقت نمایش داده نمی‌شود.').'</p></section>';
     profile_message_box($profile,$own,$signedIn);
+    profile_specialist_badges_section($profile);
     echo '</aside></div></div></main>';
 }
 
