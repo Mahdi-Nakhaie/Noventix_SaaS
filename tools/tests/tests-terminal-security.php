@@ -25,12 +25,15 @@ function s_ok(string $message): void { echo "  ok  $message\n"; }
 
 // ── seed ────────────────────────────────────────────────────────────────────
 function s_seed(): void {
+    if (is_dir(TEST_T_ROOT)) shell_exec('rm -rf '.escapeshellarg(TEST_T_ROOT));
+    mkdir(TEST_T_PUBLIC,0755,true);
+    // The DSN has to be in place before app.php is included: loading it opens
+    // the database (live, without an override) and db() caches that one
+    // connection for the rest of the process.
+    putenv('DB_DSN=sqlite:'.TEST_T_DB);
     require_once ROOT.'/database/connection.php';
     require_once ROOT.'/src/app.php';
     require_once ROOT.'/src/workspace.php';
-    if (is_dir(TEST_T_ROOT)) shell_exec('rm -rf '.escapeshellarg(TEST_T_ROOT));
-    mkdir(TEST_T_PUBLIC,0755,true);
-    putenv('DB_DSN=sqlite:'.TEST_T_DB);
     $db=db();
     // A generous session budget: this suite is about isolation and lifecycle,
     // not about the plan ceiling the terminal suite already covers.
