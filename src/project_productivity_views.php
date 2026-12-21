@@ -377,7 +377,7 @@ function pp_project_page(array $u,array $project): void {
 
     echo pp_script_tag('productivity.js');
     echo '<main class="panel-content pp-hub" data-pp-hub data-project="'.$projectId.'" data-csrf="'.h(csrf()).'">';
-    echo '<a class="pp-back" href="'.h(url('dashboard/projects')).'">'.panel_icon('chevron',18).' بازگشت به پروژه‌ها</a>';
+    echo '<a class="pp-back" href="'.h(url('dashboard/workspace')).'">'.panel_icon('chevron',18).' بازگشت به میزکار پایتون</a>';
 
     // -- The header: what the project is, then one line holding every badge and
     //    both actions, then a brief that says something only this project can.
@@ -390,7 +390,7 @@ function pp_project_page(array $u,array $project): void {
     if (!$rules['paid']) echo '<li class="pp-head__chip pp-head__chip--lock">'.panel_icon('chain',18).' دسته و برچسب: پلن پرو</li>';
     echo '</ul><div class="pp-head__actions">';
     linkto('dashboard/workspace/'.$projectId,'بازکردن میزکار','pp-btn pp-btn--primary');
-    linkto('dashboard/projects','فهرست پروژه‌ها','pp-btn pp-btn--ghost');
+    linkto('dashboard/workspace','میزکار پایتون','pp-btn pp-btn--ghost');
     echo '</div></div>';
 
     $brief=[];

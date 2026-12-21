@@ -713,7 +713,7 @@ function ws_restore(int $userId,int $projectId,int $revision): array {
 // Form-driven actions answer with a redirect and a flash, the way the rest of
 // the panel does, so they never need a script to read a JSON reply.
 function ws_lifecycle_reply(string $message,string $kind): never {
-    flash($message,$kind); redirect('dashboard/projects');
+    flash($message,$kind); redirect('dashboard/workspace');
 }
 function ws_rename(int $userId): never {
     $message='نام پروژه ذخیره شد.'; $kind='success'; $status=200; $stale=false; $newRevision=null;

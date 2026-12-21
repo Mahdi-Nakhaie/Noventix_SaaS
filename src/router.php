@@ -165,6 +165,9 @@ function route(): void {
         notice(); ws_foundation_page($u,$ownedProject,$view); foot_page(true);
         return;
     }
+    // The projects index and the Python workspace are the same page; the
+    // projects route is kept only as a redirect for old links and bookmarks.
+    if ($path==='dashboard/projects') { redirect('dashboard/workspace'); return; }
     if ($path==='dashboard/workspace' || preg_match('~^dashboard/workspace/([1-9][0-9]*)$~D',$path,$workspaceMatch)) {
         $u=require_user(); $workspaceId=isset($workspaceMatch[1])?(int)$workspaceMatch[1]:0;
         if ($workspaceId) ws_owned((int)$u['id'],$workspaceId);
@@ -521,7 +524,7 @@ function route(): void {
         }
         $u=require_user();
         if ($u['phone']===(config_value('ADMIN_PHONE') ?: '') && $u['role']!=='admin') redirect('admin-login');
-        $allowed=['profile','learning','projects','community','community/new','subscription','users','users-new','courses','catalog','subscriptions','messages','analytics','challenges','payments','support','announcements','gamification','gamification/achievements','gamification/progress','gamification/nexa','activity','content','settings','glossary','glossary/new','glossary/edit'];
+        $allowed=['profile','learning','community','community/new','subscription','users','users-new','courses','catalog','subscriptions','messages','analytics','challenges','payments','support','announcements','gamification','gamification/achievements','gamification/progress','gamification/nexa','activity','content','settings','glossary','glossary/new','glossary/edit'];
         if (str_starts_with($path,'dashboard/') && !in_array(substr($path,10),$allowed,true)) { page_not_found(); return; }
         if (!COMMERCE_ENABLED && in_array($path,['dashboard/subscription','dashboard/subscriptions','dashboard/payments'],true)) {
             head_page('یادگیری رایگان','',true); notice(); commerce_paused(); foot_page(true); return;

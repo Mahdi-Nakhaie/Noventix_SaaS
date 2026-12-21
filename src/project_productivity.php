@@ -462,7 +462,7 @@ function pp_post(string $path): never {
                     pp_tag_delete($userId, $rules, (int)($_POST['tag_id'] ?? 0));
                     if ($json) pp_reply(['ok' => true, 'deleted' => true] + $render());
                     flash('برچسب حذف شد؛ پروژه‌ها حذف نشدند.');
-                    $back = 'dashboard/projects';
+                    $back = 'dashboard/workspace';
                     break;
                 default:
                     throw new InvalidArgumentException('عملیات برچسب معتبر نیست.');
@@ -513,16 +513,16 @@ function pp_post(string $path): never {
     } catch (InvalidArgumentException $e) {
         if ($json) pp_reply(['ok' => false, 'error' => $e->getMessage()], 422);
         flash($e->getMessage(), 'error');
-        if (!preg_match('~^dashboard/projects(?:/[1-9][0-9]*)?$~D', $back)) $back = 'dashboard/projects';
+        if (!preg_match('~^(?:dashboard/projects/[1-9][0-9]*|dashboard/workspace(?:/[1-9][0-9]*)?)$~D', $back)) $back = 'dashboard/workspace';
         redirect($back);
     } catch (Throwable $e) {
         app_error_log('productivity write failed',$e);
         if ($json) pp_reply(['ok' => false, 'error' => 'ذخیره انجام نشد؛ دادهٔ قبلی حفظ شد.'], 500);
         flash('ذخیره انجام نشد؛ دادهٔ قبلی حفظ شد.', 'error');
-        if (!preg_match('~^dashboard/projects(?:/[1-9][0-9]*)?$~D', $back)) $back = 'dashboard/projects';
+        if (!preg_match('~^(?:dashboard/projects/[1-9][0-9]*|dashboard/workspace(?:/[1-9][0-9]*)?)$~D', $back)) $back = 'dashboard/workspace';
         redirect($back);
     }
-    if (!preg_match('~^dashboard/projects(?:/[1-9][0-9]*)?$~D', $back)) $back = 'dashboard/projects';
+    if (!preg_match('~^(?:dashboard/projects/[1-9][0-9]*|dashboard/workspace(?:/[1-9][0-9]*)?)$~D', $back)) $back = 'dashboard/workspace';
     redirect($back);
 }
 

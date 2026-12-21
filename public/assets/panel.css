@@ -8617,3 +8617,49 @@ body.is-panel.pn-lite:not(.is-admin) .nv-skeleton {
 
   body.is-panel:not(.is-admin) details::details-content { transition: none; }
 }
+
+/* ==========================================================================
+   Tighter type on the workspace index and the challenge catalogue
+   Both surfaces carry dense, card-heavy content; the panel scale stays one
+   step too large there, so their own tokens run a notch smaller without
+   touching any other panel section. Headings shrink with them so the order
+   of the hierarchy stays the same as the rest of the panel.
+   ========================================================================== */
+body.is-panel:not(.is-admin) :is(.pn-projects,.pn-challenges) {
+  --pn-text-micro: 0.875rem;    /* 14px */
+  --pn-text-plate: 0.9375rem;   /* 15px */
+  --pn-text-small: 1rem;        /* 16px */
+  --pn-text-body: 1.0625rem;    /* 17px */
+  --pn-text-lead: 1.125rem;     /* 18px */
+  --pn-text-title: 1.3125rem;   /* 21px */
+  --pn-text-head: 1.4375rem;    /* 23px */
+  --pn-text-figure: 1.875rem;   /* 30px */
+}
+
+body.is-panel:not(.is-admin) :is(.pn-projects,.pn-challenges) .pn-projects__intro h1 {
+  font-size: clamp(1.75rem, 2.8vw, 2.4rem);
+}
+
+body.is-panel:not(.is-admin) :is(.pn-projects,.pn-challenges) .pn-challenges__hero h1 {
+  font-size: clamp(1.7rem, 2.7vw, 2.35rem);
+}
+
+body.is-panel:not(.is-admin) :is(.pn-projects,.pn-challenges) .pn-projects__head h2 {
+  font-size: var(--pn-text-head);
+}
+
+body.is-panel:not(.is-admin) :is(.pn-projects,.pn-challenges) .pn-challenge__title {
+  font-size: var(--pn-text-title);
+}
+
+body.is-panel:not(.is-admin) :is(.pn-projects,.pn-challenges) .pn-challenges__kpis dd {
+  font-size: 1.625rem;
+}
+
+body.is-panel:not(.is-admin) :is(.pn-projects,.pn-challenges) .pn-weekly h2 {
+  font-size: clamp(1.2rem, 1.75vw, 1.4375rem);
+}
+
+body.is-panel:not(.is-admin) :is(.pn-projects,.pn-challenges) .pn-category__plate {
+  font-size: 1.25rem;
+}

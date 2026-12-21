@@ -128,24 +128,24 @@ function project_category_post(string $path): never {
         if ($path==='workspace/category/create') {
             project_category_create($userId,$rules,$_POST['name'] ?? null,$_POST['description'] ?? '');
             flash('دسته‌بندی ساخته شد.');
-            redirect('dashboard/projects');
+            redirect('dashboard/workspace');
         }
         if ($path==='workspace/category/update') {
             project_category_update($userId,$rules,(int)($_POST['id'] ?? 0),$_POST['name'] ?? null,$_POST['description'] ?? '',(int)($_POST['revision'] ?? 0));
             flash('دسته‌بندی ویرایش شد.');
-            redirect('dashboard/projects');
+            redirect('dashboard/workspace');
         }
         if ($path==='workspace/category/delete') {
             project_category_delete($userId,$rules,(int)($_POST['id'] ?? 0));
             flash('دسته‌بندی حذف شد؛ پروژه‌های آن بدون دسته‌بندی‌اند و حذف نشدند.');
-            redirect('dashboard/projects');
+            redirect('dashboard/workspace');
         }
         if ($path==='workspace/category/assign') {
             project_category_assign($userId,$rules,(int)($_POST['project_id'] ?? 0),$_POST['category_id'] ?? '');
             flash('دسته‌بندی پروژه ذخیره شد.');
-            redirect('dashboard/projects');
+            redirect('dashboard/workspace');
         }
-    } catch (InvalidArgumentException $e) { flash($e->getMessage(),'error'); redirect('dashboard/projects'); }
-    catch (Throwable $e) { flash('ذخیرهٔ دسته‌بندی ناموفق بود؛ دادهٔ قبلی حفظ شد.','error'); redirect('dashboard/projects'); }
+    } catch (InvalidArgumentException $e) { flash($e->getMessage(),'error'); redirect('dashboard/workspace'); }
+    catch (Throwable $e) { flash('ذخیرهٔ دسته‌بندی ناموفق بود؛ دادهٔ قبلی حفظ شد.','error'); redirect('dashboard/workspace'); }
     http_response_code(404); exit;
 }

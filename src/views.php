@@ -183,7 +183,7 @@ const PANEL_SPA_SECTIONS = ['','profile','learning','community','subscription','
 function panel_nav_groups(array $me): array {
     $role=$me['role'];
     $groups=[
-        'فضای یادگیری'=>['dashboard'=>'نمای کلی','dashboard/learning'=>'مسیر یادگیری','dashboard/projects'=>'پروژه‌ها','dashboard/challenges'=>'چالش‌ها'],
+        'فضای یادگیری'=>['dashboard'=>'نمای کلی','dashboard/learning'=>'مسیر یادگیری','dashboard/challenges'=>'چالش‌ها'],
         'ابزارها'=>['dashboard/workspace'=>'میزکار پایتون','dashboard/darycheh'=>'دریچه'],
         'جامعه و پشتیبانی'=>['dashboard/community'=>'انجمن','messages'=>'پیام‌ها','dashboard/help'=>'مرکز راهنما','dashboard/support'=>'پشتیبانی'],
         'حساب من'=>['dashboard/profile'=>'پروفایل','member/'.$me['id']=>'پروفایل مهارتی','dashboard/gamification'=>'قلمرو من','dashboard/gamification/nexa'=>'کیف پول NEXA','dashboard/gamification/achievements'=>'دستاوردهای من','dashboard/gamification/progress'=>'پیشرفت من','dashboard/activity'=>'فعالیت و Streak','dashboard/subscription'=>'اشتراک','dashboard/settings'=>'تنظیمات'],
@@ -226,7 +226,7 @@ function panel_nav(): void {
     if ($role==='admin') { admin_nav(); return; }
     $items=$role==='admin'
         ? ['dashboard'=>'Overview','dashboard/users'=>'کاربران','dashboard/users-new'=>'کاربران جدید','dashboard/courses'=>'Courses & Lessons','dashboard/catalog'=>'پروژه‌ها','dashboard/challenges'=>'چالش‌ها','dashboard/subscriptions'=>'اشتراک‌ها','dashboard/payments'=>'پرداخت‌ها','dashboard/community'=>'Community','dashboard/support'=>'پشتیبانی','dashboard/announcements'=>'اعلان‌ها','dashboard/gamification'=>'Gamification','dashboard/analytics'=>'Analytics','dashboard/content'=>'Content','dashboard/glossary'=>'واژه‌نامه','dashboard/profile'=>'پروفایل','dashboard/settings'=>'System Settings']
-        : ['dashboard'=>'نمای کلی','dashboard/learning'=>'مسیر یادگیری','dashboard/projects'=>'پروژه‌ها','dashboard/challenges'=>'چالش‌ها','dashboard/community'=>'انجمن','messages'=>'پیام‌ها','dashboard/subscription'=>'اشتراک','dashboard/support'=>'پشتیبانی','dashboard/gamification'=>'قلمرو من','dashboard/gamification/nexa'=>'کیف پول NEXA','dashboard/gamification/achievements'=>'دستاوردهای من','dashboard/gamification/progress'=>'پیشرفت من','dashboard/activity'=>'فعالیت و Streak','dashboard/profile'=>'پروفایل','dashboard/settings'=>'تنظیمات'];
+        : ['dashboard'=>'نمای کلی','dashboard/learning'=>'مسیر یادگیری','dashboard/challenges'=>'چالش‌ها','dashboard/community'=>'انجمن','messages'=>'پیام‌ها','dashboard/subscription'=>'اشتراک','dashboard/support'=>'پشتیبانی','dashboard/gamification'=>'قلمرو من','dashboard/gamification/nexa'=>'کیف پول NEXA','dashboard/gamification/achievements'=>'دستاوردهای من','dashboard/gamification/progress'=>'پیشرفت من','dashboard/activity'=>'فعالیت و Streak','dashboard/profile'=>'پروفایل','dashboard/settings'=>'تنظیمات'];
     $items['dashboard/workspace']='میزکار پایتون';
     $items['dashboard/darycheh']='دریچه';
     if ($role!=='admin') $items['dashboard/help']='مرکز راهنما';
@@ -240,7 +240,7 @@ function panel_nav(): void {
     // the feature flags above, so no link ever points at a disabled section.
     $groups=panel_nav_groups($me);
     $icons=[
-        'dashboard'=>'grid','dashboard/learning'=>'route','dashboard/projects'=>'folder','dashboard/challenges'=>'flag',
+        'dashboard'=>'grid','dashboard/learning'=>'route','dashboard/challenges'=>'flag',
         'dashboard/workspace'=>'terminal','dashboard/darycheh'=>'window',
         'dashboard/community'=>'users','messages'=>'mail','dashboard/support'=>'lifebuoy','dashboard/help'=>'note',
         'dashboard/profile'=>'user','dashboard/gamification'=>'award','dashboard/gamification/nexa'=>'card','dashboard/gamification/achievements'=>'trophy','dashboard/gamification/progress'=>'chart','dashboard/activity'=>'calendar',
@@ -912,7 +912,7 @@ function panel(string $sub): void {
         $activeWorkspaces=(int)q('SELECT COUNT(*) FROM project_workspaces w JOIN projects p ON p.id=w.project_id WHERE p.user_id=? AND w.deleted_at IS NULL',[$me['id']])->fetchColumn();
         $stats=[
             ['award','جلسهٔ تکمیل‌شده',fa($completed),$total>0?'از '.fa($total).' جلسه':'هنوز جلسه‌ای ثبت نشده','dashboard/learning'],
-            ['folder','میزکارهای فعال',fa($activeWorkspaces),'پروژه با فایل و تاریخچه','dashboard/projects'],
+            ['folder','میزکارهای فعال',fa($activeWorkspaces),'پروژه با فایل و تاریخچه','dashboard/workspace'],
             ['users','گفت‌وگوها',fa($postCount),'پست در انجمن','dashboard/community'],
             ['spark','امتیاز تجربه',fa($xp),'XP از فعالیت واقعی','dashboard/gamification'],
         ];
@@ -979,8 +979,6 @@ function panel(string $sub): void {
             }
         }
         echo '</div>';
-    } elseif ($sub==='projects' && $role!=='admin') {
-        ws_index($me);
     } elseif ($sub==='community/new') {
         // The composer is the community's own panel page: a breadcrumb above
         // the title, no second description, and the same validation the server
