@@ -8260,6 +8260,19 @@ body.is-panel:not(.is-admin) .act-rules li + li { margin-block-start: 0.35rem; }
    ========================================================================== */
 body.is-panel:not(.is-admin) .messages-page { gap: 1.25rem; }
 
+/* The conversation reads one notch smaller than the rest of the panel. The
+   bubbles carry long Persian sentences, so at the default body size the thread
+   ran taller than the viewport; every step drops a few pixels, never below
+   13px, so the page still follows the panel's own type scale. */
+body.is-panel:not(.is-admin) .messages-page {
+  --pn-text-micro: 0.8125rem;   /* 13px */
+  --pn-text-plate: 0.9375rem;   /* 15px */
+  --pn-text-small: 1rem;        /* 16px */
+  --pn-text-body: 1.0625rem;    /* 17px */
+  --pn-text-lead: 1.1875rem;    /* 19px */
+  --pn-text-title: 1.375rem;    /* 22px */
+}
+
 body.is-panel:not(.is-admin) .messages-page .profile-hero {
   margin-block-end: 0;
   padding: clamp(1.25rem, 2.2vw, 1.75rem);
@@ -8358,16 +8371,22 @@ body.is-panel:not(.is-admin) .messages-page .thread-item .muted {
 
 body.is-panel:not(.is-admin) .messages-page .thread-actions { gap: 0.6rem; margin-block-start: 0.7rem; }
 
-body.is-panel:not(.is-admin) .messages-page .message-thread { gap: 0.7rem; }
+body.is-panel:not(.is-admin) .messages-page .message-thread { gap: 0.55rem; max-block-size: 25rem; }
 
+/* The viewer's own messages sit on the right and the other person's on the
+   left (inline-start is the right edge in the RTL page). Because the list is a
+   column of align-self items, the same rule mirrors automatically for the
+   other participant: their own messages go to their right, ours to their left. */
 body.is-panel:not(.is-admin) .messages-page .message-bubble {
-  max-inline-size: min(78%, 42rem);
-  padding: 0.8rem 1rem;
-  border-radius: 14px;
+  align-self: flex-end;
+  max-inline-size: min(70%, 36rem);
+  padding: 0.65rem 0.9rem;
+  border-radius: 12px;
   background: var(--pn-brand-soft);
 }
 
 body.is-panel:not(.is-admin) .messages-page .message-bubble.is-mine {
+  align-self: flex-start;
   background: var(--pn-surface);
   border: 1px solid var(--nv-purple-line, #ddd0ef);
 }

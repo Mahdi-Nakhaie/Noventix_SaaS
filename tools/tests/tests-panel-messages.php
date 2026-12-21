@@ -86,5 +86,26 @@ foreach (['.messages-page .profile-hero', '.messages-page .profile-card', '.mess
 ok(str_contains($block, 'var(--pn-text-body)'), 'the messages type follows the panel scale');
 ok(str_contains($block, 'var(--pn-surface)'), 'the messages cards use the panel surface');
 
+/* ------------------------------------------------------- conversation layout */
+
+ok(preg_match('~\.messages-page \.message-bubble \{[^}]*align-self: flex-end~', $block) === 1,
+    'the other person\'s message sits on the left (inline-end) side');
+ok(preg_match('~\.messages-page \.message-bubble\.is-mine \{[^}]*align-self: flex-start~', $block) === 1,
+    'the viewer\'s own message sits on the right (inline-start) side');
+ok(preg_match('~\.messages-page \.message-bubble \{[^}]*max-inline-size: min\(70%, 36rem\)~', $block) === 1,
+    'the message bubbles are a little narrower than before');
+ok(preg_match('~\.messages-page \.message-thread \{[^}]*max-block-size: 25rem~', $block) === 1,
+    'the message area is a little shorter than before');
+ok(preg_match('~body\.is-panel:not\(\.is-admin\) \.messages-page \{\s*--pn-text-micro: 0\.8125rem;.*--pn-text-body: 1\.0625rem;~s', $block) === 1,
+    'the messages page runs one notch smaller, never below 13px');
+ok(preg_match('~\.messages-page \.message-bubble\.is-mine \{[^}]*background: var\(--pn-surface\)~', $block) === 1,
+    'own messages keep the panel surface');
+
+$base = (string) file_get_contents(ROOT.'/public/assets/style.css');
+ok(str_contains($base, '.message-bubble{max-width:70%;') && str_contains($base, 'align-self:flex-end}'),
+    'the base stylesheet puts the peer message on the left');
+ok(str_contains($base, '.message-bubble.is-mine{align-self:flex-start;'),
+    'the base stylesheet puts own messages on the right');
+
 printf("\n%d passed, %d failed\n", $pass, $fail);
 exit($fail === 0 ? 0 : 1);
