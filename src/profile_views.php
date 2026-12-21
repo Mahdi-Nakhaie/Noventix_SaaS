@@ -286,7 +286,7 @@ function page_learners(array $directory,string $query,bool $signedIn): void {
             $learnerMedal=is_array($learner['medal'] ?? null) ? $learner['medal'] : null;
             $medalArt=$learnerMedal!==null ? gamification_artwork_url(GAMIFICATION_MEDAL_ARTWORK[(string)$learnerMedal['key']] ?? '') : null;
             $medalMarkup=$medalArt!==null
-                ? '<span class="lv-card__medal" title="'.h('مدال مهارت: '.$learnerMedal['title']).'"><img class="lv-card__medal-art" src="'.h($medalArt).'" alt="'.h('مدال '.$learnerMedal['title']).'" width="84" height="84" loading="lazy" decoding="async"><span class="lv-card__medal-name">'.h($learnerMedal['title']).'</span></span>'
+                ? '<span class="lv-card__medal" title="'.h('مدال مهارت: '.$learnerMedal['title']).'"><img class="lv-card__medal-art" src="'.h($medalArt).'" alt="'.h('مدال '.$learnerMedal['title']).'" width="84" height="84" loading="lazy" decoding="async"></span>'
                 : '';
             echo '<li class="lv-card-item"><a class="lv-card" href="'.h(url('member/'.$learner['id'])).'">'.$medalMarkup.'<span class="lv-card__avatar">'.h(mb_substr($learner['name'] ?: 'ک',0,1)).'</span><strong class="lv-card__name">'.h($learner['name']).'</strong>'.skill_badge($learner['level'],'is-card').'<span class="lv-card__stats"><span class="lv-card__stat"><strong>'.fa($learner['xp']).'</strong><small>XP</small></span><span class="lv-card__stat"><strong>'.fa($learner['completed']).'</strong><small>پروژهٔ تکمیل‌شده</small></span></span></a></li>';
         }

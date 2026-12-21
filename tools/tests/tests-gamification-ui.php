@@ -425,6 +425,7 @@ ok(str_contains($learnersHtml,'lv-card__medal') && str_contains($learnersHtml,'m
 same(substr_count($learnersHtml,'class="lv-card__medal"'),1,'only the learner with a medal gets a card medal');
 $activeCard=between($learnersHtml,'href="/member/'.$active.'"','</a></li>');
 ok(strpos($activeCard,'lv-card__medal') < strpos($activeCard,'lv-card__avatar'),'the medal sits above the card content');
+ok(!str_contains($activeCard,'lv-card__medal-name'),'the card shows the medal artwork without its name underneath');
 ok(!str_contains($learnersHtml,'medals/copper_medal.webp'),'no Copper medal appears for learners without one');
 
 $hydrated=community_feed_hydrate([['id'=>1,'user_id'=>$active,'name'=>'کاربر فعال','title'=>'پست آزمایشی','body'=>'متن آزمایشی','created_at'=>'2026-12-15 10:00:00','kind'=>'discussion','category'=>'general','image'=>'']],0);
