@@ -1614,6 +1614,12 @@ body.is-panel .panel-content :is(.feature,.course-card,.project-card,.price-card
    colour, so the footer's own top margin would read as a grey strip. */
 body:has(.lp) .footer { margin-top: 0; }
 
+/* The learners directory and the glossary are single sheets that end on their
+   own background, so the footer's top margin would leave a strip of the body
+   colour between the page and the footer. */
+body:has(.learners-page) .footer,
+body:has(.glossary-page) .footer { margin-top: 0; }
+
 /* Plans sit two-up and centred on the home page, the same way the panel's
    subscription cards do, so a two-plan grid never hugs one side. */
 .lp-pricing__grid {

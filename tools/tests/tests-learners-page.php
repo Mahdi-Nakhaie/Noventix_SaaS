@@ -155,6 +155,11 @@ echo "\nthe page sits on the home page's surface\n";
     ok(substr_count($css,'<svg')===0,'no markup was added to the page to draw the background');
     // The glow is brand purple and gold, the two accents the system allows.
     ok(str_contains($css,'rgba(106, 13, 173, 0.11)') && str_contains($css,'rgba(184, 134, 11, 0.07)'),'the glows use the brand and gold tokens');
+    // The footer keeps its top margin everywhere, which leaves a strip of the
+    // body colour between this page and the footer; both the directory and the
+    // glossary cancel it instead of hiding it.
+    $shared=(string)file_get_contents(ROOT.'/public/assets/style.css');
+    ok(preg_match('~body:has\(\.learners-page\) \.footer,\s*body:has\(\.glossary-page\) \.footer \{ margin-top: 0; \}~',$shared)===1,'the footer joins both pages without a strip of another colour');
 }
 
 printf("\n%d passed, %d failed\n",$pass,$fail);
