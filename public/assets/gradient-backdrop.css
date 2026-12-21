@@ -1,0 +1,67 @@
+/* ==========================================================================
+   Noventix — the site-wide three-colour backdrop
+   --------------------------------------------------------------------------
+   One backdrop behind every section: Noventix violet, an indigo bridge and the
+   warm gold the product already uses for medals and plans. The gradient lives
+   on the root canvas, so the page reads as one continuous surface from the
+   header to the footer while cards keep their own white faces for contrast.
+
+   Loaded last in head_page() and in the admin shell, after every page sheet,
+   so it only decides the backdrop and never a component. Shells that paint a
+   flat full-page surface (the landing, the catalog, the glossary, community,
+   learners, the panel) step aside and let the canvas show through.
+   ========================================================================== */
+
+:root {
+  --site-grad-violet: #6A0DAD;
+  --site-grad-indigo: #4F46E5;
+  --site-grad-gold: #C08A1E;
+  --site-grad-base: #F5F1FA;
+}
+
+html {
+  background-color: var(--site-grad-base);
+  background-image:
+    /* Violet light from the top corner every hero already leans towards. */
+    radial-gradient(ellipse 80% 55% at 100% -8%, rgba(106, 13, 173, 0.20), transparent 62%),
+    /* Indigo bridge on the opposite edge, so the middle never goes flat. */
+    radial-gradient(ellipse 70% 50% at -6% 34%, rgba(79, 70, 229, 0.15), transparent 64%),
+    /* Warm gold pooling at the foot of the page. */
+    radial-gradient(ellipse 85% 55% at 50% 108%, rgba(192, 138, 30, 0.20), transparent 64%),
+    /* The three-stop wash itself: porcelain, lilac, warm cream. */
+    linear-gradient(148deg, #FCFAFE 0%, #F3ECFC 30%, #EEEBFB 54%, #FBF2E1 100%);
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-attachment: fixed;
+}
+
+/* Every shell that painted its own flat surface lets the canvas show. */
+:root body:not(.nv-admin),
+:root body.is-community-surface,
+:root body.is-panel:not(.is-admin),
+:root body.is-admin,
+:root body.adm,
+:root .lp,
+:root .courses-page,
+:root .course-page,
+:root .learners-page,
+:root .glossary-page,
+:root .free-course {
+  background: transparent;
+}
+
+/* Full-bleed raised bands keep their dotted texture but let the light through,
+   so the gradient continues across the whole page instead of stopping at a
+   solid rectangle. */
+:root .lp__section--tinted {
+  background-color: rgba(255, 255, 255, 0.58);
+}
+
+/* The admin sign-in gate is already a dark brand gradient; it stays as it is. */
+@media (prefers-reduced-motion: reduce) {
+  html { background-attachment: scroll; }
+}
+
+@media print {
+  html { background: #fff; background-image: none; }
+}

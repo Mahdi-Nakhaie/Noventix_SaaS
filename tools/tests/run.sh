@@ -93,6 +93,7 @@ db_suites=(
     "courses-catalog|tests-courses-catalog.php|COURSES_CATALOG_DB"
     "projects-catalog|tests-projects-catalog.php|PROJECTS_CATALOG_DB"
     "learners-page|tests-learners-page.php|LEARNERS_DB"
+    "gradient-backdrop|tests-gradient-backdrop.php|"
     "landing-sections|tests-landing-sections.php|LANDING_DB"
     "help-center|tests-help-center.php|HELP_DB"
     "panel-subscription|tests-panel-subscription.php|PANEL_SUB_DB"
