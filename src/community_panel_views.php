@@ -100,10 +100,8 @@ function community_panel_list_view(array $posts, string $filter, int $page, int 
         return $html;
     }
 
-    $html.='<p class="pn-community__count">'.fa($total).' پست</p>';
-
     // Desktop: a real table with one row per post.
-    $html.='<div class="pn-table"><table><caption class="pn-table__caption">'.h($listLabel).'</caption>'
+    $html.='<div class="pn-table"><table>'
         .'<thead><tr><th scope="col">عنوان</th><th scope="col">نوع</th><th scope="col">موضوع</th><th scope="col">تاریخ</th><th scope="col">پاسخ</th><th scope="col"><span class="pn-table__action-head">عملیات</span></th></tr></thead><tbody>';
     foreach ($posts as $post) {
         $row=community_panel_row($post);

@@ -168,15 +168,6 @@
               if (node.parentNode) node.parentNode.removeChild(node);
             }, reduceMotion.matches ? 0 : 260);
           });
-          // Keep the panel count honest when a row leaves the list.
-          var count = document.querySelector(".pn-community__count");
-          if (count && nodes.length) {
-            var digits = count.textContent.replace(/[۰-۹]/g, function (d) {
-              return String("۰۱۲۳۴۵۶۷۸۹".indexOf(d));
-            });
-            var n = parseInt(digits, 10);
-            if (!isNaN(n) && n > 0) count.textContent = fa(n - 1) + " پست";
-          }
           say("پست از انجمن حذف شد.");
         }, reduceMotion.matches ? 0 : 200);
       })
