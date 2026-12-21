@@ -14,10 +14,19 @@
 
 /* --------------------------------------------------------------------------
    1. Typefaces — self-hosted, no external request, no tracking.
-   Vazirmatn carries Persian; Inter carries Latin text and numerals; JetBrains
-   Mono carries code and technical identifiers. Only the weights the interface
-   actually uses are declared, so a page downloads what it draws.
+   Estedad is the site's custom typeface and carries both Persian and Latin
+   text, so every surface matches the public pages; Vazirmatn and Inter stay as
+   fallbacks; JetBrains Mono carries code and technical identifiers. Only the
+   weights the interface actually uses are declared, so a page downloads what
+   it draws.
    -------------------------------------------------------------------------- */
+@font-face{font-family:'Estedad';src:url(Estedad-Thin.ttf) format('truetype');font-weight:100;font-style:normal;font-display:swap}
+@font-face{font-family:'Estedad';src:url(Estedad-ExtraLight.ttf) format('truetype');font-weight:200;font-style:normal;font-display:swap}
+@font-face{font-family:'Estedad';src:url(Estedad-Light.ttf) format('truetype');font-weight:300;font-style:normal;font-display:swap}
+@font-face{font-family:'Estedad';src:url(Estedad-Regular.ttf) format('truetype');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'Estedad';src:url(Estedad-SemiBold.ttf) format('truetype');font-weight:600;font-style:normal;font-display:swap}
+@font-face{font-family:'Estedad';src:url(Estedad-Bold.ttf) format('truetype');font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:'Estedad';src:url(Estedad-ExtraBold.ttf) format('truetype');font-weight:800;font-style:normal;font-display:swap}
 @font-face{font-family:'Vazirmatn';src:url(fonts/vazirmatn-Regular.ttf) format('truetype');font-weight:400;font-style:normal;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF,U+200C-200D,U+2010-2015,U+00AB,U+00BB}
 @font-face{font-family:'Vazirmatn';src:url(fonts/vazirmatn-Medium.ttf) format('truetype');font-weight:500;font-style:normal;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF,U+200C-200D,U+2010-2015,U+00AB,U+00BB}
 @font-face{font-family:'Vazirmatn';src:url(fonts/vazirmatn-SemiBold.ttf) format('truetype');font-weight:600;font-style:normal;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF,U+200C-200D,U+2010-2015,U+00AB,U+00BB}
@@ -50,8 +59,8 @@
   --nv-info:#2B6CB0;    --nv-info-soft:#E8F0FA;    --nv-info-line:#C3D8EF;
 
   /* Type */
-  --nv-font-fa:'Vazirmatn','Inter',system-ui,sans-serif;
-  --nv-font-en:'Inter','Vazirmatn',system-ui,sans-serif;
+  --nv-font-fa:'Estedad','Vazirmatn','Inter',system-ui,sans-serif;
+  --nv-font-en:'Estedad','Inter','Vazirmatn',system-ui,sans-serif;
   --nv-font-code:'JetBrains Mono',ui-monospace,SFMono-Regular,Consolas,monospace;
 
   /* Scale — desktop. Line heights are generous because Persian needs them. */

@@ -41,7 +41,7 @@
   overflow-x: clip;
   background: var(--nv-bg, #f5f5f5);
   color: var(--nv-text, #211b2a);
-  font-family: var(--nv-font-fa, 'Vazirmatn', system-ui, sans-serif);
+  font-family: var(--nv-font-fa, 'Estedad', 'Vazirmatn', system-ui, sans-serif);
 }
 
 /* The panel body hands the shell its height. This is the same shape the legacy

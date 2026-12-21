@@ -41,7 +41,7 @@ function ds_showcase(): void {
         .'<span class="nv-badge nv-badge--gold">ویژه</span>'
         .'<span class="nv-badge">خنثی</span></div></section>';
 
-    ds_section('ds-type', 'تایپوگرافی', 'متن فارسی با Vazirmatn، متن لاتین و اعداد با Inter و کد با JetBrains Mono. اندازه‌ها از توکن می‌آیند.');
+    ds_section('ds-type', 'تایپوگرافی', 'متن فارسی و لاتین با Estedad و کد با JetBrains Mono. اندازه‌ها از توکن می‌آیند.');
     echo '<div class="nv-stack">'
         .'<p class="nv-type-h1" style="margin:0">عنوان صفحهٔ نمونه</p>'
         .'<p class="nv-type-h2" style="margin:0">عنوان بخش</p>'

@@ -391,7 +391,7 @@
 .dr-test.needs-review { border-color: var(--dr-warn-line); background: #fffdf8; }
 .dr-test.is-success { border-color: var(--dr-good-line); background: #fbfefc; }
 .dr-test-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; margin-bottom: .7rem; }
-.dr-test-id { font: 600 .8125rem system-ui, sans-serif; letter-spacing: .06em; color: var(--dr-muted); }
+.dr-test-id { font: 600 .8125rem Estedad, Vazirmatn, system-ui, sans-serif; letter-spacing: .06em; color: var(--dr-muted); }
 .dr-outcome { display: inline-flex; align-items: center; gap: .35rem; font-size: .8125rem; font-weight: 750; border-radius: 999px; padding: .2rem .65rem; }
 .dr-outcome-success { background: var(--dr-good-soft); color: var(--dr-good-ink); }
 .dr-outcome-review { background: var(--dr-warn-soft); color: var(--dr-gold-ink); }

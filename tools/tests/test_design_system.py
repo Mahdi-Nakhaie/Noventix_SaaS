@@ -127,6 +127,16 @@ def main():
         full = os.path.join(ASSETS, path.strip('\'"'))
         check(os.path.exists(full), 'font file present: %s' % path)
 
+    print('\ncustom typeface')
+    check(re.search(r"@font-face\{font-family:'Estedad'", clean_ds) is not None,
+          'Estedad font faces are declared in the design system')
+    check(re.search(r"--nv-font-fa:\s*'Estedad'", clean_ds) is not None,
+          'Estedad is first in the panel UI font stack')
+    check(re.search(r"--nv-font-en:\s*'Estedad'", clean_ds) is not None,
+          'Estedad carries Latin text and numerals too')
+    check(re.search(r'font-family:\s*var\(--nv-font-fa\)', panel) is not None,
+          'the panel paints its body with the custom typeface token')
+
     print('\naccessibility guarantees')
     check(':focus-visible' in clean_ds, 'focus-visible styling exists')
     check('prefers-reduced-motion' in clean_ds, 'reduced-motion is respected')
