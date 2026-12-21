@@ -1619,7 +1619,9 @@
   .sp-facts { flex-direction: column; inline-size: 100%; }
   .sp-fact { inline-size: 100%; }
   .sp-hero__aside .profile-actions { inline-size: 100%; }
-  .sp-hero__aside .profile-actions .btn { inline-size: 100%; }
+  .sp-hero__aside .profile-actions .btn,
+  .sp-hero__aside .profile-actions .follow-form,
+  .sp-hero__aside .profile-actions .follow-btn { inline-size: 100%; }
   /* «توانایی در هر حوزه» heading, the medal title, the about card and the
      message box are centred on narrow screens; the topic rows keep their
      right-aligned layout. */
@@ -1641,7 +1643,9 @@
   .sp-hero__avatar { inline-size: 72px; block-size: 72px; font-size: 1.5rem; }
   .sp-hero__aside { flex-wrap: wrap; gap: 0.6rem; }
   .sp-hero__aside .profile-actions { inline-size: 100%; }
-  .sp-hero__aside .profile-actions .btn { inline-size: 100%; }
+  .sp-hero__aside .profile-actions .btn,
+  .sp-hero__aside .profile-actions .follow-form,
+  .sp-hero__aside .profile-actions .follow-btn { inline-size: 100%; }
   .sp-message__btn { inline-size: 100%; }
   .profile-specialist__grid { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
 }

@@ -395,7 +395,7 @@ echo "\nthe skill profile redesign keeps the home page's surface and motion\n";
     ok(preg_match('~\.sp-code__body\s*\{[^}]*inline-size:\s*max-content~',$css)===1,'the code body is as wide as its longest line so it scrolls horizontally');
     ok(str_contains($css,'.sp-code__scroll {') && preg_match('~\.sp-code__scroll\s*\{[^}]*direction:\s*ltr~',$css)===1,'the code scroller starts from the left, so the first line is visible on load');
     ok(!str_contains($css,'.skill-topic { text-align: center; }'),'the topic rows keep their right-aligned layout in the responsive view');
-    ok(preg_match('~@media \(max-width: 900px\).*?\.sp-hero__aside \.profile-actions \.btn\s*\{\s*inline-size:\s*100%~s',$css)===1,'the follow button spans the full width in the responsive hero');
+    ok(preg_match('~@media \(max-width: 900px\).*?\.sp-hero__aside \.profile-actions \.follow-form,\s*\.sp-hero__aside \.profile-actions \.follow-btn\s*\{\s*inline-size:\s*100%~s',$css)===1,'the follow form and its button span the full width in the responsive hero');
     ok(preg_match('~\.sp-message__btn\s*\{[^}]*inline-size:\s*100%~',$css)===1 && preg_match('~\.sp-message__btn\s*\{[^}]*justify-content:\s*center~',$css)===1,'the message button spans the box and is centred');
     $js=(string)file_get_contents(ROOT.'/public/assets/skill-profile.js');
     ok(str_contains($js,'data-sp-copy'),'the code window has a copy button');
