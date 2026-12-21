@@ -46,7 +46,7 @@ function profile_medal_block(?array $medal): string {
 function profile_featured_badges_section(array $profile,bool $own): void {
     $selected=is_array($profile['selected_badges'] ?? null) ? $profile['selected_badges'] : [];
     if (!$own && !$selected) return;
-    echo '<section class="profile-card profile-featured" id="featured-badges" data-sp-reveal><span class="eyebrow">هویت تخصصی</span><h2>نشان‌های منتخب</h2>';
+    echo '<section class="profile-card profile-featured" id="featured-badges" data-sp-reveal><h2>نشان‌های منتخب</h2>';
     if ($selected) {
         echo '<ul class="profile-featured__list">';
         foreach ($selected as $badge) {
@@ -94,8 +94,8 @@ function profile_featured_badges_section(array $profile,bool $own): void {
 function profile_progress_section(array $profile): void {
     $level=$profile['level'];
     $next=$level['next']===null ? null : max(0,(int)$level['next']-(int)$level['xp']);
-    echo '<section class="profile-card profile-progress" data-sp-reveal><div class="profile-progress-head"><div><span class="eyebrow">مهارت</span><h2>پیشرفت مهارتی</h2></div>'.skill_badge($level).'</div><div class="skill-stats">';
-    foreach ([['XP',fa($level['xp']),'مجموع امتیاز پروژه‌های تأییدشده'],['پروژه تکمیل‌شده',fa(count($profile['completions'])).' از '.fa(count(PROJECTS)),'پس از ارزیابی موفق'],['درس تکمیل‌شده',fa($profile['lessons']),'دوره‌های منتشرشده']] as [$label,$value,$hint]) echo '<div class="skill-stat"><span>'.h($label).'</span><strong>'.h($value).'</strong><small>'.h($hint).'</small></div>';
+    echo '<section class="profile-card profile-progress" data-sp-reveal><div class="profile-progress-head"><div><h2>پیشرفت مهارتی</h2></div>'.skill_badge($level).'</div><div class="skill-stats">';
+    foreach ([['XP',fa($level['xp']),'مجموع امتیاز پروژه‌های تأییدشده'],['پروژه تکمیل‌شده',fa(count($profile['completions'])).' از '.fa(count(PROJECTS)),'پس از ارزیابی موفق']] as [$label,$value,$hint]) echo '<div class="skill-stat"><span>'.h($label).'</span><strong>'.h($value).'</strong><small>'.h($hint).'</small></div>';
     echo '</div><div class="skill-next-card">';
     if ($next===null) {
         echo '<span class="skill-next-card__label">بالاترین سطح</span><p class="skill-next-card__text">به بالاترین سطح فعلی رسیده‌اید؛ هر پروژه تازه هنوز XP اضافه می‌کند.</p>';
@@ -108,7 +108,7 @@ function profile_progress_section(array $profile): void {
 }
 
 function profile_skills_section(array $profile): void {
-    echo '<section class="profile-card profile-skills" data-sp-reveal><span class="eyebrow">نقشه مهارت</span><h2>توانایی در هر حوزه</h2><p class="muted">درصدها فقط از پروژه‌های تأییدشدهٔ همین حساب محاسبه می‌شوند.</p><ul class="skill-topic-list">';
+    echo '<section class="profile-card profile-skills" data-sp-reveal><h2>توانایی در هر حوزه</h2><ul class="skill-topic-list">';
     foreach ($profile['topics'] as $topic) {
         $label=skill_topic_label((string)$topic['topic']);
         $level=$topic['level'] ?? skill_level((int)$topic['earned']);
@@ -185,7 +185,7 @@ function profile_specialist_badges_section(array $profile): void {
         ? gamification_specialist_badges((int)$profile['id'])
         : ['items'=>[],'earned'=>0,'total'=>0];
     $items=is_array($badges['items'] ?? null) ? $badges['items'] : [];
-    echo '<section class="profile-card profile-specialist" id="specialist-badges" data-sp-reveal><span class="eyebrow">هویت تخصصی</span><div class="profile-specialist__head"><h2>نشان‌های تخصصی</h2><span class="profile-specialist__count">'.fa((int)($badges['earned'] ?? 0)).' از '.fa((int)($badges['total'] ?? 0)).' کسب‌شده</span></div>';
+    echo '<section class="profile-card profile-specialist" id="specialist-badges" data-sp-reveal><div class="profile-specialist__head"><h2>نشان‌های تخصصی</h2><span class="profile-specialist__count">'.fa((int)($badges['earned'] ?? 0)).' از '.fa((int)($badges['total'] ?? 0)).' کسب‌شده</span></div>';
     if (!$items) {
         echo '<p class="muted">نشان‌های تخصصی پس از تأیید پروژه‌های هر مسیر اعطا می‌شوند و همین‌جا نمایش داده می‌شوند.</p></section>';
         return;
@@ -217,21 +217,12 @@ function profile_code_section(array $profile): void {
     $level=$profile['level'];
     $xp=(int)$level['xp'];
     $completed=count($profile['completions'] ?? []);
-    $lessons=(int)($profile['lessons'] ?? 0);
-    $top=null;
-    foreach (($profile['topics'] ?? []) as $topic) {
-        if ($top===null || (int)$topic['percent']>(int)$top['percent']) $top=$topic;
-    }
-    $focus=$top ? trim((string)preg_replace('~[^A-Za-z0-9]+~','_',(string)$top['topic']),'_') : 'Python';
-    if ($focus==='') $focus='Python';
     $lines=[
         '<span class="tk-cm"># NOVENTIX · skill profile snapshot</span>',
         '<span class="tk-kw">def</span> <span class="tk-fn">profile_summary</span>(member):',
         '    level = <span class="tk-num">'.max(1,(int)$level['level']).'</span>',
         '    xp = <span class="tk-num">'.$xp.'</span>',
         '    projects = <span class="tk-num">'.$completed.'</span>',
-        '    lessons = <span class="tk-num">'.$lessons.'</span>',
-        '    focus = <span class="tk-str">"'.h($focus).'"</span>',
         '    <span class="tk-kw">return</span> {"level": level, "xp": xp}',
         '',
         'summary = <span class="tk-fn">profile_summary</span>(member)',
@@ -249,7 +240,7 @@ function profile_message_box(array $profile,bool $own,bool $signedIn): void {
     $id=(int)$profile['id'];
     $href=$signedIn ? url('messages/'.$id) : url('login?next='.rawurlencode('messages/'.$id));
     $label=$signedIn ? 'ارسال پیام' : 'ورود برای پیام دادن';
-    echo '<section class="profile-card sp-message" data-sp-reveal><div class="sp-message__head"><span class="sp-message__icon" aria-hidden="true">'.panel_icon('mail',22).'</span><span class="eyebrow">ارتباط مستقیم</span></div><h2>پیام به '.h($profile['name']).'</h2><p class="muted">صفحهٔ پیام‌ها باز می‌شود؛ پیامت را همان‌جا می‌نویسی و گفت‌وگو را ادامه می‌دهی.</p><a class="btn btn-primary sp-message__btn" href="'.h($href).'">'.panel_icon('send',18).'<span>'.h($label).'</span></a></section>';
+    echo '<section class="profile-card sp-message" data-sp-reveal><div class="sp-message__head"><span class="sp-message__icon" aria-hidden="true">'.panel_icon('mail',22).'</span></div><h2>پیام به '.h($profile['name']).'</h2><p class="muted">صفحهٔ پیام‌ها باز می‌شود؛ پیامت را همان‌جا می‌نویسی و گفت‌وگو را ادامه می‌دهی.</p><a class="btn btn-primary sp-message__btn" href="'.h($href).'">'.panel_icon('send',18).'<span>'.h($label).'</span></a></section>';
 }
 
 function page_skill_profile(array $profile,bool $own,bool $signedIn): void {
@@ -280,11 +271,11 @@ function page_skill_profile(array $profile,bool $own,bool $signedIn): void {
     profile_featured_badges_section($profile,$own);
     profile_skills_section($profile);
     echo '</div><aside class="profile-column">';
-    echo '<section class="profile-card sp-medal-card" data-sp-reveal><span class="eyebrow">مدال مهارتی</span>';
+    echo '<section class="profile-card sp-medal-card" data-sp-reveal><h2 class="sp-medal-card__title">مدال مهارتی</h2>';
     if ($medal) echo profile_medal_block($medal);
     else echo '<p class="muted">هنوز مدال مهارتی به این عضو تعلق نگرفته است؛ مدال پس از رسیدن به امتیاز لازم اعطا می‌شود.</p>';
     echo '</section>';
-    echo '<section class="profile-card" data-sp-reveal><span class="eyebrow">دربارهٔ این پروفایل</span><h2>'.($about!==''?'دربارهٔ من':'چه چیزی اینجا دیده می‌شود؟').'</h2><p class="muted">'.($about!==''?nl2br(h($about)):'فقط پیشرفت واقعی ثبت‌شده نمایش داده می‌شود: پروژه‌هایی که ارزیابی را گذرانده‌اند و درس‌هایی که با آزمون تکمیل شده‌اند. شماره تماس و ایمیل هیچ‌وقت نمایش داده نمی‌شود.').'</p></section>';
+    echo '<section class="profile-card sp-about-card" data-sp-reveal><h2>'.($about!==''?'دربارهٔ من':'چه چیزی اینجا دیده می‌شود؟').'</h2><p class="muted">'.($about!==''?nl2br(h($about)):'فقط پیشرفت واقعی ثبت‌شده نمایش داده می‌شود: پروژه‌هایی که ارزیابی را گذرانده‌اند و درس‌هایی که با آزمون تکمیل شده‌اند. شماره تماس و ایمیل هیچ‌وقت نمایش داده نمی‌شود.').'</p></section>';
     profile_message_box($profile,$own,$signedIn);
     echo '</aside></div></div></main>';
 }
@@ -339,7 +330,7 @@ function page_learners(array $directory,string $query,bool $signedIn): void {
     // The hero is the page's one dark surface, with the same rotating wireframe
     // the home page uses; the copy sits above it and the search bar overlaps the
     // edge below it.
-    echo '<section class="lv-hero"><div class="lv-hero__scene" aria-hidden="true"><canvas class="lv-hero__canvas" data-three-scene></canvas><span class="lv-hero__glow"></span></div><div class="lv-hero__copy"><span class="lv-hero__eyebrow"><span class="dot" aria-hidden="true"></span>شهر برنامه‌نویس‌ها</span><h1>یک پروفایل برای هر یادگیرنده</h1><p class="lv-hero__lead">پیشرفت واقعی اعضای انجمن را ببین؛ از هر پروفایل می‌توانی گفت‌وگو را شروع کنی.</p><p class="lv-hero__meta">'.($query!=='' ? fa($directory['total']).' نتیجه برای «'.h($query).'»' : fa($directory['total']).' عضو در جامعه').' · مرتب‌شده بر اساس XP</p></div></section>';
+    echo '<section class="lv-hero"><div class="lv-hero__scene" aria-hidden="true"><canvas class="lv-hero__canvas" data-three-scene></canvas><span class="lv-hero__glow"></span></div><div class="lv-hero__copy"><h1>یک پروفایل برای هر یادگیرنده</h1><p class="lv-hero__lead">پیشرفت واقعی اعضای انجمن را ببین؛ از هر پروفایل می‌توانی گفت‌وگو را شروع کنی.</p><p class="lv-hero__meta">'.($query!=='' ? fa($directory['total']).' نتیجه برای «'.h($query).'»' : fa($directory['total']).' عضو در جامعه').' · مرتب‌شده بر اساس XP</p></div></section>';
     echo '<form class="lv-search" action="'.h(url('learners')).'" method="get" role="search"><label class="sr-only" for="q">جست‌وجوی اعضا</label><div class="lv-search__field"><span class="lv-search__icon" aria-hidden="true">'.$searchIcon.'</span><input id="q" name="q" value="'.h($query).'" maxlength="60" placeholder="نام عضو یا موضوع مهارت، مثل Python" autocomplete="off"></div><button class="lv-search__submit">جست‌وجو</button></form>';
     if (!$directory['learners']) echo '<div class="empty-state lv-empty"><p>عضوی با این مشخصات پیدا نشد. عبارت دیگری را امتحان کنید.</p></div>';
     else {
