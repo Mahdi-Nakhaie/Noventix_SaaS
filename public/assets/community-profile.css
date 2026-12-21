@@ -712,79 +712,7 @@
 
 .profile-medal__copy { display: grid; gap: 0.08rem; min-inline-size: 0; }
 .profile-medal__label { font-size: 0.8rem; font-weight: 600; color: rgba(245, 242, 250, 0.7); }
-.profile-medal__title { font-size: clamp(1.05rem, 1.5vw, 1.3rem); font-weight: 800; line-height: 1.5; color: #fff; }
-.profile-medal__en { font-size: 0.86rem; font-weight: 600; letter-spacing: 0.04em; color: #e0b44c; }
-
-/* ---- «نشان‌های منتخب» --------------------------------------------------- */
-.profile-featured__list {
-  list-style: none;
-  margin: 0 0 0.9rem;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-  gap: 0.75rem;
-}
-
-.profile-featured__item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 0.4rem;
-  min-inline-size: 0;
-  padding: 0.8rem 0.6rem;
-  border-radius: 18px;
-  border: 1px solid var(--line, rgba(40, 18, 62, 0.1));
-  background: #fff;
-}
-
-.profile-featured__art img {
-  inline-size: 76px;
-  block-size: 76px;
-  object-fit: contain;
-  display: block;
-  filter: drop-shadow(0 10px 16px rgba(23, 17, 33, 0.2));
-}
-
-.profile-featured__copy { display: grid; gap: 0.05rem; min-inline-size: 0; }
-.profile-featured__copy strong { font-size: 1rem; font-weight: 800; color: var(--ink, #211b2a); line-height: 1.5; overflow-wrap: anywhere; }
-.profile-featured__copy span { font-size: 0.82rem; color: var(--muted, #7a7285); }
-.profile-featured__hint { margin: 0.2rem 0 0.7rem; font-size: 0.9rem; line-height: 1.85; color: var(--ink-2, #62596d); }
-.profile-featured__choices { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
-
-.profile-featured__choice {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.6rem;
-  flex-wrap: wrap;
-  padding: 0.55rem 0.65rem;
-  border-radius: 16px;
-  border: 1px solid var(--line, rgba(40, 18, 62, 0.1));
-  background: #fff;
-}
-
-.profile-featured__choice.is-selected { border-color: var(--brand-line, #dcc6ec); background: var(--brand-soft, #f3eaf9); }
-.profile-featured__check { display: flex; align-items: center; gap: 0.55rem; flex: 1 1 auto; min-inline-size: 0; cursor: pointer; }
-.profile-featured__check input { inline-size: 20px; block-size: 20px; accent-color: var(--brand, #6A0DAD); flex: none; }
-.profile-featured__check img { inline-size: 44px; block-size: 44px; object-fit: contain; flex: none; }
-.profile-featured__check span { display: grid; gap: 0.02rem; min-inline-size: 0; }
-.profile-featured__check strong { font-size: 0.98rem; font-weight: 700; color: var(--ink, #211b2a); }
-.profile-featured__check small { font-size: 0.8rem; color: var(--muted, #7a7285); }
-
-.profile-featured__order { display: flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; font-weight: 600; color: var(--muted, #7a7285); }
-
-.profile-featured__order input {
-  inline-size: 64px;
-  min-height: 40px;
-  padding: 0.2rem 0.45rem;
-  border-radius: 10px;
-  border: 1px solid var(--line, rgba(40, 18, 62, 0.1));
-  font: inherit;
-  text-align: center;
-}
-
-.profile-featured__save { min-height: 44px; margin-top: 0.75rem; }
+.profile-medal__title { font-size: clamp(1.05rem, 1.5vw, 1.3rem); font-weight: 800; line-height: 1.5; color: #211b2a; }
 
 /* Small medal chips beside member names in lists and on feed cards. */
 .pf-medal {
@@ -813,7 +741,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .profile-medal, .profile-featured__item { transition: none; }
+  .profile-medal { transition: none; }
 }
 
 /* ==========================================================================
@@ -1115,7 +1043,7 @@
 /* ---- «مدال مهارتی» card in the second column ----------------------------- */
 .sp-medal-card__title {
   margin: 0 0 0.85rem;
-  font-size: clamp(1.1rem, 2vw, 1.3rem);
+  font-size: clamp(1.4rem, 2.6vw, 1.8rem);
 }
 
 .sp-medal-card .profile-medal {
@@ -1130,7 +1058,7 @@
 }
 
 .sp-medal-card .profile-medal__art { inline-size: clamp(88px, 10vw, 116px); }
-.sp-medal-card .profile-medal__title { font-size: clamp(1.15rem, 2vw, 1.4rem); }
+.sp-medal-card .profile-medal__title { font-size: clamp(0.95rem, 1.3vw, 1.05rem); color: #211b2a; }
 
 /* The about/description card is centred on the main profile page. */
 .sp-about-card { text-align: center; }

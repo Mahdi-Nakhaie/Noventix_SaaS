@@ -25,70 +25,17 @@ function profile_medal_chip(?array $medal,string $class='pf-medal'): string {
     return '<img class="'.$class.'" src="'.h($art).'" alt="'.h('مدال مهارت '.($medal['title'] ?? '')).'" width="24" height="24" loading="lazy" decoding="async">';
 }
 
-/* The global medal on the public profile header: the artwork and the rank name
-   in both languages. A learner with no rank gets no block, never a default. */
+/* The global medal on the public profile: the artwork and the rank name.
+   A learner with no rank gets no block, never a default. */
 function profile_medal_block(?array $medal): string {
     if (!$medal || empty($medal['key'])) return '';
     $key=(string)$medal['key'];
     $title=(string)($medal['title'] ?? '');
-    $titleEn=(string)($medal['title_en'] ?? '');
     $art=gamification_artwork_url(GAMIFICATION_MEDAL_ARTWORK[$key] ?? '');
     $html='<div class="profile-medal" data-profile-medal="'.h($key).'">';
     if ($art!==null) $html.='<img class="profile-medal__art" src="'.h($art).'" alt="'.h('مدال مهارت '.$title).'" width="132" height="132" loading="lazy" decoding="async">';
-    $html.='<span class="profile-medal__copy"><strong class="profile-medal__title">'.h($title).'</strong>'.($titleEn!==''?'<span class="profile-medal__en" lang="en" dir="ltr">'.h($titleEn).'</span>':'').'</span></div>';
+    $html.='<span class="profile-medal__copy"><strong class="profile-medal__title">'.h($title).'</strong></span></div>';
     return $html;
-}
-
-/* «نشان‌های منتخب» — the specialist badges the learner chose to feature.
-   Visitors see only the selected badges (and nothing when none is selected).
-   The owner also gets the selection form: only earned badges are listed, each
-   with a checkbox and an order number; the backend re-checks ownership. */
-function profile_featured_badges_section(array $profile,bool $own): void {
-    $selected=is_array($profile['selected_badges'] ?? null) ? $profile['selected_badges'] : [];
-    if (!$own && !$selected) return;
-    echo '<section class="profile-card profile-featured" id="featured-badges" data-sp-reveal><h2>نشان‌های منتخب</h2>';
-    if ($selected) {
-        echo '<ul class="profile-featured__list">';
-        foreach ($selected as $badge) {
-            $key=(string)$badge['key'];
-            $art=gamification_artwork_url(GAMIFICATION_SPECIALIST_ARTWORK[$key] ?? '');
-            echo '<li class="profile-featured__item" data-featured-badge="'.h($key).'">';
-            if ($art!==null) echo '<div class="profile-featured__art"><img src="'.h($art).'" alt="'.h('نشان '.$badge['title']).'" width="88" height="88" loading="lazy" decoding="async"></div>';
-            echo '<div class="profile-featured__copy"><strong>'.h((string)$badge['title']).'</strong>'.((string)($badge['title_en'] ?? '')!==''?'<span lang="en" dir="ltr">'.h((string)$badge['title_en']).'</span>':'').'</div></li>';
-        }
-        echo '</ul>';
-    } elseif ($own) {
-        echo '<p class="muted">هنوز نشان منتخبی انتخاب نشده است.</p>';
-    }
-    if ($own) {
-        $candidates=function_exists('badge_featured_candidates') ? badge_featured_candidates((int)$profile['id']) : [];
-        echo '<div class="profile-featured__manage">';
-        if (!$candidates) {
-            echo '<p class="muted">برای انتخاب نشان منتخب، ابتدا باید یک نشان تخصصی کسب کنی. نشان‌هایی که کسب کنی همین‌جا برای انتخاب نمایش داده می‌شوند.</p>';
-        } else {
-            echo '<p class="profile-featured__hint">نشان‌هایی را که کسب کرده‌ای انتخاب کن تا در این بخش از پروفایل عمومی نمایش داده شوند. عدد «ترتیب» جای نمایش را مشخص می‌کند.</p>';
-            echo '<form class="profile-featured__form" action="'.h(url('badges/selected')).'" method="post">';
-            echo '<input type="hidden" name="csrf" value="'.h(csrf()).'">';
-            echo '<ul class="profile-featured__choices">';
-            foreach ($candidates as $candidate) {
-                $key=(string)$candidate['key'];
-                $checked=$candidate['featured'];
-                $orderValue=$candidate['featured_order']!==null ? (string)(int)$candidate['featured_order'] : '';
-                $art=gamification_artwork_url(GAMIFICATION_SPECIALIST_ARTWORK[$key] ?? '');
-                echo '<li class="profile-featured__choice'.($checked?' is-selected':'').'">';
-                echo '<label class="profile-featured__check"><input type="checkbox" name="selected[]" value="'.h($key).'"'.($checked?' checked':'').'>';
-                if ($art!==null) echo '<img src="'.h($art).'" alt="" width="44" height="44" loading="lazy" decoding="async">';
-                echo '<span><strong>'.h((string)$candidate['title']).'</strong>'.((string)$candidate['title_en']!==''?'<small lang="en" dir="ltr">'.h((string)$candidate['title_en']).'</small>':'').'</span></label>';
-                echo '<label class="profile-featured__order"><span>ترتیب</span><input type="number" name="order['.h($key).']" min="1" max="6" inputmode="numeric" value="'.h($orderValue).'" placeholder="—"></label>';
-                echo '</li>';
-            }
-            echo '</ul>';
-            echo '<button type="submit" class="btn btn-primary profile-featured__save">ذخیرهٔ نشان‌های منتخب</button>';
-            echo '</form>';
-        }
-        echo '</div>';
-    }
-    echo '</section>';
 }
 
 function profile_progress_section(array $profile): void {
@@ -268,7 +215,6 @@ function page_skill_profile(array $profile,bool $own,bool $signedIn): void {
     profile_code_section($profile);
     profile_progress_section($profile);
     profile_specialist_badges_section($profile);
-    profile_featured_badges_section($profile,$own);
     profile_skills_section($profile);
     echo '</div><aside class="profile-column">';
     echo '<section class="profile-card sp-medal-card" data-sp-reveal><h2 class="sp-medal-card__title">مدال مهارتی</h2>';
