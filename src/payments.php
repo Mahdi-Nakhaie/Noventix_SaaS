@@ -511,13 +511,22 @@ function payment_grant_cart(array $order,array $verification): bool {
         $pdo->commit(); return true;
     } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
 }
+/* The cart wears the home page's clothes: the same `.lp` scope, hero glow and
+ * code-line texture, drifting code chips, a dark editor card and a tinted
+ * dotted band. public/assets/cart.css owns the cart-only layer; the legacy
+ * cart rules in style.css stay as the base under it. */
 function cart_page(): void {
     $items=cart_items(); $catalog=cart_catalog(); $total=cart_total($items); $available=array_values(array_filter($catalog,fn(array $item): bool=>!isset($items[$item['key']])));
-    echo '<main class="cart-page container section"><div class="cart-heading"><div><span class="eyebrow">سبد انتخاب‌های تو</span><h1>قبل از شروع، انتخابت را مرور کن.</h1><p>دوره‌های انتخابی‌ات را یک‌جا ببین. مبلغ نهایی پیش از انتقال به درگاه پرداخت در سمت سرور محاسبه می‌شود.</p></div><div class="cart-heading-mark" aria-hidden="true"><span>۰۱</span><strong>مرور<br>و پرداخت</strong></div></div>';
+    $count=count($items);
+    $float='<div class="lp-float" aria-hidden="true">';
+    // landing.css shows the first three chips per section and hides the rest.
+    foreach (['cart.add(course)','total = sum(prices)','if secure: pay()'] as $chip) $float.='<span class="lp-float__chip" dir="ltr">'.h($chip).'</span>';
+    $float.='</div>';
+    echo '<main class="lp cart-page"><section class="lp-hero cart-hero" aria-labelledby="cart-hero-title">'.$float.'<div class="lp__container"><div class="lp-hero__grid cart-hero__grid"><div class="lp-hero__copy cart-hero__copy"><span class="eyebrow">سبد انتخاب‌های تو</span><h1 class="lp-hero__title" id="cart-hero-title">قبل از شروع، <em>انتخابت را مرور کن.</em></h1><p class="lp-hero__lede">دوره‌های انتخابی‌ات را یک‌جا ببین. مبلغ نهایی پیش از انتقال به درگاه پرداخت در سمت سرور محاسبه می‌شود.</p><ul class="lp-hero__proof"><li>مرور یک‌جای دوره‌ها</li><li>محاسبهٔ نهایی در سمت سرور</li><li>انتقال امن به درگاه</li></ul></div><div class="lp-hero__visual cart-hero__visual"><span class="cart-hero__step" aria-hidden="true"><b>۰۱</b> مرور و پرداخت</span><div class="lp-code cart-receipt" aria-hidden="true"><div class="lp-code__bar"><span class="lp-code__dots"><i></i><i></i><i></i></span><span class="lp-code__file"><span class="lp-code__lang" dir="ltr">CART</span><span dir="ltr">cart.review.py</span></span></div><div class="lp-code__body cart-receipt__body" dir="ltr"><span class="lp-code__line"><span class="tk-cm" dir="rtl"># خلاصهٔ زندهٔ انتخاب‌های تو</span></span><span class="lp-code__line"><span class="tk-kw">items</span> = <span class="tk-num">'.fa($count).'</span></span><span class="lp-code__line"><span class="tk-kw">total</span> = <span class="tk-fn">sum</span>(prices)</span><span class="lp-code__line"><span class="tk-kw">status</span> = <span class="tk-str" dir="ltr">"'.($count ? 'ready to pay' : 'empty').'"</span></span></div><div class="lp-code__out"><span class="lp-code__out-dot"></span><span>'.($count ? 'مبلغ نهایی: <strong>'.money($total).'</strong>' : 'سبد هنوز خالی است').'</span><span class="lp-code__out-tag">محاسبه در سمت سرور</span></div></div></div></div></div></section>';
     if (!$items) {
-        echo '<section class="cart-empty" aria-labelledby="cart-empty-title"><div class="cart-empty-mark" aria-hidden="true">＋</div><span class="eyebrow">هنوز چیزی انتخاب نشده</span><h2 id="cart-empty-title">سبدت آمادهٔ اولین انتخاب توست.</h2><p>یک دورهٔ مناسب مسیرت را انتخاب کن و یادگیری را هدفمندتر ادامه بده.</p><div class="cart-empty-actions">'; linkto('course/'.FREE_COURSE_SLUG,'شروع با دورهٔ رایگان','btn btn-primary'); linkto('projects','دیدن پروژه‌های عملی','btn btn-outline'); echo '</div></section>';
+        echo '<section class="lp__section cart-main" aria-label="سبد خرید"><div class="lp__container"><section class="cart-empty" aria-labelledby="cart-empty-title"><div class="cart-empty-mark" aria-hidden="true">＋</div><span class="eyebrow">هنوز چیزی انتخاب نشده</span><h2 id="cart-empty-title">سبدت آمادهٔ اولین انتخاب توست.</h2><p>یک دورهٔ مناسب مسیرت را انتخاب کن و یادگیری را هدفمندتر ادامه بده.</p><div class="cart-empty-actions">'; linkto('course/'.FREE_COURSE_SLUG,'شروع با دورهٔ رایگان','lp__btn lp__btn--primary'); linkto('projects','دیدن پروژه‌های عملی','lp__btn lp__btn--ghost'); echo '</div></section></div></section>';
     } else {
-        echo '<div class="cart-layout"><section class="cart-items-card" aria-labelledby="cart-items-title"><div class="cart-card-heading"><div><span class="eyebrow">انتخاب‌های تو</span><h2 id="cart-items-title">دوره‌های سبد <span>('.fa(count($items)).')</span></h2></div>'; linkto('cart/clear','خالی‌کردن سبد','cart-clear-link'); echo '</div><div class="cart-course-grid">';
+        echo '<section class="lp__section cart-main" aria-label="اقلام سبد خرید"><div class="lp__container"><div class="cart-layout"><section class="cart-items-card" aria-labelledby="cart-items-title"><div class="cart-card-heading"><div><span class="eyebrow">انتخاب‌های تو</span><h2 id="cart-items-title">دوره‌های سبد <span>('.fa($count).')</span></h2></div>'; linkto('cart/clear','خالی‌کردن سبد','cart-clear-link'); echo '</div><div class="cart-course-grid">';
         // Every item is a course card: the course's own poster, its name, one
         // line about it, its price and the way out. The grid gives each card the
         // same width instead of one wide row per item.
@@ -541,8 +550,21 @@ function cart_page(): void {
         }
         echo '</div><div class="cart-benefits"><div><span aria-hidden="true">✓</span><p><strong>پرداخت امن</strong><small>پرداخت از مسیر درگاه امن</small></p></div><div><span aria-hidden="true">↗</span><p><strong>شروع سریع</strong><small>فعال‌سازی پس از پرداخت</small></p></div><div><span aria-hidden="true">∞</span><p><strong>بدون هزینهٔ ارسال</strong><small>تمام محصولات دیجیتال‌اند</small></p></div></div></section><aside class="cart-summary" aria-labelledby="cart-summary-title"><div class="summary-kicker"><span class="eyebrow">خلاصهٔ سفارش</span><span class="summary-secure">قفل امن</span></div><h2 id="cart-summary-title">پرداخت تو</h2><div class="summary-lines"><div><span>جمع اقلام</span><strong>'.money($total).'</strong></div><div><span>تخفیف</span><strong class="summary-muted">فعلاً ندارد</strong></div><div><span>هزینهٔ ارسال</span><strong class="summary-free">رایگان</strong></div></div><div class="summary-total"><span>مبلغ نهایی</span><strong>'.money($total).'</strong></div>';
         form_start('cart/checkout','cart-checkout-form'); echo '<button class="btn btn-primary cart-checkout" type="submit">ادامه و پرداخت <span aria-hidden="true">←</span></button></form>';
-        echo '<p class="summary-note">با ادامه، به درگاه امن پرداخت منتقل می‌شوی.</p></aside></div>';
+        echo '<p class="summary-note">با ادامه، به درگاه امن پرداخت منتقل می‌شوی.</p></aside></div></div></section>';
     }
-    if ($available) { echo '<section class="cart-recommendations" aria-labelledby="cart-recommendations-title"><div class="cart-card-heading"><div><span class="eyebrow">برای مسیر بعدی</span><h2 id="cart-recommendations-title">شاید این‌ها هم به کارت بیاید</h2></div><span class="cart-scroll-hint">برای دیدن بیشتر بکشید ←</span></div><div class="cart-recommendation-track">'; foreach (array_slice($available,0,4) as $item) { echo '<article class="cart-recommendation"><div class="cart-recommendation-art" aria-hidden="true">⌘</div><div><span class="pill">دوره</span><h3>'.h($item['title']).'</h3><strong>'.money((int)$item['price']).'</strong><form method="post" action="'.h(url('cart/add')).'"><input type="hidden" name="csrf" value="'.h(csrf()).'"><input type="hidden" name="key" value="'.h($item['key']).'"><button class="btn btn-outline" type="submit">افزودن به سبد</button></form></div></article>'; } echo '</div></section>'; }
+    if ($available) {
+        // The next-step shelf sits in the home page's tinted, dotted band and
+        // recommends by the course's own poster when it has one.
+        echo '<section class="lp__section lp__section--tinted cart-recommendations" aria-labelledby="cart-recommendations-title"><div class="lp__container"><div class="cart-card-heading"><div><span class="eyebrow">برای مسیر بعدی</span><h2 id="cart-recommendations-title">شاید این‌ها هم به کارت بیاید</h2></div><span class="cart-scroll-hint">برای دیدن بیشتر بکشید ←</span></div><div class="cart-recommendation-track">';
+        foreach (array_slice($available,0,4) as $item) {
+            $cover=$item['cover'] ?? null;
+            echo '<article class="cart-recommendation"><div class="cart-recommendation-art" aria-hidden="true">'
+                .($cover!==null
+                    ? '<img src="'.h(url((string)$cover['src'])).'" alt="" width="'.(int)$cover['width'].'" height="'.(int)$cover['height'].'" loading="lazy" decoding="async">'
+                    : '⌘')
+                .'</div><div class="cart-recommendation-body"><span class="pill">دوره</span><h3>'.h($item['title']).'</h3><strong>'.money((int)$item['price']).'</strong><form method="post" action="'.h(url('cart/add')).'"><input type="hidden" name="csrf" value="'.h(csrf()).'"><input type="hidden" name="key" value="'.h($item['key']).'"><button class="lp__btn lp__btn--ghost lp__btn--sm" type="submit">افزودن به سبد</button></form></div></article>';
+        }
+        echo '</div></div></section>';
+    }
     echo '</main>';
 }
