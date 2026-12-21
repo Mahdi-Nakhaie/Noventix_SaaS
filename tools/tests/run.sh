@@ -326,6 +326,17 @@ if wanted library-ui; then
     fi
 fi
 
+# The shared popup motion: the stylesheet every dialog uses and the script that
+# plays the exit before a dialog closes, driven against a dialog double.
+if wanted dialog-motion; then
+    if command -v node >/dev/null 2>&1; then
+        printf '\n== dialog-motion\n'
+        if node "$TESTS/tests-dialog-motion.js"; then PASSED=$((PASSED+1)); else FAILED=$((FAILED+1)); say "  FAILED: dialog-motion"; fi
+    else
+        say "  SKIP dialog-motion — no JavaScript engine on this host."
+    fi
+fi
+
 # The challenges page has the same kind of test: the filter row and the
 # plan-limit dialog are driven against the real rendered markup.
 if wanted challenges-ui; then

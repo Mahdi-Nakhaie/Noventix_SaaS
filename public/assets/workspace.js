@@ -141,27 +141,14 @@
     return true;
   }
   if (limitDialog) {
-    const reduced = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let closing = false;
-    const finish = () => {
-      closing = false;
-      limitDialog.classList.remove('is-closing');
+    // The exit motion belongs to the dialog: dialog-motion.js plays it when
+    // close() is called and then closes the element. Without that script
+    // close() is immediate. The scroll lock is released here either way.
+    const closeLimit = () => {
+      if (!limitDialog.open) return;
       if (typeof limitDialog.close === 'function') limitDialog.close();
       else limitDialog.removeAttribute('open');
       document.body.classList.remove('has-sheet');
-    };
-    const closeLimit = () => {
-      if (!limitDialog.open || closing) return;
-      // The exit is short and one-shot; a timer guarantees the dialog closes
-      // even if the animation's end event never arrives.
-      if (reduced()) { finish(); return; }
-      closing = true;
-      const panel = limitDialog.querySelector('.pn-limit__panel');
-      let done = false;
-      const once = () => { if (done) return; done = true; finish(); };
-      limitDialog.classList.add('is-closing');
-      if (panel) panel.addEventListener('animationend', once, { once: true });
-      setTimeout(once, 220);
     };
     limitDialog.querySelector('[data-limit-close]')?.addEventListener('click', closeLimit);
     limitDialog.querySelector('[data-limit-dismiss]')?.addEventListener('click', closeLimit);
@@ -6115,30 +6102,34 @@
     };
 
     const open = () => {
-      if (closing) return;
       paint();
       if (typeof sheet.showModal === 'function') sheet.showModal();
       else sheet.setAttribute('open', '');
       document.body.classList.add('has-sheet');
     };
 
+    // The exit motion belongs to the dialog: dialog-motion.js plays it when
+    // close() is called and then closes the element; without that script
+    // close() is immediate. The scroll lock and focus are released here so
+    // they happen even when no motion runs.
     const close = restore => {
-      if (!sheet.hasAttribute('open') || closing) return;
-      const finish = () => {
-        closing = false;
-        sheet.classList.remove('is-closing');
-        // The sheet is a real <dialog>: dropping the attribute would leave the
-        // modal session running, so the exit goes through the element's API.
-        if (typeof sheet.close === 'function') sheet.close();
-        else sheet.removeAttribute('open');
-        document.body.classList.remove('has-sheet');
-        if (restore) trigger.focus();
-      };
-      closing = true;
-      sheet.classList.add('is-closing');
-      const done = () => { if (sheet.classList.contains('is-closing')) finish(); };
-      sheet.addEventListener('animationend', done, { once: true });
-      setTimeout(done, 220);
+      if (!sheet.hasAttribute('open')) return;
+      // The sheet is a real <dialog>: dropping the attribute would leave the
+      // modal session running, so the exit goes through the element's API.
+      if (typeof sheet.close === 'function') sheet.close();
+      else sheet.removeAttribute('open');
+      document.body.classList.remove('has-sheet');
+      if (restore) {
+        trigger.focus();
+        // While a modal dialog is open the page behind it is inert, so in the
+        // browser the focus only really lands once the dialog has closed.
+        if (typeof sheet.addEventListener === 'function') {
+          sheet.addEventListener('close', function refocus() {
+            sheet.removeEventListener('close', refocus);
+            if (typeof trigger.focus === 'function') trigger.focus();
+          });
+        }
+      }
     };
 
     trigger.addEventListener('click', open);

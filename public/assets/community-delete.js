@@ -57,21 +57,18 @@
     if (err) err.textContent = "";
     card.setAttribute("data-delete-scope", trigger.getAttribute("data-delete-scope") || "");
     card.removeAttribute("data-delete-submitting");
+    card.removeAttribute("data-nx-closing");
     card.classList.remove("is-closing");
     return true;
   }
 
+  // The exit motion belongs to the dialog itself: dialog-motion.js adds
+  // .is-closing, plays the drop-away and then closes the element. Without that
+  // script close() is immediate, so the card is never left waiting on a class.
   function close(card) {
     if (!card || !card.open) return;
-    if (reduceMotion.matches || card.getAttribute("data-delete-submitting") === "1") {
-      card.close();
-      return;
-    }
-    card.classList.add("is-closing");
-    window.setTimeout(function () {
-      card.classList.remove("is-closing");
-      if (card.open) card.close();
-    }, 180);
+    if (card.getAttribute("data-delete-submitting") === "1") return;
+    card.close();
   }
 
   document.addEventListener("click", function (event) {
@@ -140,10 +137,10 @@
           submit.disabled = false;
           submit.textContent = label;
         }
-        card.classList.add("is-closing");
+        // close() plays the drop-away (dialog-motion.js) and shuts the card;
+        // the short beat lets the exit finish before the row folds away.
+        card.close();
         window.setTimeout(function () {
-          if (card.open) card.close();
-          card.classList.remove("is-closing");
           if (scope === "post") {
             window.location.assign("/" + returnTo.replace(/^\/+/, ""));
             return;

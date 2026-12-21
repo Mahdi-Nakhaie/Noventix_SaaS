@@ -561,26 +561,13 @@
     const closeForm = closeDialog ? closeDialog.querySelector('form') : null;
     const closeButton = conv.querySelector('[data-sup-close]');
     if (closeForm && closeDialog && closeButton) {
-      // Closing plays the dialog's exit motion first; the timeout is the
-      // fallback in case animationend never arrives.
-      const reducedMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-      let closeTimer = null;
-      const hideDialog = () => {
-        if (closeTimer !== null) { window.clearTimeout(closeTimer); closeTimer = null; }
-        closeDialog.classList.remove('is-closing');
-        if (closeDialog.open && typeof closeDialog.close === 'function') closeDialog.close();
-      };
+      // The exit motion belongs to the dialog: dialog-motion.js plays it when
+      // close() is called and then closes the element. Without that script
+      // close() is immediate, so nothing here waits on an animation.
       const closeAnimated = () => {
-        if (!closeDialog.open || closeDialog.classList.contains('is-closing')) return;
-        if ((reducedMotion && reducedMotion.matches) || typeof closeDialog.close !== 'function') { hideDialog(); return; }
-        closeDialog.classList.add('is-closing');
-        const finish = (event) => {
-          if (event && (event.target !== closeDialog || event.pseudoElement)) return;
-          closeDialog.removeEventListener('animationend', finish);
-          hideDialog();
-        };
-        closeDialog.addEventListener('animationend', finish);
-        closeTimer = window.setTimeout(() => { closeDialog.removeEventListener('animationend', finish); hideDialog(); }, 260);
+        if (!closeDialog.open) return;
+        if (typeof closeDialog.close === 'function') closeDialog.close();
+        else closeDialog.removeAttribute('open');
       };
       closeDialog.addEventListener('close', () => closeDialog.classList.remove('is-closing'));
       closeDialog.addEventListener('cancel', (event) => { event.preventDefault(); closeAnimated(); });

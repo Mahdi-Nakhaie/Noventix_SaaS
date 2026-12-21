@@ -1,0 +1,132 @@
+/* ---- One arrival and one exit for every popup -----------------------------
+   The delete-post dialog set the house style: the card springs up from below
+   with a touch of overshoot, the page behind fades and blurs in, and on close
+   the card drops away a little faster than it arrived. This sheet brings every
+   dialog, sheet, lightbox and level-up card onto that same motion.
+
+   It only takes over the animation. Size, colour, spacing and stacking stay
+   with each component's own stylesheet, and the rules here win with !important
+   because the component sheets are more specific and load at different times.
+
+   The exit is driven by .is-closing: dialog-motion.js adds that class before
+   the real close(), so if the script is missing the dialog simply closes at
+   once and nothing is hidden or left behind. */
+
+@keyframes nx-pop-in {
+  0% { opacity: 0; transform: translateY(26px) scale(0.88); }
+  55% { opacity: 1; transform: translateY(-5px) scale(1.015); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes nx-pop-out {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(12px) scale(0.95); }
+}
+
+@keyframes nx-pop-backdrop-in {
+  from { opacity: 0; -webkit-backdrop-filter: blur(0); backdrop-filter: blur(0); }
+  to { opacity: 1; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+}
+
+@keyframes nx-pop-backdrop-out {
+  from { opacity: 1; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  to { opacity: 0; -webkit-backdrop-filter: blur(0); backdrop-filter: blur(0); }
+}
+
+/* A scrim that is a plain element rather than a ::backdrop (the level-up
+   layer and the chart lightbox): fade it and its blur together, but let it
+   settle on whatever colour the component already gave it. */
+@keyframes nx-pop-scrim-in {
+  from { background-color: transparent; -webkit-backdrop-filter: blur(0); backdrop-filter: blur(0); }
+  to { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+}
+
+@keyframes nx-pop-fade-in {
+  from { opacity: 0; }
+}
+
+/* Arrival. The card keeps the spring; the backdrop keeps the blur once the
+   motion is over, so an open popup sits on the same blurred page as the
+   delete-post dialog. */
+dialog[open] {
+  animation: nx-pop-in 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards !important;
+}
+
+dialog[open]::backdrop {
+  animation: nx-pop-backdrop-in 320ms ease-out both !important;
+}
+
+/* A bottom sheet grows out of the edge it is pinned to instead of its own
+   middle, so the spring reads as the sheet lifting into place. */
+dialog.pn-sheet {
+  transform-origin: 50% 100%;
+}
+
+/* Departure. Written after the arrival rules so the same specificity lets the
+   exit win while .is-closing is on the element. */
+dialog.is-closing {
+  animation: nx-pop-out 180ms ease-in both !important;
+}
+
+dialog.is-closing::backdrop {
+  animation: nx-pop-backdrop-out 180ms ease-in both !important;
+}
+
+/* The card inside a dialog used to carry its own entrance (the modal panels,
+   the plan-limit card and the bottom sheet). The dialog element animates now,
+   so those inner motions are switched off to avoid two springs at once. */
+dialog .pp-modal__panel,
+dialog .pn-limit__panel,
+dialog .pn-sheet__panel {
+  animation: none !important;
+}
+
+/* The level-up layer is a fixed overlay rather than a <dialog>: its scrim
+   fades and blurs in, and its card uses the same spring. */
+.pn-levelup {
+  animation: nx-pop-scrim-in 320ms ease-out both !important;
+}
+
+.pn-levelup__card {
+  animation: nx-pop-in 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards !important;
+}
+
+/* The chart lightbox in the workspace app: the dark layer fades and blurs in
+   while the image frame springs up like every other popup. */
+.nvch__zoom {
+  animation: nx-pop-scrim-in 320ms ease-out both !important;
+}
+
+.nvch__zoom-inner {
+  animation: nx-pop-in 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards !important;
+}
+
+/* The workspace app's MUI dialogs. Their paper fades on its own timeline, so
+   the spring only fills the arrival (backwards) and hands the element back to
+   MUI when it is done — that keeps the dialog's own closing fade intact. */
+.MuiBackdrop-root {
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation: nx-pop-fade-in 320ms ease-out backwards !important;
+}
+
+.MuiDialog-paper {
+  animation: nx-pop-in 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards !important;
+}
+
+/* Motion is decoration. With it switched off every popup appears and leaves
+   at once, and none of the rules above keeps a card invisible or offscreen. */
+@media (prefers-reduced-motion: reduce) {
+  :root dialog[open],
+  :root dialog[open]::backdrop,
+  :root dialog.is-closing,
+  :root dialog.is-closing::backdrop,
+  :root .pn-levelup,
+  :root .pn-levelup__card,
+  :root .nvch__zoom,
+  :root .nvch__zoom-inner,
+  :root .MuiBackdrop-root,
+  :root .MuiDialog-paper {
+    animation: none !important;
+  }
+}

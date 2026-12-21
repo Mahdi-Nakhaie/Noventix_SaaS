@@ -29,6 +29,8 @@ function admin_panel_head(string $path,array $owner,string $description='',?stri
         .'<link rel="icon" href="/assets/favicon.webp?v=2" type="image/webp">'
         .'<link rel="stylesheet" href="/assets/style.css?v=48">'
         .'<link rel="stylesheet" href="/assets/admin-panel.css?v='.admin_asset_version('admin-panel.css').'">'
+        .'<link rel="stylesheet" href="/assets/dialog-motion.css?v='.admin_asset_version('dialog-motion.css').'">'
+        .'<script src="/assets/dialog-motion.js?v='.admin_asset_version('dialog-motion.js').'" defer></script>'
         .'</head><body class="adm">';
     echo '<a class="adm-skip" href="#adm-content">پرش به محتوای اصلی</a>';
     echo '<div class="adm-shell" data-adm-shell>';

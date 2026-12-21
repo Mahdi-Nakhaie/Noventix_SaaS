@@ -85,7 +85,6 @@
   const sheet = root.querySelector('[data-library-sheet]');
   const trigger = root.querySelector('[data-library-open-sheet]');
   const countChip = root.querySelector('[data-library-filter-count]');
-  const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const groups = sheet ? Array.from(sheet.querySelectorAll('[data-library-sheet-group]')) : [];
   // The sheet's own selection: applied to the selects only on «اعمال فیلترها»,
   // so closing without applying leaves the current list exactly as it was.
@@ -108,9 +107,8 @@
     });
   }
 
-  let closing = false;
   function openSheet() {
-    if (!sheet || closing) return;
+    if (!sheet) return;
     draft.category = category ? category.value : '';
     draft.level = level ? level.value : '';
     paintDraft();
@@ -121,24 +119,25 @@
     document.body.classList.add('has-sheet');
   }
   function closeSheet(restoreFocus) {
-    if (!sheet || !sheet.hasAttribute('open') || closing) return;
-    closing = true;
-    const finish = () => {
-      closing = false;
-      if (typeof sheet.close === 'function') sheet.close();
-      else sheet.removeAttribute('open');
-      document.body.classList.remove('has-sheet');
-      if (restoreFocus && trigger) trigger.focus();
-    };
-    if (reduceMotion()) { finish(); return; }
-    sheet.classList.add('is-closing');
-    const panel = sheet.querySelector('.pn-sheet__panel');
-    let done = false;
-    const once = () => { if (done) return; done = true; sheet.classList.remove('is-closing'); finish(); };
-    if (panel) panel.addEventListener('animationend', once, { once: true });
-    // The animation's end event is the signal; the timer only guarantees the
-    // sheet can never stay open if that event is missed.
-    setTimeout(once, 280);
+    if (!sheet || !sheet.hasAttribute('open')) return;
+    // The exit motion belongs to the dialog: dialog-motion.js plays it when
+    // close() is called and then closes the element; without that script
+    // close() is immediate. The scroll lock and the focus are released here so
+    // they happen even when no motion runs.
+    if (typeof sheet.close === 'function') sheet.close();
+    else sheet.removeAttribute('open');
+    document.body.classList.remove('has-sheet');
+    if (restoreFocus && trigger) {
+      trigger.focus();
+      // While a modal dialog is open the page behind it is inert, so the
+      // keyboard focus only really lands once the dialog has closed.
+      if (typeof sheet.addEventListener === 'function') {
+        sheet.addEventListener('close', function refocus() {
+          sheet.removeEventListener('close', refocus);
+          if (trigger && typeof trigger.focus === 'function') trigger.focus();
+        });
+      }
+    }
   }
   function resetSheet() {
     draft.category = '';
