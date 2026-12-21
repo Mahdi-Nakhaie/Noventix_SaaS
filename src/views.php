@@ -126,14 +126,14 @@ function head_page(string $title,string $description='',bool $panel=false,bool $
     // Courses page's own pricing section and from every subscription route, but
     // they are not a header entry: the header answers "where do I learn", not
     // "what does it cost".
-    $mainNav=[''=>'خانه','courses'=>'دوره‌ها','articles'=>'مقاله‌ها','projects'=>'پروژه‌ها','glossary'=>'لغت‌نامه','about'=>'درباره ما','contact'=>'تماس با ما'];
+    $mainNav=[''=>'خانه','courses'=>'دوره‌ها','articles'=>'مقاله‌ها','projects'=>'پروژه‌ها','learners'=>'پروفایل‌های مهارتی','glossary'=>'لغت‌نامه','about'=>'درباره ما','contact'=>'تماس با ما'];
     foreach ($mainNav as $href=>$label) linkto($href,$label,trim(($path===$href?'active ':'')));
     echo '</nav><div class="header-actions">';
     echo '<a class="btn btn-small btn-outline cart-button" href="'.h(url('cart')).'" aria-label="سبد خرید"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 4h2l2.1 10.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 1.9-1.4L20 8H6"/><circle cx="10" cy="19" r="1.2"/><circle cx="17" cy="19" r="1.2"/></svg><span>سبد خرید</span></a>';
     if ($me) linkto('dashboard','پنل من','btn btn-small btn-outline'); else linkto('login','ورود','btn btn-small btn-outline');
     linkto($me?'dashboard':'register','ثبت‌نام رایگان','btn btn-small btn-primary');
     echo '</div><button class="menu-toggle" type="button" aria-label="باز کردن فهرست" aria-expanded="false" aria-controls="mobile-nav">☰</button></div><nav id="mobile-nav" class="mobile-nav" aria-label="ناوبری موبایل">';
-    $mobileNav=[''=>'خانه','courses'=>'دوره‌ها','articles'=>'مقاله‌ها','projects'=>'پروژه‌ها','glossary'=>'لغت‌نامه','about'=>'درباره ما','contact'=>'تماس با ما','dashboard'=>'پنل من'];
+    $mobileNav=[''=>'خانه','courses'=>'دوره‌ها','articles'=>'مقاله‌ها','projects'=>'پروژه‌ها','learners'=>'پروفایل‌های مهارتی','glossary'=>'لغت‌نامه','about'=>'درباره ما','contact'=>'تماس با ما','dashboard'=>'پنل من'];
     foreach ($mobileNav as $href=>$label) linkto($href,$label,trim(($path===$href?'active ':'')));
     if (!$me) { linkto('login','ورود به حساب'); linkto('register','ثبت‌نام'); }
     echo '<a class="btn btn-small btn-outline cart-button mobile-cart-link" href="'.h(url('cart')).'" aria-label="سبد خرید"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 4h2l2.1 10.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 1.9-1.4L20 8H6"/><circle cx="10" cy="19" r="1.2"/><circle cx="17" cy="19" r="1.2"/></svg><span>سبد خرید</span></a>';
@@ -349,7 +349,7 @@ function foot_page(bool $panel=false): void {
     echo '<footer class="footer" dir="rtl"><div class="container footer-shell"><div class="footer-main"><div class="footer-intro"><a href="'.h(url('')).'" class="footer-brand" aria-label="Noventix، صفحه اصلی"><img class="footer-mark" src="/assets/noventix-logo.webp?v=2" alt="Noventix" width="64" height="64"><span class="footer-brand-name" lang="en" dir="ltr">Noventix</span></a><p>یادگیری پروژه‌محور پایتون و هوش مصنوعی به زبان فارسی؛ از فهم مفهوم تا ساختن پروژه.</p><p class="footer-message">هر مفهوم، یک قدم برای ساختن بهتر</p></div><nav class="footer-links" aria-label="راهنمای پایین صفحه"><section class="footer-column"><h2>یادگیری و منابع</h2>';
     linkto('articles','مقاله‌های آموزشی'); if (in_array(FREE_COURSE_SLUG,array_column(published_courses(),'slug'),true)) linkto('course/'.FREE_COURSE_SLUG,'دوره‌ها'); linkto('cart','سبد خرید'); linkto('projects','پروژه‌های عملی'); linkto('glossary','واژه‌نامهٔ هوش مصنوعی'); linkto('community','انجمن یادگیری');
     echo '</section><section class="footer-column"><h2>دربارهٔ نوونتیکس</h2>';
-    linkto('about','دربارهٔ ما'); linkto('learners','شهر برنامه‌نویس‌ها'); linkto('courses#plans','پلن‌ها و امکانات');
+    linkto('about','دربارهٔ ما'); linkto('learners','پروفایل‌های مهارتی'); linkto('courses#plans','پلن‌ها و امکانات');
     echo '</section><section class="footer-column"><h2>ارتباط و راهنما</h2>';
     linkto('contact','تماس با ما'); linkto('help','مرکز راهنما'); linkto('dashboard/support','پشتیبانی حساب');
     echo '<div class="footer-socials"><a href="https://instagram.com/noventix.ir" lang="en" dir="ltr">Instagram</a><a href="https://t.me/noventix_ir" lang="en" dir="ltr">Telegram</a><a href="https://www.aparat.com/noventix.ir">آپارات</a></div></section></nav></div><div class="footer-bottom"><div class="footer-trust">'."<a referrerpolicy='origin' target='_blank' href='https://trustseal.enamad.ir/?id=8641030&Code=P20i20MkqQZQ188j2OBeA3QHoZHurpL1'><img referrerpolicy='origin' src='https://trustseal.enamad.ir/logo.aspx?id=8641030&Code=P20i20MkqQZQ188j2OBeA3QHoZHurpL1' alt='' style='cursor:pointer' code='P20i20MkqQZQ188j2OBeA3QHoZHurpL1'></a>".'</div><small>© '.fa(date('Y')).' نوونتیکس؛ تمامی حقوق محفوظ است.</small><nav class="footer-bottom-links" aria-label="قوانین استفاده">';

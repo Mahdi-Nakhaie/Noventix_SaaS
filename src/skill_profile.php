@@ -117,7 +117,7 @@ function learner_directory(string $query,int $page): array {
         $where[]='(u.name LIKE ? OR EXISTS (SELECT 1 FROM projects p INNER JOIN project_completions c ON c.project_id=p.id WHERE p.user_id=u.id AND c.learning_key LIKE ?))';
         $params[]='%'.$query.'%'; $params[]='%'.$query.'%';
     }
-    $perPage=24; $page=max(1,$page);
+    $perPage=9; $page=max(1,$page);
     $condition=implode(' AND ',$where);
     $total=(int)q('SELECT COUNT(*) FROM users u WHERE '.$condition,$params)->fetchColumn();
     // No LIMIT/OFFSET placeholders: neither driver accepts them as bound params in this shape.

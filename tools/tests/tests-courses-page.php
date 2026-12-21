@@ -478,7 +478,7 @@ echo "\nthe header keeps its learning links and leaves the community to the foot
     }
     $nav=preg_match('/<nav class="main-nav".*?<\/nav>/s',$html,$m)===1 ? $m[0] : '';
     ok($nav!==''&&!str_contains($nav,'>جامعه<')&&!str_contains($nav,'>انجمن<'),'community and forum are not in the header');
-    ok(str_contains($html,'شهر برنامه‌نویس‌ها'),'the community is named in the footer');
+    ok(str_contains($html,'پروفایل‌های مهارتی'),'the skill-profiles section is named in the footer');
     ok(str_contains($html,'>انجمن یادگیری<'),'the forum still lives in the footer');
     ok(str_contains($html,'id="plans"'),'the plans section itself stays on the page');
     // The entry is gone from the shared header on every page, not only here.

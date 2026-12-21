@@ -37,7 +37,7 @@ echo "the hero carries the page's identity\n";
     $html=page_html(directory(42));
     ok(substr_count($html,'<h1')===1,'exactly one h1');
     ok(str_contains($html,'<h1>یک پروفایل برای هر یادگیرنده</h1>'),'the heading is unchanged');
-    ok(str_contains($html,'شهر برنامه‌نویس‌ها'),'the nav name for this section is shown');
+    ok(!str_contains($html,'شهر برنامه‌نویس‌ها'),'the old badge text is gone from the page');
     ok(str_contains($html,'class="lv-hero"'),'the hero uses its own surface');
     ok(str_contains($html,'data-three-scene'),'the home page wireframe is mounted in the hero');
     ok(str_contains($html,'aria-hidden="true"><canvas'),'the scene is decorative and hidden from assistive tech');
@@ -130,6 +130,12 @@ echo "\nthe page brings only its own assets\n";
     ok(str_contains($css,'prefers-reduced-motion'),'the tilt is switched off when motion is reduced');
     ok(preg_match('~@media \(max-width: 760px\)~',$css)===1,'the page states its narrow layout');
     ok(preg_match('~@media \(max-width: 560px\)~',$css)===1,'and its phone layout');
+    ok(preg_match('~@media \(max-width: 760px\)\s*\{\s*\.lv-hero__scene,\s*\.lv-hero__glow\s*\{\s*display:\s*none~',$css)===1,'the purple orb and its glow are hidden in the responsive layout');
+    ok(substr_count($css,'.lv-hero__glow { display: none; }')===2,'the orb stays hidden in the phone block too');
+    $narrow=preg_match('~@media \(max-width: 760px\) \{(.*?)\n\}~s',$css,$m760)===1 ? $m760[1] : '';
+    ok($narrow!=='' && str_contains($narrow,'.lv-hero__copy { max-inline-size: none; text-align: center; }'),'the hero copy is centred in the responsive layout');
+    ok(preg_match('~\.lv-card \.skill-level\s*\{[^}]*position:\s*static~',$css)===1,'the level badge sits in the centred card column');
+    ok(preg_match('~\.lv-card__medal\s*\{[^}]*position:\s*static~',$css)===1,'the medal sits in the centred card column');
 }
 
 echo "\nthe page sits on the home page's surface\n";
