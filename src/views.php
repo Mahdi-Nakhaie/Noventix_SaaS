@@ -206,6 +206,9 @@ function panel_section_label(string $path): string {
     if ($path==='dashboard/support/new') return 'تیکت جدید';
     if ($path==='dashboard/community/new') return 'ایجاد پست';
     if (str_starts_with($path,'dashboard/support/t/')) return 'مکالمهٔ پشتیبانی';
+    // These two destinations keep their sidebar names but show a shorter crumb.
+    if ($path==='dashboard/learning') return 'یادگیری';
+    if ($path==='dashboard/workspace') return 'میزکار';
     foreach (panel_nav_groups($me) as $group) foreach ($group as $href=>$label) if ($path===$href) return $label;
     return 'پنل من';
 }
@@ -920,16 +923,16 @@ function panel(string $sub): void {
         foreach ($stats as [$icon,$label,$value,$hint,$href]) echo ($href!==''?'<a class="pn-stat" href="'.h(url($href)).'">':'<div class="pn-stat">').'<span class="pn-stat__icon">'.panel_icon($icon,18).'</span><div><span class="pn-stat__label">'.h($label).'</span><strong>'.h($value).'</strong><small>'.h($hint).'</small></div>'.($href!==''?'</a>':'</div>');
         echo '</div>';
 
-        echo '<div class="pn-grid-2"><section class="pn-card"><span class="pn-eyebrow">گام بعدی</span><h2>'.($courseProgress?'مسیرت را ادامه بده':'اولین قدم را بردار').'</h2><p>'.($courseProgress?'جلسهٔ بعدی را باز کن و آزمون پایانش را بده؛ پیشرفت فقط با عبور از آزمون ثبت می‌شود.':'یک دوره را انتخاب کن و اولین جلسه را بخوان؛ لازم نیست چیزی نصب کنی.').'</p>';
+        echo '<div class="pn-grid-2"><section class="pn-card"><h2>'.($courseProgress?'مسیرت را ادامه بده':'اولین قدم را بردار').'</h2><p>'.($courseProgress?'جلسهٔ بعدی را باز کن و آزمون پایانش را بده؛ پیشرفت فقط با عبور از آزمون ثبت می‌شود.':'یک دوره را انتخاب کن و اولین جلسه را بخوان؛ لازم نیست چیزی نصب کنی.').'</p>';
         if ($lessonHref!=='') linkto($lessonHref,'رفتن به جلسهٔ جاری','pn-btn pn-btn--primary');
         else linkto('course/'.FREE_COURSE_SLUG,'انتخاب دوره','pn-btn pn-btn--primary');
-        echo '</section><section class="pn-card pn-card--gold"><span class="pn-eyebrow">کنار هم یاد می‌گیریم</span><h2>انجمن Noventix</h2><p>سؤال‌ها، تجربه‌ها و ایده‌ها را با جامعهٔ یادگیری در میان بگذار.</p>';
+        echo '</section><section class="pn-card pn-card--gold"><h2>انجمن Noventix</h2><p>سؤال‌ها، تجربه‌ها و ایده‌ها را با جامعهٔ یادگیری در میان بگذار.</p>';
         linkto('dashboard/community','ورود به انجمن','pn-btn pn-btn--ghost');
         echo '</section></div>';
 
-        echo '<div class="pn-grid-2"><section class="pn-card"><span class="pn-eyebrow">حساب من</span><h2>اطلاعات حساب</h2><dl class="pn-account-list"><div><dt>نام و نام خانوادگی</dt><dd>'.h(trim((string)$me['name'])!==''?$me['name']:'ثبت نشده').'</dd></div><div><dt>شمارهٔ موبایل</dt><dd dir="ltr">'.h(trim((string)$me['phone'])!==''?$me['phone']:'ثبت نشده').'</dd></div></dl>';
+        echo '<div class="pn-grid-2"><section class="pn-card"><h2>اطلاعات حساب</h2><dl class="pn-account-list"><div><dt>نام و نام خانوادگی</dt><dd>'.h(trim((string)$me['name'])!==''?$me['name']:'ثبت نشده').'</dd></div><div><dt>شمارهٔ موبایل</dt><dd dir="ltr">'.h(trim((string)$me['phone'])!==''?$me['phone']:'ثبت نشده').'</dd></div></dl>';
         linkto('dashboard/profile','ویرایش پروفایل','pn-btn pn-btn--ghost');
-        echo '</section><section class="pn-card"><span class="pn-eyebrow">پشتیبانی</span><h2>سؤالی داری؟</h2><p>برای مشکل حساب، پرداخت یا محتوا یک درخواست ثبت کن تا با سابقهٔ حسابت بررسی شود.</p>';
+        echo '</section><section class="pn-card"><h2>سؤالی داری؟</h2><p>برای مشکل حساب، پرداخت یا محتوا یک درخواست ثبت کن تا با سابقهٔ حسابت بررسی شود.</p>';
         linkto('dashboard/support','مرکز پشتیبانی','pn-btn pn-btn--ghost');
         echo '</section></div>';
     } elseif ($sub==='profile') {

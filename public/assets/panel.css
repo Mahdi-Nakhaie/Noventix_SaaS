@@ -8682,3 +8682,127 @@ body.is-panel:not(.is-admin) :is(.pn-projects,.pn-challenges) .pn-weekly h2 {
 body.is-panel:not(.is-admin) :is(.pn-projects,.pn-challenges) .pn-category__plate {
   font-size: 1.25rem;
 }
+
+/* ==========================================================================
+   Panel background height
+   The panel's background lives on <body>, while <html> keeps the flat page
+   colour. On a short page (an empty learning list, for instance) <body> stopped
+   before the viewport's foot and that flat colour showed under the panel. The
+   panel column therefore fills at least the visible viewport height.
+   ========================================================================== */
+body.is-panel:not(.is-admin) {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+body.is-panel:not(.is-admin) .panel-body {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* ==========================================================================
+   Mobile fixes for the project and challenge surfaces
+   Only the narrow layout changes here; every desktop rule above is untouched.
+   ========================================================================== */
+@media (max-width: 760px) {
+  /* Challenges: the title and its description sit centred over the copy. */
+  body.is-panel:not(.is-admin) .pn-challenges__title {
+    align-items: center;
+    text-align: center;
+  }
+
+  body.is-panel:not(.is-admin) .pn-challenges__hero p { margin-inline: auto; }
+
+  /* Weekly challenge: no decorative gold semicircle on a phone, and the copy
+     (label, title, date) is centred. */
+  body.is-panel:not(.is-admin) .pn-weekly::before { display: none; }
+
+  body.is-panel:not(.is-admin) .pn-weekly__copy { text-align: center; }
+
+  body.is-panel:not(.is-admin) .pn-weekly h2 { text-align: center; }
+
+  body.is-panel:not(.is-admin) .pn-weekly__dates { text-align: center; }
+
+  /* Workspace: «پروژه‌های من», its description and the four figures read
+     centred on a phone, each figure stacked icon / label / value. */
+  body.is-panel:not(.is-admin) .pn-projects__intro {
+    align-items: center;
+    text-align: center;
+  }
+
+  body.is-panel:not(.is-admin) .pn-projects__intro p { margin-inline: auto; }
+
+  body.is-panel:not(.is-admin) .pn-projects__kpi {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "icon" "label" "value";
+    justify-items: center;
+    gap: 0.35rem;
+    text-align: center;
+  }
+
+  body.is-panel:not(.is-admin) .pn-projects__kpis dt,
+  body.is-panel:not(.is-admin) .pn-projects__kpis dd { text-align: center; }
+
+  /* Project figures: the three values could no longer share one narrow row, so
+     the labels and values ran into each other. They now wrap into as many
+     columns as fit and never clip their text. */
+  body.is-panel:not(.is-admin) .pn-project__meta,
+  body.is-panel:not(.is-admin) .pn-project__meta:has(> div:nth-child(3)) {
+    grid-template-columns: repeat(auto-fit, minmax(7.25rem, 1fr));
+    gap: 0.65rem var(--nv-s3);
+  }
+
+  body.is-panel:not(.is-admin) .pn-project__meta > div {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+
+  body.is-panel:not(.is-admin) .pn-project__meta dt,
+  body.is-panel:not(.is-admin) .pn-project__meta dd {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+}
+
+/* The mobile filter sheet keeps one dropdown per group; each field is a small
+   caption with the same menu the desktop bar uses, a little more compact. */
+body.is-panel:not(.is-admin) .pn-sheet__field {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+body.is-panel:not(.is-admin) .pn-sheet__field-label {
+  color: var(--pn-muted);
+  font-size: var(--pn-text-plate);
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+body.is-panel:not(.is-admin) .pn-filter-sheet .pn-sheet__select,
+body.is-panel:not(.is-admin) .pn-filter-sheet .nv-select { width: 100%; }
+
+body.is-panel:not(.is-admin) .pn-filter-sheet select.pn-sheet__select {
+  min-height: 44px;
+  padding: 0.4rem 0.8rem 0.4rem 2.25rem;
+  border: 1px solid var(--nv-border-strong);
+  border-radius: var(--nv-r-md);
+  background-color: #fff;
+  color: var(--pn-ink);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+body.nv-js.is-panel:not(.is-admin) .pn-filter-sheet .nv-select__trigger {
+  min-height: 44px;
+  padding: 0.4rem var(--nv-s3);
+  border-radius: var(--nv-r-md);
+  font-size: 1rem;
+}
+
+body.nv-js.is-panel:not(.is-admin) .pn-filter-sheet .nv-select__menu .nv-select__option {
+  padding-block: 0.45rem;
+  font-size: 1rem;
+}

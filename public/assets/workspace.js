@@ -6091,10 +6091,25 @@
     const groups = Array.from(sheet.querySelectorAll('[data-sheet-group]'));
     let closing = false;
 
+    const controlOf = group => {
+      if (group.matches && group.matches('select')) return group;
+      // nv-select copies the select's classes onto its wrapper, so match the
+      // native control itself rather than the span that wraps it.
+      return group.querySelector('select.pn-sheet__select') || group.querySelector('select');
+    };
+
     const paint = () => {
       groups.forEach(group => {
         const key = group.dataset.sheetGroup;
         const current = sync.read(key);
+        const select = controlOf(group);
+        if (select) {
+          if (select.value !== current) {
+            select.value = current;
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+          return;
+        }
         group.querySelectorAll('.pn-sheet__chip').forEach(chip => {
           chip.setAttribute('aria-pressed', chip.dataset.value === current ? 'true' : 'false');
         });
@@ -6138,6 +6153,7 @@
     sheet.addEventListener('click', event => { if (event.target === sheet) close(true); });
     sheet.addEventListener('cancel', event => { event.preventDefault(); close(true); });
     groups.forEach(group => {
+      if (controlOf(group)) return;
       group.querySelectorAll('.pn-sheet__chip').forEach(chip => {
         chip.addEventListener('click', () => {
           group.querySelectorAll('.pn-sheet__chip').forEach(other => other.setAttribute('aria-pressed', 'false'));
@@ -6147,7 +6163,10 @@
     });
     const chosen = key => {
       const group = groups.find(node => node.dataset.sheetGroup === key);
-      const chip = group && group.querySelector('.pn-sheet__chip[aria-pressed="true"]');
+      if (!group) return null;
+      const select = controlOf(group);
+      if (select) return select.value;
+      const chip = group.querySelector('.pn-sheet__chip[aria-pressed="true"]');
       return chip ? chip.dataset.value : '';
     };
     const applyButton = sheet.querySelector('[data-sheet-apply]');
@@ -6205,6 +6224,9 @@
       // «تازه‌ترین» / «کاتالوگ» is whatever the server rendered first, so the
       // reset returns the list to the order it arrived in.
       if (sort) { const first = sort.querySelector('option'); if (first) sort.value = first.value; }
+      // Tell the custom dropdown wrappers the native values changed.
+      selects.forEach(select => select.dispatchEvent(new Event('change', { bubbles: true })));
+      if (sort) sort.dispatchEvent(new Event('change', { bubbles: true }));
       apply();
       if (focus) search.focus();
     };
@@ -6220,11 +6242,19 @@
     resets.forEach(button => button.addEventListener('click', () => clearAll(true)));
 
     if (options.sheet) {
+      // The sheet's dropdowns mirror both the filters and the ordering, so the
+      // ordering group works exactly like the desktop sort select.
+      const controls = new Map(selects.map(select => [keyOf(select), select]));
+      if (sort) controls.set(options.sortKey || 'sort', sort);
       mountSheet(options.sheet, {
-        read: key => { const select = selects.find(node => keyOf(node) === key); return select ? select.value : ''; },
+        read: key => { const control = controls.get(key); return control ? control.value : ''; },
         write: chosen => {
-          selects.forEach(select => {
-            if (chosen(keyOf(select)) !== undefined) select.value = chosen(keyOf(select));
+          controls.forEach((control, key) => {
+            const value = chosen(key);
+            if (value === null || value === undefined) return;
+            if (control.value === value) return;
+            control.value = value;
+            control.dispatchEvent(new Event('change', { bubbles: true }));
           });
           apply();
         },

@@ -502,3 +502,37 @@
   .dr-choice:has(input:checked), .dr-steps .is-current { outline: 2px solid Highlight; }
   .dr-skill meter { forced-color-adjust: auto; }
 }
+
+/* ---------- Phone fixes for the landing -------------------------------- */
+@media (max-width: 599px) {
+  /* Hero: the title and the description under it are centred. */
+  .dr-hero-copy { text-align: center; }
+  .dr-hero-copy > p { margin-inline: auto; }
+  .dr-hero-facts { justify-content: center; }
+
+  /* «یک مسئله انتخاب کن، نه یک درس.» and its description are centred, and the
+     catalogue action spans the whole card. */
+  .dr-feature h2,
+  .dr-feature > p { text-align: center; }
+  .dr-feature > p { margin-inline: auto; }
+  .dr-feature-facts { justify-content: center; }
+  .dr-feature .dr-actions { justify-content: center; }
+  .dr-feature .dr-actions .dr-button { width: 100%; }
+
+  /* «جواب آماده کافی نیست.» fills the card, and the gold word no longer sits a
+     fixed 3.5rem away from its own description. */
+  .dr-principles { width: 100%; }
+  .dr-principles h2,
+  .dr-principles > p { width: 100%; max-width: none; }
+  .dr-principles li { gap: .5rem; }
+  .dr-principles li > strong { min-width: 0; }
+
+  /* Only the catalogue's own title is centred; its note and cards stay right
+     aligned to the grid. */
+  .dr-catalogue .dr-section-heading > div { flex: 1 1 100%; }
+  #dr-catalogue-title { text-align: center; }
+
+  /* History: «هر تلاش، بخشی از مسیر» is centred. */
+  .dr-section-heading:has(#dr-history-title) > div { flex: 1 1 100%; }
+  #dr-history-title { text-align: center; }
+}

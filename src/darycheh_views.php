@@ -37,7 +37,7 @@ function dr_journey(?string $kind=null): void {
 
 function dr_hero(bool $compact=false): void {
     $image='/assets/noventix-floating-3d-question-marks.webp';
-    echo '<header class="dr-hero'.($compact?' dr-hero-compact':'').'"><div class="dr-hero-copy"><span class="dr-kicker">دریچه · تمرین تصمیم‌گیری</span><h1>فراتر از خواندن؛ تصمیم بگیر و اثرش را ببین.</h1><p>وارد یک موقعیت واقعی‌نما شو؛ اطلاعات را جدا کن، تصمیم بگیر و پیامد انتخاب‌هایت را ببین. هیچ‌جای این مسیر جواب آماده ندارد.</p><ul class="dr-hero-facts"><li>۱۵ سناریوی مستقل</li><li>بدون تایمر و جریمهٔ سرعت</li><li>پیشرفت ذخیره می‌شود</li></ul></div><div class="dr-hero-art"><img src="'.h($image).'" alt="" width="860" height="574" decoding="async"></div></header>';
+    echo '<header class="dr-hero'.($compact?' dr-hero-compact':'').'"><div class="dr-hero-copy"><h1>فراتر از خواندن؛ تصمیم بگیر و اثرش را ببین.</h1><p>وارد یک موقعیت واقعی‌نما شو؛ اطلاعات را جدا کن، تصمیم بگیر و پیامد انتخاب‌هایت را ببین. هیچ‌جای این مسیر جواب آماده ندارد.</p><ul class="dr-hero-facts"><li>۱۵ سناریوی مستقل</li><li>بدون تایمر و جریمهٔ سرعت</li><li>پیشرفت ذخیره می‌شود</li></ul></div><div class="dr-hero-art"><img src="'.h($image).'" alt="" width="860" height="574" decoding="async"></div></header>';
 }
 
 function dr_status_region(): void {
@@ -258,18 +258,18 @@ function dr_landing(array $u): void {
         linkto('dashboard/darycheh/'.$active['id'],'ادامهٔ تجربهٔ ذخیره‌شده','btn dr-button dr-button-primary');
         echo '</div>';
     } else {
-        echo '<span class="dr-kicker">از اینجا شروع کن</span><h2 id="dr-feature-title">یک مسئله انتخاب کن، نه یک درس.</h2><p>'.($scenarios?'سناریوها از سطح پایه شروع می‌شوند و به تصمیم‌گیری چندمرحله‌ای می‌رسند. هر سناریو یک موقعیت مستقل با معیارهای خودش است.':'وقتی سناریوی معتبری منتشر شود، شروع آن از همین‌جا امکان‌پذیر است.').'</p><ul class="dr-feature-facts"><li>'.fa($started).' تجربهٔ شروع‌شده</li><li>'.fa($done).' تجربهٔ تکمیل‌شده</li><li>ذخیره در حساب فعلی</li></ul>';
+        echo '<h2 id="dr-feature-title">یک مسئله انتخاب کن، نه یک درس.</h2><p>'.($scenarios?'سناریوها از سطح پایه شروع می‌شوند و به تصمیم‌گیری چندمرحله‌ای می‌رسند. هر سناریو یک موقعیت مستقل با معیارهای خودش است.':'وقتی سناریوی معتبری منتشر شود، شروع آن از همین‌جا امکان‌پذیر است.').'</p><ul class="dr-feature-facts"><li>'.fa($started).' تجربهٔ شروع‌شده</li><li>'.fa($done).' تجربهٔ تکمیل‌شده</li><li>ذخیره در حساب فعلی</li></ul>';
         if ($scenarios) { echo '<div class="dr-actions">'; linkto('#dr-catalogue','دیدن فهرست سناریوها','btn dr-button dr-button-primary'); echo '</div>'; }
     }
-    echo '</section><aside class="dr-card dr-principles"><span class="dr-kicker">در این سوی دریچه</span><h2>جواب آماده کافی نیست.</h2><ol><li><strong>ببین</strong><span>نشانه را از فرضیه جدا کن.</span></li><li><strong>بساز</strong><span>تصمیمت را به یک برنامه تبدیل کن.</span></li><li><strong>بیازما</strong><span>پیامد را ببین و راهت را اصلاح کن.</span></li></ol><p class="dr-footnote">پیشرفت از عملکرد تو می‌آید؛ نه از تعداد کلیک یا زمان حضور.</p></aside></div>';
+    echo '</section><aside class="dr-card dr-principles"><h2>جواب آماده کافی نیست.</h2><ol><li><strong>ببین</strong><span>نشانه را از فرضیه جدا کن.</span></li><li><strong>بساز</strong><span>تصمیمت را به یک برنامه تبدیل کن.</span></li><li><strong>بیازما</strong><span>پیامد را ببین و راهت را اصلاح کن.</span></li></ol><p class="dr-footnote">پیشرفت از عملکرد تو می‌آید؛ نه از تعداد کلیک یا زمان حضور.</p></aside></div>';
 
-    echo '<section class="dr-card dr-catalogue" id="dr-catalogue" aria-labelledby="dr-catalogue-title"><div class="dr-section-heading"><div><span class="dr-kicker">فهرست سناریوها</span><h2 id="dr-catalogue-title">'.($scenarios?fa(count($scenarios)).' موقعیت برای تمرین تصمیم‌گیری':'فهرست در دسترس نیست').'</h2></div><p class="dr-catalogue-note">'.($scenarios?'ترتیب فهرست، مسیر پیشنهادی یادگیری است. هر سناریو مستقل است و معیارهای ارزیابی خودش را دارد.':'').'</p></div>';
+    echo '<section class="dr-card dr-catalogue" id="dr-catalogue" aria-labelledby="dr-catalogue-title"><div class="dr-section-heading"><div><h2 id="dr-catalogue-title">'.($scenarios?fa(count($scenarios)).' موقعیت برای تمرین تصمیم‌گیری':'فهرست در دسترس نیست').'</h2></div><p class="dr-catalogue-note">'.($scenarios?'ترتیب فهرست، مسیر پیشنهادی یادگیری است. هر سناریو مستقل است و معیارهای ارزیابی خودش را دارد.':'').'</p></div>';
     if ($availabilityError) echo '<p class="dr-message dr-message-error" role="alert">'.h($availabilityError).'</p>';
     elseif ($scenarios) dr_scenario_grid($scenarios,$overview);
     else echo '<div class="dr-empty"><h3>هنوز سناریویی منتشر نشده است.</h3><p>تجربه‌های قبلی، در صورت وجود، از تاریخچهٔ پایین صفحه در دسترس‌اند.</p></div>';
     echo '</section>';
 
-    echo '<section class="dr-card" aria-labelledby="dr-history-title"><div class="dr-section-heading"><div><span class="dr-kicker">تجربه‌های تو</span><h2 id="dr-history-title">هر تلاش، بخشی از مسیر</h2></div><span class="dr-state dr-state-idle">خصوصی</span></div>';
+    echo '<section class="dr-card" aria-labelledby="dr-history-title"><div class="dr-section-heading"><div><h2 id="dr-history-title">هر تلاش، بخشی از مسیر</h2></div></div>';
     if (!$history) echo '<div class="dr-empty"><h3>هنوز قدم اول را ثبت نکرده‌ای.</h3><p>با شروع اولین تجربه، تصمیم‌ها، بازخوردها و گزارش تو اینجا در دسترس خواهند بود.</p></div>';
     else {
         $labels=dr_stage_labels(); $statuses=['in_progress'=>'در حال انجام','completed'=>'گزارش آماده','abandoned'=>'کنارگذاشته‌شده'];

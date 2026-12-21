@@ -129,19 +129,21 @@ function ws_limit_dialog(): void {
     echo '</div></dialog>';
 }
 /* The mobile filter sheet both pages use. It is a native <dialog>, so Escape,
- * focus trapping and the top layer come from the platform; the script only
- * mirrors the chips into the same controls the desktop bar uses, so both widths
- * run one filtering path. $groups maps a control key to [label, [value=>text]]. */
+ * focus trapping and the top layer come from the platform. Each group is a
+ * dropdown of the same values as the desktop bar, so a phone keeps the same
+ * select menus (the platform's nv-select turns them into its own dropdown) and
+ * the script mirrors the picks into the controls the desktop bar uses, so both
+ * widths run one filtering path. $groups maps a control key to [label, [value=>text]]. */
 function ws_filter_sheet(string $id,string $title,string $hint,array $groups): void {
     echo '<dialog class="pn-sheet pn-filter-sheet" id="'.h($id).'" data-filter-sheet aria-labelledby="'.h($id).'-title"><div class="pn-sheet__panel">';
     echo '<header class="pn-sheet__head"><div class="pn-sheet__heading"><h2 id="'.h($id).'-title">'.h($title).'</h2><p>'.h($hint).'</p></div><button type="button" class="pn-sheet__close" data-sheet-close aria-label="بستن فیلترها">✕</button></header><div class="pn-sheet__body">';
     foreach ($groups as $key => $group) {
         [$label, $options] = $group;
-        echo '<section class="pn-sheet__group"><h3>'.h($label).'</h3><div class="pn-sheet__chips" data-sheet-group="'.h($key).'" role="group" aria-label="'.h($label).'">';
+        echo '<section class="pn-sheet__group" data-sheet-group="'.h($key).'"><label class="pn-sheet__field"><span class="pn-sheet__field-label">'.h($label).'</span><select class="pn-sheet__select" data-sheet-select aria-label="'.h($label).'">';
         foreach ($options as $value => $text) {
-            echo '<button type="button" class="pn-sheet__chip" data-value="'.h((string)$value).'" aria-pressed="'.($value===''?'true':'false').'">'.h($text).'</button>';
+            echo '<option value="'.h((string)$value).'">'.h($text).'</option>';
         }
-    echo '</div></section>';
+        echo '</select></label></section>';
     }
     echo '</div><footer class="pn-sheet__foot"><button type="button" class="pn-btn pn-btn--primary" data-sheet-apply>اعمال فیلترها</button><button type="button" class="pn-btn pn-btn--ghost" data-sheet-reset>پاک‌کردن فیلترها</button></footer></div></dialog>';
 }
@@ -290,7 +292,7 @@ function ws_index(array $u): void {
     // The hero: the page's own copy, the four real figures, and one row of quick
     // actions under both. Nothing decorative sits where the numbers go, so the
     // first screen is information.
-    echo '<header class="pn-projects__hero"><div class="pn-projects__intro"><span class="pn-eyebrow">میزکار پایتون</span><h1>پروژه‌های من</h1><p>هر چیزی که در فضای یادگیری ساختی، همان‌جاست: فایل‌ها، اجراها و امتیاز واقعی. یک پروژه انتخاب کن یا از صفر شروع کن.</p></div><dl class="pn-projects__kpis">';
+    echo '<header class="pn-projects__hero"><div class="pn-projects__intro"><h1>پروژه‌های من</h1><p>هر چیزی که در فضای یادگیری ساختی، همان‌جاست: فایل‌ها، اجراها و امتیاز واقعی. یک پروژه انتخاب کن یا از صفر شروع کن.</p></div><dl class="pn-projects__kpis">';
     foreach ([
         ['folder', 'پروژه‌های فعال', $live],
         ['badge', 'تمرین‌های تأییدشده', count($doneKeys)],
@@ -470,8 +472,9 @@ function ws_index(array $u): void {
 
     // The catalogue picker is gone: the library and the challenges page already
     // hold every project, and a second list on this page only repeated them.
-    ws_filter_sheet('project-sheet','فیلتر میزکارها','وضعیت میزکار را انتخاب کن و «اعمال فیلترها» را بزن؛ همان فهرست دسکتاپ به‌روز می‌شود.',[
+    ws_filter_sheet('project-sheet','فیلتر میزکارها','وضعیت و ترتیب میزکار را انتخاب کن و «اعمال فیلترها» را بزن؛ همان فهرست دسکتاپ به‌روز می‌شود.',[
         'state'=>['وضعیت',[''=> 'همه','active'=>'در جریان','done'=>'تأییدشده']],
+        'sort'=>['ترتیب',['recent'=>'تازه‌ترین','oldest'=>'قدیمی‌ترین','name'=>'نام (الفبا)','state'=>'وضعیت']],
     ]);
     ws_rename_dialog();
     echo '</section>';
@@ -519,7 +522,7 @@ function ws_challenges(array $u): void {
     foreach (PROJECTS as $p) { $topics[$p['topic']]=($topics[$p['topic']] ?? 0)+1; $levels[$p['level']]=($levels[$p['level']] ?? 0)+1; }
 
     echo '<section class="pn-challenges ws-challenges">';
-    echo '<header class="pn-challenges__hero"><div class="pn-challenges__intro"><div class="pn-challenges__title"><span class="pn-eyebrow">تمرین، اجرا، پیشرفت</span><h1>چالش‌های پایتون و داده</h1><p>'.$total.' مسئلهٔ واقعی با هدف، معیار موفقیت و دیتاست مشخص. داخل میزکار بنویس، ارزیابی کن و XP واقعی بگیر — هر مسئله فقط یک‌بار امتیاز دارد.</p></div><dl class="pn-challenges__kpis"><div><dt>تأییدشده</dt><dd>'.fa($doneCount).' <small>از '.fa($total).'</small></dd></div><div><dt>در جریان</dt><dd>'.fa($activeCount).'</dd></div><div><dt>XP چالش‌ها</dt><dd>'.fa($totalXp).'</dd></div><div><dt>پیشرفت</dt><dd>'.fa($total>0?(int)round($doneCount/$total*100):0).'٪</dd></div></dl></div>';
+    echo '<header class="pn-challenges__hero"><div class="pn-challenges__intro"><div class="pn-challenges__title"><h1>چالش‌های پایتون و داده</h1><p>'.$total.' مسئلهٔ واقعی با هدف، معیار موفقیت و دیتاست مشخص. داخل میزکار بنویس، ارزیابی کن و XP واقعی بگیر — هر مسئله فقط یک‌بار امتیاز دارد.</p></div><dl class="pn-challenges__kpis"><div><dt>تأییدشده</dt><dd>'.fa($doneCount).' <small>از '.fa($total).'</small></dd></div><div><dt>در جریان</dt><dd>'.fa($activeCount).'</dd></div><div><dt>XP چالش‌ها</dt><dd>'.fa($totalXp).'</dd></div><div><dt>پیشرفت</dt><dd>'.fa($total>0?(int)round($doneCount/$total*100):0).'٪</dd></div></dl></div>';
     // The filter row is a sibling of the intro, so it keeps the hero's full
     // width instead of being squeezed into the copy column.
     echo '<div class="pn-challenge-filters" role="group" aria-label="جست‌وجو، فیلتر و ترتیب چالش‌ها"><label class="pn-command__search"><span class="sr-only">جست‌وجوی چالش</span><span class="pn-command__search-icon" aria-hidden="true">'.panel_icon('search',18).'</span><input type="search" id="pn-challenge-search" placeholder="جست‌وجوی عنوان، هدف یا موضوع…" autocomplete="off" maxlength="80" data-challenge-search></label>';
@@ -535,7 +538,7 @@ function ws_challenges(array $u): void {
     ws_limit_dialog();
 
     $p=PROJECTS[$weeklyIndex];
-    echo '<article class="pn-weekly" id="weekly-challenge"><div class="pn-weekly__copy"><span class="pn-weekly__label">چالش هفتگی</span><h2>'.h($p['title']).'</h2><p>'.h($p['goal']).'</p><p class="pn-weekly__dates">از '.h(jdate($weekly['start'])).' تا '.h(jdate(gmdate('Y-m-d H:i:s',strtotime($weekly['end'].' UTC')-1))).' · تعویض دوشنبه، ۰۰:۰۰ UTC</p></div><div class="pn-weekly__action"><span class="pn-weekly__xp">'.fa((int)$p['xp']).' XP با ارزیابی موفق</span>';
+    echo '<article class="pn-weekly" id="weekly-challenge"><div class="pn-weekly__copy"><span class="pn-weekly__label">چالش هفتگی</span><h2>'.h($p['title']).'</h2><p class="pn-weekly__dates">از '.h(jdate($weekly['start'])).' تا '.h(jdate(gmdate('Y-m-d H:i:s',strtotime($weekly['end'].' UTC')-1))).' · تعویض دوشنبه، ۰۰:۰۰ UTC</p></div><div class="pn-weekly__action"><span class="pn-weekly__xp">'.fa((int)$p['xp']).' XP با ارزیابی موفق</span>';
     if ($weeklyDone) echo '<span class="pn-status pn-status--done">این هفته تأیید شد</span>';
     elseif ($weeklyWs && $weeklyWs['deleted_at']===null) linkto('dashboard/workspace/'.(int)$weeklyWs['project_id'],'ادامهٔ چالش هفته','pn-btn pn-btn--primary');
     else { ws_form('create'); echo '<input type="hidden" name="challenge_index" value="'.$weeklyIndex.'"><button class="pn-btn pn-btn--primary">شروع چالش هفته</button></form>'; }
@@ -549,10 +552,11 @@ function ws_challenges(array $u): void {
     foreach ($topics as $topic=>$count) $topicOptions[$topic]=ws_topic_label($topic).' ('.fa($count).')';
     $levelOptions=[''=> 'همه'];
     foreach ($levels as $level=>$count) $levelOptions[$level]=$level.' ('.fa($count).')';
-    ws_filter_sheet('challenge-sheet','فیلتر چالش‌ها','موضوع، سطح و وضعیت را انتخاب کن و «اعمال فیلترها» را بزن؛ نتیجه همان فهرست این صفحه است.',[
+    ws_filter_sheet('challenge-sheet','فیلتر چالش‌ها','موضوع، سطح، وضعیت و ترتیب را انتخاب کن و «اعمال فیلترها» را بزن؛ نتیجه همان فهرست این صفحه است.',[
         'topic'=>['موضوع',$topicOptions],
         'level'=>['سطح دشواری',$levelOptions],
         'state'=>['وضعیت',[''=> 'همه','new'=>'شروع‌نشده','active'=>'در جریان','done'=>'تأییدشده']],
+        'sort'=>['ترتیب',['catalog'=>'کاتالوگ','time'=>'کم‌زمان‌ترین','xp'=>'بیشترین جایزه','name'=>'نام (الفبا)']],
     ]);
     echo '</section>';
 }
