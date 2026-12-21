@@ -1122,12 +1122,20 @@
   inline-size: 100%;
   justify-content: flex-start;
   gap: 1rem;
-  padding: 0.85rem 1rem;
-  border-radius: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
 }
 
 .sp-medal-card .profile-medal__art { inline-size: clamp(88px, 10vw, 116px); }
 .sp-medal-card .profile-medal__title { font-size: clamp(1.15rem, 2vw, 1.4rem); }
+
+/* The about/description card is centred on the main profile page. */
+.sp-about-card { text-align: center; }
+.sp-about-card h2,
+.sp-about-card p { text-align: center; }
 
 /* ---- Cards in the redesign ---------------------------------------------- */
 .sp-page .profile-card {
@@ -1616,8 +1624,8 @@
     inline-size: 100%;
     gap: 0.6rem;
   }
-  .sp-facts { flex-direction: column; inline-size: 100%; }
-  .sp-fact { inline-size: 100%; }
+  .sp-facts { flex-wrap: nowrap; inline-size: 100%; }
+  .sp-fact { flex: 1 1 0; inline-size: 50%; min-inline-size: 0; justify-items: center; text-align: center; }
   .sp-hero__aside .profile-actions { inline-size: 100%; }
   .sp-hero__aside .profile-actions .btn,
   .sp-hero__aside .profile-actions .follow-form,
@@ -1626,7 +1634,13 @@
      message box are centred on narrow screens; the topic rows keep their
      right-aligned layout. */
   .profile-skills h2 { text-align: center; }
-  .sp-medal-card__title { text-align: center; }
+  /* The medal is not boxed: in the responsive layout it stacks centred as
+     the medal artwork, then the «مدال مهارتی» heading, then the medal name. */
+  .sp-medal-card { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; text-align: center; }
+  .sp-medal-card .profile-medal { display: contents; animation: none; }
+  .sp-medal-card__title { order: 2; margin: 0; }
+  .sp-medal-card .profile-medal__art { order: 1; }
+  .sp-medal-card .profile-medal__copy { order: 3; justify-items: center; }
   .sp-about-card { text-align: center; }
   .sp-about-card h2,
   .sp-about-card p { text-align: center; }
