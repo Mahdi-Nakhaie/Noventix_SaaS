@@ -339,7 +339,7 @@ function payment_checkout(): void {
         echo '<header class="sub-plan-head"><h2>'.h($p['name']).'</h2><span class="sub-plan-tag">'.h($p['tag']).'</span></header>';
         echo '<p class="sub-plan-summary">'.h($p['summary']).'</p>';
         echo '<div class="sub-plan-price">'.($isFree
-            ? 'رایگان<small>برای همیشه</small>'
+            ? 'رایگان'
             : money((int)$p['price']).'<small>/ '.plan_period_label().'</small>').'</div>';
         echo '<ul class="sub-plan-features">';
         foreach (plan_features($key) as $feature) echo '<li>'.h($feature).'</li>';
