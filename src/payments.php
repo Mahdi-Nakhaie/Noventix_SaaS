@@ -323,7 +323,6 @@ function payment_callback(): never {
 function payment_checkout(): void {
     global $plan;
     $ready=payment_available();
-    echo '<div class="sub-hero"><div><span class="eyebrow">اشتراک Noventix</span><h1>پلن مناسب مسیرت را انتخاب کن</h1><p>هر پلن دسترسی به بخشی از محتوای منتشرشده را باز می‌کند. اشتراک '.h(plan_period_phrase()).' است و پس از تأیید پرداخت فعال می‌شود.</p></div><div class="sub-current"><span>پلن فعلی</span><strong>'.h(PLANS[$plan]['name']).'</strong></div></div>';
     // Both plans are shown, Free first. Free is the base every account starts
     // on, so it is not for sale: its card states the plan and marks itself as
     // the current one when it is, instead of offering a purchase that does not
@@ -337,7 +336,6 @@ function payment_checkout(): void {
         $featured=$key==='pro';
         echo '<article class="sub-plan'.($featured?' is-featured':'').($isFree?' is-free-plan':'').'" data-plan="'.h($key).'">';
         if ($featured) echo '<span class="sub-plan-flag">پیشنهاد ما</span>';
-        if ($isFree && $plan==='free') echo '<span class="sub-plan-flag sub-plan-flag--current">پلن فعلی شما</span>';
         echo '<header class="sub-plan-head"><h2>'.h($p['name']).'</h2><span class="sub-plan-tag">'.h($p['tag']).'</span></header>';
         echo '<p class="sub-plan-summary">'.h($p['summary']).'</p>';
         echo '<div class="sub-plan-price">'.($isFree
