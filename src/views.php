@@ -199,7 +199,7 @@ function page_gone(): void {
    stylesheet or script tag, and no inline script. Sections that pull their own
    assets (workspace, darycheh, challenges, projects) stay out and are always
    loaded as a full page, so nothing silently loses its behaviour. */
-const PANEL_SPA_SECTIONS = ['','profile','learning','community','subscription','activity','settings'];
+const PANEL_SPA_SECTIONS = ['','learning','community','subscription','activity','settings'];
 
 function panel_nav_groups(array $me): array {
     $role=$me['role'];
@@ -207,7 +207,7 @@ function panel_nav_groups(array $me): array {
         'فضای یادگیری'=>['dashboard'=>'نمای کلی','dashboard/learning'=>'مسیر یادگیری','dashboard/challenges'=>'چالش‌ها'],
         'ابزارها'=>['dashboard/workspace'=>'میزکار پایتون','dashboard/darycheh'=>'دریچه'],
         'جامعه و پشتیبانی'=>['dashboard/community'=>'انجمن','messages'=>'پیام‌ها','dashboard/help'=>'مرکز راهنما','dashboard/support'=>'پشتیبانی'],
-        'حساب من'=>['dashboard/profile'=>'پروفایل','member/'.$me['id']=>'پروفایل مهارتی','dashboard/gamification'=>'قلمرو من','dashboard/gamification/nexa'=>'کیف پول NEXA','dashboard/gamification/achievements'=>'دستاوردهای من','dashboard/gamification/progress'=>'پیشرفت من','dashboard/activity'=>'فعالیت و Streak','dashboard/subscription'=>'اشتراک','dashboard/settings'=>'تنظیمات'],
+        'حساب من'=>['member/'.$me['id']=>'پروفایل مهارتی','dashboard/gamification'=>'قلمرو من','dashboard/gamification/nexa'=>'کیف پول NEXA','dashboard/gamification/achievements'=>'دستاوردهای من','dashboard/gamification/progress'=>'پیشرفت من','dashboard/activity'=>'فعالیت و Streak','dashboard/subscription'=>'اشتراک','dashboard/settings'=>'تنظیمات'],
     ];
     if (!COMMERCE_ENABLED) {
         foreach ($groups as $title=>$group) {
@@ -249,8 +249,8 @@ function panel_nav(): void {
     $role=$me['role'];
     if ($role==='admin') { admin_nav(); return; }
     $items=$role==='admin'
-        ? ['dashboard'=>'Overview','dashboard/users'=>'کاربران','dashboard/users-new'=>'کاربران جدید','dashboard/courses'=>'Courses & Lessons','dashboard/catalog'=>'پروژه‌ها','dashboard/challenges'=>'چالش‌ها','dashboard/subscriptions'=>'اشتراک‌ها','dashboard/payments'=>'پرداخت‌ها','dashboard/community'=>'Community','dashboard/support'=>'پشتیبانی','dashboard/announcements'=>'اعلان‌ها','dashboard/gamification'=>'Gamification','dashboard/analytics'=>'Analytics','dashboard/content'=>'Content','dashboard/glossary'=>'واژه‌نامه','dashboard/profile'=>'پروفایل','dashboard/settings'=>'System Settings']
-        : ['dashboard'=>'نمای کلی','dashboard/learning'=>'مسیر یادگیری','dashboard/challenges'=>'چالش‌ها','dashboard/community'=>'انجمن','messages'=>'پیام‌ها','dashboard/subscription'=>'اشتراک','dashboard/support'=>'پشتیبانی','dashboard/gamification'=>'قلمرو من','dashboard/gamification/nexa'=>'کیف پول NEXA','dashboard/gamification/achievements'=>'دستاوردهای من','dashboard/gamification/progress'=>'پیشرفت من','dashboard/activity'=>'فعالیت و Streak','dashboard/profile'=>'پروفایل','dashboard/settings'=>'تنظیمات'];
+        ? ['dashboard'=>'Overview','dashboard/users'=>'کاربران','dashboard/users-new'=>'کاربران جدید','dashboard/courses'=>'Courses & Lessons','dashboard/catalog'=>'پروژه‌ها','dashboard/challenges'=>'چالش‌ها','dashboard/subscriptions'=>'اشتراک‌ها','dashboard/payments'=>'پرداخت‌ها','dashboard/community'=>'Community','dashboard/support'=>'پشتیبانی','dashboard/announcements'=>'اعلان‌ها','dashboard/gamification'=>'Gamification','dashboard/analytics'=>'Analytics','dashboard/content'=>'Content','dashboard/glossary'=>'واژه‌نامه','dashboard/settings'=>'System Settings']
+        : ['dashboard'=>'نمای کلی','dashboard/learning'=>'مسیر یادگیری','dashboard/challenges'=>'چالش‌ها','dashboard/community'=>'انجمن','messages'=>'پیام‌ها','dashboard/subscription'=>'اشتراک','dashboard/support'=>'پشتیبانی','dashboard/gamification'=>'قلمرو من','dashboard/gamification/nexa'=>'کیف پول NEXA','dashboard/gamification/achievements'=>'دستاوردهای من','dashboard/gamification/progress'=>'پیشرفت من','dashboard/activity'=>'فعالیت و Streak','dashboard/settings'=>'تنظیمات'];
     $items['dashboard/workspace']='میزکار پایتون';
     $items['dashboard/darycheh']='دریچه';
     if ($role!=='admin') $items['dashboard/help']='مرکز راهنما';
@@ -267,7 +267,7 @@ function panel_nav(): void {
         'dashboard'=>'grid','dashboard/learning'=>'route','dashboard/challenges'=>'flag',
         'dashboard/workspace'=>'terminal','dashboard/darycheh'=>'window',
         'dashboard/community'=>'users','messages'=>'mail','dashboard/support'=>'lifebuoy','dashboard/help'=>'note',
-        'dashboard/profile'=>'user','dashboard/gamification'=>'award','dashboard/gamification/nexa'=>'card','dashboard/gamification/achievements'=>'trophy','dashboard/gamification/progress'=>'chart','dashboard/activity'=>'calendar',
+        'dashboard/gamification'=>'award','dashboard/gamification/nexa'=>'card','dashboard/gamification/achievements'=>'trophy','dashboard/gamification/progress'=>'chart','dashboard/activity'=>'calendar',
         'dashboard/subscription'=>'card','dashboard/settings'=>'gear','member/'.$me['id']=>'badge',
     ];
     $current=panel_section_label($path);
@@ -338,7 +338,7 @@ function admin_nav(): void {
         'مدیریت'=>['dashboard'=>'نمای کلی','dashboard/users'=>'کاربران','dashboard/users-new'=>'ثبت‌نام‌های جدید','dashboard/analytics'=>'آمار و گزارش‌ها'],
         'آموزش و محتوا'=>['dashboard/courses'=>'دوره‌ها و درس‌ها','dashboard/catalog'=>'پروژه‌ها','dashboard/challenges'=>'چالش‌ها','dashboard/workspace-templates'=>'تمرین‌های پایتون','dashboard/darycheh-manage'=>'سناریوهای دریچه','dashboard/content'=>'محتوا','dashboard/glossary'=>'واژه‌نامه'],
         'ارتباط با کاربران'=>['dashboard/community'=>'انجمن','dashboard/support'=>'پشتیبانی','dashboard/messages'=>'پیام‌های تماس','dashboard/announcements'=>'اعلان‌ها'],
-        'حساب و ابزارها'=>['dashboard/workspace'=>'میزکار پایتون','dashboard/darycheh'=>'دریچه','dashboard/gamification'=>'دستاوردها و پیشرفت','dashboard/profile'=>'پروفایل من','dashboard/settings'=>'تنظیمات سامانه'],
+        'حساب و ابزارها'=>['dashboard/workspace'=>'میزکار پایتون','dashboard/darycheh'=>'دریچه','dashboard/gamification'=>'دستاوردها و پیشرفت','dashboard/settings'=>'تنظیمات سامانه'],
     ];
     if (COMMERCE_ENABLED) $groups['امور مالی']=['dashboard/subscriptions'=>'اشتراک‌ها','dashboard/payments'=>'پرداخت‌ها'];
     $current='مدیریت';
@@ -952,24 +952,10 @@ function panel(string $sub): void {
         echo '</section></div>';
 
         echo '<div class="pn-grid-2"><section class="pn-card"><h2>اطلاعات حساب</h2><div class="pn-account-id">'.profile_avatar_html((string)($me['profile_image'] ?? ''),(string)$me['name'],'profile-avatar pn-account-id__avatar',56).'<dl class="pn-account-list"><div><dt>نام و نام خانوادگی</dt><dd>'.h(trim((string)$me['name'])!==''?$me['name']:'ثبت نشده').'</dd></div><div><dt>شمارهٔ موبایل</dt><dd dir="ltr">'.h(trim((string)$me['phone'])!==''?$me['phone']:'ثبت نشده').'</dd></div></dl></div>';
-        echo '<div class="pn-account-actions">'; linkto('dashboard/profile','ویرایش پروفایل','pn-btn pn-btn--ghost'); linkto('dashboard/settings','تنظیمات حساب','pn-btn pn-btn--ghost'); echo '</div>';
+        echo '<div class="pn-account-actions">'; linkto('dashboard/settings','تنظیمات حساب','pn-btn pn-btn--ghost'); echo '</div>';
         echo '</section><section class="pn-card"><h2>سؤالی داری؟</h2><p>برای مشکل حساب، پرداخت یا محتوا یک درخواست ثبت کن تا با سابقهٔ حسابت بررسی شود.</p>';
         linkto('dashboard/support','مرکز پشتیبانی','pn-btn pn-btn--ghost');
         echo '</section></div>';
-    } elseif ($sub==='profile') {
-        panel_head('پروفایل من','اطلاعات حساب و خلاصهٔ مهارت شما.');
-        $summary=skill_profile_for((int)$me['id']);
-        echo '<div class="profile-head"><div>'.profile_avatar_html((string)($me['profile_image'] ?? ''),(string)$me['name'],'profile-avatar profile-head__avatar',72).'<div><h2>'.h($me['name'] ?: 'کاربر Noventix').'</h2><p class="muted">'.h($me['phone']).' · سطح '.fa($summary['level']['level']).' · '.fa($summary['level']['xp']).' XP</p><p class="muted">'.h($role==='admin'?'مدیر پلتفرم':($role==='owner'?'مالک پلتفرم':'سازنده‌ای در مسیر یادگیری هوش مصنوعی')).'</p></div></div>';
-        echo '<div class="profile-head__actions">'; linkto('member/'.$me['id'],'دیدن پروفایل مهارتی','btn btn-primary'); linkto('dashboard/settings','تنظیمات حساب','btn btn-outline'); echo '</div>';
-        echo '</div><div class="panel-card"><span class="eyebrow">خلاصه مهارت</span><h2>پیشرفت ثبت‌شده</h2><div class="profile-summary-stats">';
-        foreach ([['XP',fa($summary['level']['xp'])],['پروژه تأییدشده',fa(count($summary['completions']))],['درس تکمیل‌شده',fa($summary['lessons'])],['پیام خوانده‌نشده',fa(messages_unread((int)$me['id']))]] as [$label,$value]) echo '<div class="skill-stat"><span>'.h($label).'</span><strong>'.h($value).'</strong></div>';
-        echo '</div><div class="profile-summary-links">'; linkto('messages','پیام‌های من','btn btn-outline'); linkto('learners','جامعه یادگیرندگان','btn btn-outline'); echo '</div></div>';
-        echo '<div class="panel-card narrow">'; form_start('profile/account','stack-form'); echo '<label>نام نمایشی<input name="name" maxlength="100" minlength="2" required value="'.h($me['name']).'" placeholder="نام شما"></label><label>دربارهٔ من<textarea name="bio" maxlength="600" rows="5" placeholder="دربارهٔ مسیر یادگیری، علاقه‌مندی‌ها و مهارت‌هایت بنویس...">'.h((string)($me['bio'] ?? '')).'</textarea><span class="fine-print">حداکثر ۶۰۰ نویسه؛ این متن در پروفایل مهارتی شما نمایش داده می‌شود.</span></label><label>ایمیل (اختیاری)<input type="email" dir="ltr" name="email" maxlength="255" placeholder="you@example.com"></label><label>شماره موبایل<input dir="ltr" disabled value="'.h($me['phone']).'"></label><button class="btn btn-primary">ذخیره تغییرات</button></form><p class="fine-print">شماره موبایل شناسه ورود شماست و از این صفحه قابل تغییر نیست.</p></div>';
-        if ($role==='student') {
-            echo '<section class="panel-card account-danger"><h2>حذف کامل حساب</h2><p>حساب، پروفایل مهارتی، پروژه‌ها، پیشرفت آموزشی، پست‌ها، پاسخ‌ها، پیام‌ها و اطلاعات وابستهٔ شما برای همیشه حذف می‌شوند. ابتدا اجراها و دانلودهای فعال میزکار را متوقف کنید. این کار برگشت‌پذیر نیست.</p><details><summary>می‌خواهم حسابم را حذف کنم</summary>';
-            form_start('account/delete','stack-form');
-            echo '<label>رمز عبور فعلی<input type="password" name="password" dir="ltr" autocomplete="current-password" required></label><label>برای تأیید، عبارت «حذف حساب» را بنویسید<input name="confirmation" required autocomplete="off" placeholder="حذف حساب"></label><button class="btn btn-danger">حذف دائمی حساب و اطلاعات من</button></form></details></section>';
-        }
     } elseif ($sub==='subscription' && $role!=='admin') {
         $st=entitlement_subscription_state($me);
         panel_head('اشتراک من','پلن فعلی: '.PLANS[$st['plan']]['name']);

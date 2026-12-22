@@ -43,19 +43,28 @@ body.is-panel:not(.is-admin) .as-card__head--row h2 { margin: 0; }
 
 body.is-panel:not(.is-admin) .as-card__head h2 {
   margin: 2px 0 0;
-  font-size: var(--pn-text-title);
-  line-height: var(--pn-lh-title);
+  font-size: 1.3125rem;
+  line-height: 1.55;
 }
 
 body.is-panel:not(.is-admin) .as-card__head p {
   margin: var(--nv-s1) 0 0;
   max-inline-size: 60ch;
   color: var(--pn-muted);
-  font-size: var(--pn-text-small);
-  line-height: 1.8;
+  font-size: 1rem;
+  line-height: 1.75;
 }
 
 body.is-panel:not(.is-admin) .as-card__actions { margin-block-start: var(--nv-s4); }
+
+/* Card-level actions follow the same smaller reading size as the cards. */
+body.is-panel:not(.is-admin) .as-card .pp-btn {
+  min-block-size: 46px;
+  padding: 0.5rem var(--nv-s4);
+  font-size: 1.0625rem;
+}
+
+body.is-panel:not(.is-admin) .as-card .pp-btn--sm { min-block-size: 44px; padding: 0.45rem var(--nv-s3); font-size: 1rem; }
 
 /* --- Profile image card --------------------------------------------------- */
 /* The current picture sits on the right, the edit action on the left. */
@@ -108,13 +117,13 @@ body.is-panel:not(.is-admin) .as-facts--stack > div:first-child { padding-block-
 
 body.is-panel:not(.is-admin) .as-facts dt {
   color: var(--pn-muted);
-  font-size: var(--pn-text-small);
+  font-size: 1rem;
 }
 
 body.is-panel:not(.is-admin) .as-facts dd {
   margin: 2px 0 0;
   color: var(--pn-ink);
-  font-size: var(--pn-text-body);
+  font-size: 1.125rem;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -143,13 +152,13 @@ body.is-panel:not(.is-admin) .as-field {
 
 body.is-panel:not(.is-admin) .as-field > span {
   color: var(--pn-ink);
-  font-size: var(--pn-text-body);
+  font-size: 1.0625rem;
   font-weight: 600;
 }
 
 body.is-panel:not(.is-admin) .as-field > small {
   color: var(--pn-muted);
-  font-size: var(--pn-text-small);
+  font-size: 1rem;
   line-height: 1.7;
 }
 
@@ -160,7 +169,7 @@ body.is-panel:not(.is-admin) .as-form__message {
   border: 1px solid var(--nv-info-line);
   background: var(--nv-info-soft);
   color: var(--nv-info);
-  font-size: var(--pn-text-small);
+  font-size: 1rem;
   line-height: 1.7;
 }
 
@@ -182,7 +191,7 @@ body.is-panel:not(.is-admin) .as-link {
   border-radius: var(--nv-r-md);
   background: var(--nv-surface-2);
   color: var(--pn-ink);
-  font-size: var(--pn-text-body);
+  font-size: 1.0625rem;
   font-weight: 600;
   text-decoration: none;
   transition: border-color var(--pn-mo-hover) var(--pn-mo-ease), background-color var(--pn-mo-hover) var(--pn-mo-ease), color var(--pn-mo-hover) var(--pn-mo-ease);
@@ -222,9 +231,23 @@ body.is-panel:not(.is-admin) .as-link--button:hover svg { color: inherit; }
 body.is-panel:not(.is-admin) .as-note {
   margin: var(--nv-s3) 0 0;
   color: var(--pn-muted);
-  font-size: var(--pn-text-small);
+  font-size: 1rem;
   line-height: 1.8;
 }
+
+/* --- Danger card (delete the account) ------------------------------------ */
+body.is-panel:not(.is-admin) .as-card--danger { border-color: var(--nv-danger-line); }
+body.is-panel:not(.is-admin) .as-card--danger .as-card__head h2 { color: var(--nv-danger); }
+
+body.is-panel:not(.is-admin) .as-btn--danger-outline {
+  border-color: var(--nv-danger-line);
+  background: var(--nv-surface-1);
+  color: var(--nv-danger);
+}
+body.is-panel:not(.is-admin) .as-btn--danger-outline:hover { background: var(--nv-danger-soft); border-color: var(--nv-danger); color: var(--nv-danger); }
+
+body.is-panel:not(.is-admin) .as-btn--danger-solid { background: var(--nv-danger); color: #fff; }
+body.is-panel:not(.is-admin) .as-btn--danger-solid:hover { background: var(--nv-danger); filter: brightness(0.94); color: #fff; }
 
 /* --- Edit-account and change-password dialogs ---------------------------- */
 body.is-panel:not(.is-admin) .as-edit { gap: var(--nv-s5); }
@@ -264,14 +287,14 @@ body.is-panel:not(.is-admin) .as-editor__pick {
 body.is-panel:not(.is-admin) .as-editor__pick:hover { border-color: var(--pn-brand); }
 body.is-panel:not(.is-admin) .as-editor__pick svg { flex: none; color: var(--pn-brand); }
 body.is-panel:not(.is-admin) .as-editor__pick span { display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; }
-body.is-panel:not(.is-admin) .as-editor__pick strong { font-size: var(--pn-text-body); font-weight: 700; }
-body.is-panel:not(.is-admin) .as-editor__pick small { color: var(--pn-muted); font-size: var(--pn-text-small); line-height: 1.7; }
+body.is-panel:not(.is-admin) .as-editor__pick strong { font-size: 1.125rem; font-weight: 700; }
+body.is-panel:not(.is-admin) .as-editor__pick small { color: var(--pn-muted); font-size: 1rem; line-height: 1.7; }
 
 body.is-panel:not(.is-admin) .as-editor__pick:focus-within { outline: 2px solid var(--pn-brand); outline-offset: 2px; }
 
 body.is-panel:not(.is-admin) .as-editor__work {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 13.5rem;
+  grid-template-columns: minmax(0, 1fr) 17rem;
   gap: var(--nv-s5);
   align-items: start;
 }
@@ -344,7 +367,7 @@ body.is-panel:not(.is-admin) .as-editor__preview {
   background: var(--nv-surface-2);
 }
 
-body.is-panel:not(.is-admin) .as-editor__preview span { color: var(--pn-muted); font-size: var(--pn-text-small); }
+body.is-panel:not(.is-admin) .as-editor__preview span { color: var(--pn-muted); font-size: 1rem; }
 
 body.is-panel:not(.is-admin) .as-editor__preview canvas {
   inline-size: 96px;
@@ -357,7 +380,7 @@ body.is-panel:not(.is-admin) .as-editor__preview canvas {
 body.is-panel:not(.is-admin) .as-editor__controls { display: flex; flex-direction: column; gap: var(--nv-s3); }
 
 body.is-panel:not(.is-admin) .as-zoom { display: flex; flex-direction: column; gap: 6px; }
-body.is-panel:not(.is-admin) .as-zoom > label { color: var(--pn-ink); font-size: var(--pn-text-small); font-weight: 600; }
+body.is-panel:not(.is-admin) .as-zoom > label { color: var(--pn-ink); font-size: 1rem; font-weight: 600; }
 
 body.is-panel:not(.is-admin) .as-zoom__row { display: flex; align-items: center; gap: var(--nv-s2); }
 
@@ -391,7 +414,25 @@ body.is-panel:not(.is-admin) .as-tool:hover { border-color: var(--nv-purple-line
 body.is-panel:not(.is-admin) .as-tool:focus-visible { outline: 2px solid var(--pn-brand); outline-offset: 2px; }
 body.is-panel:not(.is-admin) .as-tool:disabled { opacity: 0.5; cursor: not-allowed; }
 
-body.is-panel:not(.is-admin) .as-editor__tools { display: flex; flex-wrap: wrap; gap: var(--nv-s2); }
+/* Rotate and reset share one row with the same width, whatever the label
+   length, so the pair reads as two equal controls. */
+body.is-panel:not(.is-admin) .as-editor__tools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--nv-s2);
+}
+
+body.is-panel:not(.is-admin) .as-editor__tools .pp-btn {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 44px;
+  padding-inline: 0.5rem;
+  gap: 6px;
+  font-size: 0.9375rem;
+  white-space: nowrap;
+}
+
+body.is-panel:not(.is-admin) .as-editor__tools .pp-btn svg { flex: none; inline-size: 16px; block-size: 16px; }
 
 body.is-panel:not(.is-admin) .as-editor__foot { flex-wrap: wrap; }
 body.is-panel:not(.is-admin) .as-editor__spacer { flex: 1 1 auto; }

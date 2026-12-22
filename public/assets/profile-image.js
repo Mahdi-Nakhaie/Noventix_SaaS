@@ -37,9 +37,11 @@
     bio: "معرفی کوتاه حداکثر ۶۰۰ نویسه می‌تواند باشد.",
     dirty: "تغییرات ذخیره‌نشده دارید. بدون ذخیره ببندید؟",
     saving: "در حال ذخیرهٔ تغییرات…",
-    imageSaving: "در حال ذخیرهٔ تصویر…",
-    imageRemoving: "در حال حذف تصویر…",
+    email: "ایمیل معتبر وارد کنید.",
     exportFail: "آماده‌سازی تصویر ممکن نشد؛ دوباره تلاش کنید.",
+    deletePassword: "رمز عبور فعلی را وارد کنید.",
+    deletePhrase: "برای تأیید، عبارت «حذف حساب» را دقیقاً وارد کنید.",
+    confirmation: "حذف حساب",
     passwordCurrent: "رمز عبور فعلی را وارد کنید.",
     passwordLength: "رمز عبور جدید باید بین ۸ تا ۷۲ نویسه باشد.",
     passwordMatch: "تکرار رمز عبور جدید مطابقت ندارد.",
@@ -56,6 +58,9 @@
   function editDialog() { return byId("dialog[data-account-edit]"); }
   function imageDialog() { return byId("[data-account-image-dialog]"); }
   function passwordDialog() { return byId("[data-account-password-dialog]"); }
+  function imageRemoveConfirm() { return byId("[data-account-image-remove-confirm]"); }
+  function deleteConfirm() { return byId("[data-account-delete-confirm]"); }
+  function deleteDialog() { return byId("[data-account-delete-dialog]"); }
 
   function field(form, name) { return form ? form.querySelector('[name="' + name + '"]') : null; }
 
@@ -93,7 +98,7 @@
 
   function captureBaseline(form) {
     var values = {};
-    ["first_name", "last_name", "bio"].forEach(function (name) {
+    ["first_name", "last_name", "email", "bio"].forEach(function (name) {
       var el = field(form, name);
       values[name] = el ? el.value : "";
     });
@@ -169,6 +174,22 @@
       return false;
     }
     if (bio) bio.removeAttribute("aria-invalid");
+
+    // The email is optional: empty is fine, a filled value must look like an
+    // address; the server validates it again.
+    var email = field(form, "email");
+    if (email) {
+      var emailValue = email.value.trim();
+      var emailLen = Array.from(emailValue).length;
+      var emailOk = emailValue === "" || (emailLen <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailValue));
+      if (emailOk) email.removeAttribute("aria-invalid");
+      else {
+        email.setAttribute("aria-invalid", "true");
+        message(box, TEXT.email, "error");
+        email.focus();
+        return false;
+      }
+    }
     return true;
   }
 
@@ -534,9 +555,30 @@
     }
     var remove = dlg.querySelector("[data-account-image-remove]");
     if (remove) remove.disabled = !dlg.hasAttribute("data-account-has-image");
+    var removeForm = dlg.querySelector("[data-account-image-remove-form]");
+    if (removeForm) markBusy(removeForm, false);
     dlg.showModal();
     var current = dlg.getAttribute("data-account-current-image") || "";
     if (current) loadUrl(dlg, current);
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Delete-account form
+   * ------------------------------------------------------------------ */
+
+  function openDelete(dlg) {
+    var form = dlg.querySelector("[data-account-delete-form]");
+    if (form) {
+      if (typeof form.reset === "function") form.reset();
+      form.querySelectorAll("[aria-invalid]").forEach(function (el) { el.removeAttribute("aria-invalid"); });
+      message(form.querySelector("[data-account-delete-message]"), "");
+      markBusy(form, false);
+      var submit = form.querySelector("[data-account-delete-submit]");
+      if (submit) submit.disabled = false;
+    }
+    dlg.showModal();
+    var password = form ? field(form, "password") : null;
+    if (password) password.focus();
   }
 
   /* ------------------------------------------------------------------ *
@@ -589,6 +631,68 @@
       return;
     }
 
+    // "Remove picture" asks first in the shared warning card; only its red
+    // button submits the hidden remove form.
+    var removeOpen = target.closest("[data-account-image-remove]");
+    if (removeOpen) {
+      var removeHost = removeOpen.closest("[data-account-image-dialog]");
+      var removeCard = imageRemoveConfirm();
+      if (removeHost && removeHost.hasAttribute("data-account-has-image") && removeCard && typeof removeCard.showModal === "function") {
+        event.preventDefault();
+        removeCard.showModal();
+        var removeCancelBtn = removeCard.querySelector("[data-account-image-remove-cancel]");
+        if (removeCancelBtn) removeCancelBtn.focus();
+      }
+      return;
+    }
+
+    var removeCancel = target.closest("[data-account-image-remove-cancel]");
+    if (removeCancel) {
+      var removeCardHost = removeCancel.closest("dialog");
+      if (removeCardHost) removeCardHost.close();
+      return;
+    }
+
+    // Delete account: the trigger opens the warning card first; "continue"
+    // then opens the password + confirmation-phrase form.
+    var deleteOpen = target.closest("[data-account-delete-open]");
+    if (deleteOpen) {
+      var deleteCard = deleteConfirm();
+      if (deleteCard && typeof deleteCard.showModal === "function") {
+        event.preventDefault();
+        deleteCard.showModal();
+        var deleteCancelBtn = deleteCard.querySelector("[data-account-delete-cancel]");
+        if (deleteCancelBtn) deleteCancelBtn.focus();
+      }
+      return;
+    }
+
+    var deleteCancel = target.closest("[data-account-delete-cancel]");
+    if (deleteCancel) {
+      var deleteCardHost = deleteCancel.closest("dialog");
+      if (deleteCardHost) deleteCardHost.close();
+      return;
+    }
+
+    var deleteProceed = target.closest("[data-account-delete-proceed]");
+    if (deleteProceed) {
+      var deleteCardHost2 = deleteProceed.closest("dialog");
+      var deleteFormDlg = deleteDialog();
+      if (deleteCardHost2) deleteCardHost2.close();
+      if (deleteFormDlg && typeof deleteFormDlg.showModal === "function") openDelete(deleteFormDlg);
+      return;
+    }
+
+    var deleteClose = target.closest("[data-account-delete-close]");
+    if (deleteClose) {
+      var deleteFormHost = deleteClose.closest("[data-account-delete-dialog]");
+      if (deleteFormHost) {
+        var deleteForm = deleteFormHost.querySelector("[data-account-delete-form]");
+        if (!isBusy(deleteForm)) { event.preventDefault(); deleteFormHost.close(); }
+      }
+      return;
+    }
+
     var ed = target.closest("[data-account-image-dialog]");
     if (!ed) return;
 
@@ -629,6 +733,11 @@
     } else if (el.matches("[data-account-image-dialog]")) {
       var imgForm = el.querySelector("[data-account-image-form]");
       if (!isBusy(imgForm)) el.close();
+    } else if (el.matches("[data-account-confirm]")) {
+      el.close();
+    } else if (el.matches("[data-account-delete-dialog]")) {
+      var deleteForm = el.querySelector("[data-account-delete-form]");
+      if (!isBusy(deleteForm)) el.close();
     }
   });
 
@@ -745,7 +854,6 @@
       markBusy(form, true);
       var save = form.querySelector("[data-account-image-save]");
       if (save) save.disabled = true;
-      imageMessage(dlg, TEXT.imageSaving, "info");
       return;
     }
 
@@ -756,7 +864,34 @@
       var host = form.closest("[data-account-image-dialog]") || byId("[data-account-image-dialog]");
       var remove = host ? host.querySelector("[data-account-image-remove]") : null;
       if (remove) remove.disabled = true;
-      imageMessage(host, TEXT.imageRemoving, "info");
+      var removeCard = imageRemoveConfirm();
+      var removeConfirmBtn = removeCard ? removeCard.querySelector("[data-account-image-remove-confirm]") : null;
+      if (removeConfirmBtn) removeConfirmBtn.disabled = true;
+      return;
+    }
+
+    // --- Delete-account form -------------------------------------------
+    if (form.matches("[data-account-delete-form]")) {
+      if (isBusy(form)) { event.preventDefault(); return; }
+      var deleteBox = form.querySelector("[data-account-delete-message]");
+      var password = field(form, "password");
+      var phrase = field(form, "confirmation");
+      [password, phrase].forEach(function (el) { if (el) el.removeAttribute("aria-invalid"); });
+      if (!password || password.value === "") {
+        event.preventDefault();
+        if (password) { password.setAttribute("aria-invalid", "true"); password.focus(); }
+        message(deleteBox, TEXT.deletePassword, "error");
+        return;
+      }
+      if (!phrase || phrase.value !== TEXT.confirmation) {
+        event.preventDefault();
+        if (phrase) { phrase.setAttribute("aria-invalid", "true"); phrase.focus(); }
+        message(deleteBox, TEXT.deletePhrase, "error");
+        return;
+      }
+      markBusy(form, true);
+      var deleteSubmit = form.querySelector("[data-account-delete-submit]");
+      if (deleteSubmit) deleteSubmit.disabled = true;
       return;
     }
   });
@@ -777,6 +912,11 @@
       if (!isBusy(dlg.querySelector("[data-account-image-form]"))) dlg.close();
     } else if (dlg.matches("[data-account-password-dialog]")) {
       if (isBusy(dlg.querySelector("[data-account-password-form]"))) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    } else if (dlg.matches("[data-account-delete-dialog]")) {
+      if (isBusy(dlg.querySelector("[data-account-delete-form]"))) {
         event.preventDefault();
         event.stopImmediatePropagation();
       }
