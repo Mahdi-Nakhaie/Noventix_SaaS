@@ -35,7 +35,7 @@ function account_valid_name_part(string $value): bool {
    string itself, so the endpoint cannot be turned into an open redirect. */
 function account_return_to(array $post,string $default='dashboard/settings'): string {
     $to=trim((string)($post['return_to'] ?? ''));
-    return in_array($to,['dashboard/settings','dashboard/profile'],true) ? $to : $default;
+    return $to==='dashboard/settings' ? $to : $default;
 }
 
 /* True when the form explicitly names another account. Handlers refuse it
@@ -82,13 +82,15 @@ function account_update_profile(array $user,array $post,array $files,?string &$e
             return false;
         }
     }
-    // The older profile form still carries an optional email field; it is
-    // validated for compatibility and not stored (the account has no email
-    // column).
-    $email=trim((string)($post['email'] ?? ''));
-    if ($email!=='' && !filter_var($email,FILTER_VALIDATE_EMAIL)) {
-        $error='ایمیل معتبر وارد کنید.';
-        return false;
+    // The email is optional: an empty field clears it, a filled one must be a
+    // valid address. It is only contact information, never a login identifier.
+    $email=(string)($user['email'] ?? '');
+    if (array_key_exists('email',$post)) {
+        $email=trim((string)$post['email']);
+        if ($email!=='' && (mb_strlen($email)>254 || !filter_var($email,FILTER_VALIDATE_EMAIL))) {
+            $error='ایمیل معتبر وارد کنید.';
+            return false;
+        }
     }
 
     $current=(string)($user['profile_image'] ?? '');
@@ -106,8 +108,8 @@ function account_update_profile(array $user,array $post,array $files,?string &$e
     $finalImage=$newName ?? ($remove ? '' : $current);
 
     try {
-        q('UPDATE users SET name=?,first_name=?,last_name=?,bio=?,profile_image=? WHERE id=?',
-            [$name,$first,$last,$bio,$finalImage,$userId]);
+        q('UPDATE users SET name=?,first_name=?,last_name=?,bio=?,email=?,profile_image=? WHERE id=?',
+            [$name,$first,$last,$bio,$email,$finalImage,$userId]);
     } catch (Throwable $e) {
         if ($newName!==null) @unlink(profile_image_directory().'/'.$newName);
         $error='ذخیرهٔ تغییرات ممکن نشد. دوباره تلاش کنید.';

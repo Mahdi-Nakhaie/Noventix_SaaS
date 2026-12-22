@@ -933,6 +933,7 @@ function db(): PDO {
         $hasAccountNames=false;
         $hasDirectoryVisible=false;
         $hasProfileVisible=false;
+        $hasAccountEmail=false;
         for ($i=0; $i<$userColumns->columnCount(); $i++) {
             $name=$userColumns->getColumnMeta($i)['name'];
             if ($name==='phone_verified_at') $hasVerification=true;
@@ -941,6 +942,7 @@ function db(): PDO {
             if ($name==='first_name') $hasAccountNames=true;
             if ($name==='directory_visible') $hasDirectoryVisible=true;
             if ($name==='profile_visible') $hasProfileVisible=true;
+            if ($name==='email') $hasAccountEmail=true;
         }
         if (!$hasAcquisitionSource) $db->exec("ALTER TABLE users ADD COLUMN acquisition_source ".($driver==='mysql' ? "VARCHAR(64) NOT NULL DEFAULT 'Unknown'" : "TEXT NOT NULL DEFAULT 'Unknown'"));
         if (!$hasAcquisitionCampaign) $db->exec('ALTER TABLE users ADD COLUMN acquisition_campaign '.($driver==='mysql' ? 'VARCHAR(64) NULL DEFAULT NULL' : 'TEXT DEFAULT NULL'));
@@ -957,6 +959,9 @@ function db(): PDO {
         }
         if (!$hasDirectoryVisible) $db->exec('ALTER TABLE users ADD COLUMN directory_visible '.($driver==='mysql' ? 'TINYINT(1) NOT NULL DEFAULT 1' : 'INTEGER NOT NULL DEFAULT 1'));
         if (!$hasProfileVisible) $db->exec('ALTER TABLE users ADD COLUMN profile_visible '.($driver==='mysql' ? 'TINYINT(1) NOT NULL DEFAULT 1' : 'INTEGER NOT NULL DEFAULT 1'));
+        // Account settings (migration 047): an optional email the member may
+        // enter in the edit-account modal; empty by default.
+        if (!$hasAccountEmail) $db->exec('ALTER TABLE users ADD COLUMN email '.($driver==='mysql' ? "VARCHAR(255) NOT NULL DEFAULT ''" : "TEXT NOT NULL DEFAULT ''"));
         $courseColumns=$db->query('SELECT * FROM courses LIMIT 0');
         $hasCourseDuration=false;
         for ($i=0; $i<$courseColumns->columnCount(); $i++) if ($courseColumns->getColumnMeta($i)['name']==='estimated_duration_minutes') $hasCourseDuration=true;

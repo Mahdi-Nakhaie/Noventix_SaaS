@@ -506,6 +506,9 @@ function route(): void {
     if (preg_match('~^dashboard/(users|users-new|courses|catalog|subscriptions|messages|analytics|payments|announcements|content|glossary|glossary/new|glossary/edit)$~D',$path)) require_admin();
     if ($path==='dashboard' || str_starts_with($path,'dashboard/')) {
         $sub=str_starts_with($path,'dashboard/') ? substr($path,10) : '';
+        // The old profile page was merged into Account Settings, so a saved
+        // bookmark or an old link lands on the one place that edits an account.
+        if ($sub==='profile') { redirect('dashboard/settings'); return; }
         // An asynchronous navigation asks for the content region only. It goes
         // through exactly the same checks as a full page; the only difference is
         // how a refusal is reported, so the client can fall back safely.
@@ -524,7 +527,7 @@ function route(): void {
         }
         $u=require_user();
         if ($u['phone']===(config_value('ADMIN_PHONE') ?: '') && $u['role']!=='admin') redirect('admin-login');
-        $allowed=['profile','learning','community','community/new','subscription','users','users-new','courses','catalog','subscriptions','messages','analytics','challenges','payments','support','announcements','gamification','gamification/achievements','gamification/progress','gamification/nexa','activity','content','settings','glossary','glossary/new','glossary/edit'];
+        $allowed=['learning','community','community/new','subscription','users','users-new','courses','catalog','subscriptions','messages','analytics','challenges','payments','support','announcements','gamification','gamification/achievements','gamification/progress','gamification/nexa','activity','content','settings','glossary','glossary/new','glossary/edit'];
         if (str_starts_with($path,'dashboard/') && !in_array(substr($path,10),$allowed,true)) { page_not_found(); return; }
         if (!COMMERCE_ENABLED && in_array($path,['dashboard/subscription','dashboard/subscriptions','dashboard/payments'],true)) {
             head_page('یادگیری رایگان','',true); notice(); commerce_paused(); foot_page(true); return;

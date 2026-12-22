@@ -852,8 +852,8 @@ function handle_post(string $path): void {
     }
     if ($path==='profile/save') {
         $name=trim((string)($_POST['name'] ?? ''));
-        if (mb_strlen($name)<2 || mb_strlen($name)>100) { flash('نام باید بین ۲ تا ۱۰۰ نویسه باشد.','error'); redirect('dashboard/profile'); }
-        q('UPDATE users SET name=? WHERE id=?',[$name,$u['id']]); flash('پروفایل ذخیره شد.'); redirect('dashboard/profile');
+        if (mb_strlen($name)<2 || mb_strlen($name)>100) { flash('نام باید بین ۲ تا ۱۰۰ نویسه باشد.','error'); redirect('dashboard/settings'); }
+        q('UPDATE users SET name=? WHERE id=?',[$name,$u['id']]); flash('پروفایل ذخیره شد.'); redirect('dashboard/settings');
     }
     if ($path==='courses/enroll') {
         $slug=trim((string)($_POST['slug'] ?? ''));
@@ -1183,15 +1183,15 @@ function handle_post(string $path): void {
         redirect($target);
     }
     if ($path==='account/delete') {
-        if (($_POST['confirmation'] ?? '')!=='حذف حساب') { flash('برای تأیید، عبارت «حذف حساب» را وارد کنید.','error'); redirect('dashboard/profile'); }
+        if (($_POST['confirmation'] ?? '')!=='حذف حساب') { flash('برای تأیید، عبارت «حذف حساب» را وارد کنید.','error'); redirect('dashboard/settings'); }
         $attempts=(int)($_SESSION['delete_account_attempts'] ?? 0);
         if ($attempts>=5) { http_response_code(429); exit('تعداد تلاش‌ها بیش از حد مجاز است. دوباره وارد شوید.'); }
         $_SESSION['delete_account_attempts']=$attempts+1;
         $account=q('SELECT password_hash,role FROM users WHERE id=?',[$u['id']])->fetch();
         if (!$account || $account['role']!=='student') { http_response_code(403); exit('حذف حساب مدیریتی از این بخش مجاز نیست.'); }
-        if (!password_verify((string)($_POST['password'] ?? ''),$account['password_hash'])) { flash('رمز عبور صحیح نیست؛ حساب حذف نشد.','error'); redirect('dashboard/profile'); }
-        if (q('SELECT 1 FROM darycheh_drafts WHERE updated_by=? LIMIT 1',[$u['id']])->fetchColumn()) { flash('ابتدا از پشتیبانی بخواهید مسئولیت پیش‌نویس‌های مدیریتی قبلی شما را منتقل کند؛ حساب هنوز حذف نشده است.','error'); redirect('dashboard/profile'); }
-        if (!delete_account((int)$u['id'])) { flash('ابتدا اجراهای فعال میزکار و دانلودهای در حال انجام را متوقف کنید؛ سپس دوباره حساب را حذف کنید.','error'); redirect('dashboard/profile'); }
+        if (!password_verify((string)($_POST['password'] ?? ''),$account['password_hash'])) { flash('رمز عبور صحیح نیست؛ حساب حذف نشد.','error'); redirect('dashboard/settings'); }
+        if (q('SELECT 1 FROM darycheh_drafts WHERE updated_by=? LIMIT 1',[$u['id']])->fetchColumn()) { flash('ابتدا از پشتیبانی بخواهید مسئولیت پیش‌نویس‌های مدیریتی قبلی شما را منتقل کند؛ حساب هنوز حذف نشده است.','error'); redirect('dashboard/settings'); }
+        if (!delete_account((int)$u['id'])) { flash('ابتدا اجراهای فعال میزکار و دانلودهای در حال انجام را متوقف کنید؛ سپس دوباره حساب را حذف کنید.','error'); redirect('dashboard/settings'); }
         logout_user(); flash('حساب و داده‌های وابستهٔ شما حذف شد.'); redirect('login');
     }
     if ($path==='community/react') {
@@ -1324,7 +1324,7 @@ function handle_post(string $path): void {
         // upload is still accepted for the old form. Either way the same
         // validation and re-encoding runs, and the old picture survives a
         // failed request.
-        $to=account_return_to($_POST,'dashboard/profile');
+        $to=account_return_to($_POST,'dashboard/settings');
         if (account_foreign_target($u,$_POST)) { flash('شما فقط می‌توانید تصویر حساب خودتان را تغییر دهید.','error'); redirect($to); }
         $error=null;
         $raw=profile_image_raw_from_post($_POST,$_FILES,$error);
@@ -1337,13 +1337,13 @@ function handle_post(string $path): void {
         redirect($to);
     }
     if ($path==='profile/image/remove') {
-        $to=account_return_to($_POST,'dashboard/profile');
+        $to=account_return_to($_POST,'dashboard/settings');
         if (account_foreign_target($u,$_POST)) { flash('شما فقط می‌توانید تصویر حساب خودتان را حذف کنید.','error'); redirect($to); }
         if (!profile_image_remove((int)$u['id'],(string)($u['profile_image'] ?? ''))) { flash('حذف تصویر ممکن نشد. دوباره تلاش کنید.','error'); redirect($to); }
         flash('تصویر پروفایل حذف شد و آواتار پیش‌فرض نمایش داده می‌شود.'); redirect($to);
     }
     if ($path==='profile/account') {
-        $to=account_return_to($_POST,'dashboard/profile');
+        $to=account_return_to($_POST,'dashboard/settings');
         if (account_foreign_target($u,$_POST)) { flash('شما فقط می‌توانید اطلاعات حساب خودتان را تغییر دهید.','error'); redirect($to); }
         $error=null;
         if (!account_update_profile($u,$_POST,$_FILES,$error)) { flash($error ?: 'ذخیرهٔ تغییرات ممکن نشد. دوباره تلاش کنید.','error'); redirect($to); }
