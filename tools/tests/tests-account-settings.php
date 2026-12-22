@@ -227,6 +227,12 @@ echo "\nthe account form validates names before it touches the picture\n";
     ok(!account_update_profile(fresh_user($user),['first_name'=>'سارا','last_name'=>'احمدی','email'=>'not-an-email'],[],$error),'a malformed email is refused');
     ok($error!==null,'the email refusal carries a message');
     same((string)q('SELECT email FROM users WHERE id=?',[$user])->fetchColumn(),'','a refused email leaves the stored address untouched');
+    account_update_profile(fresh_user($user),['first_name'=>'سارا','last_name'=>'احمدی','email'=>'sara@example.com'],[],$error);
+    $_SESSION['uid']=$user;
+    $signedIn=user();
+    same((string)($signedIn['email'] ?? ''),'sara@example.com','the signed-in user carries the stored email so settings can show and keep it');
+    unset($_SESSION['uid']);
+    account_update_profile(fresh_user($user),['first_name'=>'سارا','last_name'=>'احمدی','email'=>''],[],$error);
 
     $error=null;
     ok(account_update_profile(fresh_user($user),['name'=>'نام نمایشی قدیمی'],[],$error),'the legacy single-name form still works for compatibility');
