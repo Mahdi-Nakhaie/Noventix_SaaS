@@ -930,11 +930,17 @@ function db(): PDO {
         $hasVerification=false;
         $hasAcquisitionSource=false;
         $hasAcquisitionCampaign=false;
+        $hasAccountNames=false;
+        $hasDirectoryVisible=false;
+        $hasProfileVisible=false;
         for ($i=0; $i<$userColumns->columnCount(); $i++) {
             $name=$userColumns->getColumnMeta($i)['name'];
             if ($name==='phone_verified_at') $hasVerification=true;
             if ($name==='acquisition_source') $hasAcquisitionSource=true;
             if ($name==='acquisition_campaign') $hasAcquisitionCampaign=true;
+            if ($name==='first_name') $hasAccountNames=true;
+            if ($name==='directory_visible') $hasDirectoryVisible=true;
+            if ($name==='profile_visible') $hasProfileVisible=true;
         }
         if (!$hasAcquisitionSource) $db->exec("ALTER TABLE users ADD COLUMN acquisition_source ".($driver==='mysql' ? "VARCHAR(64) NOT NULL DEFAULT 'Unknown'" : "TEXT NOT NULL DEFAULT 'Unknown'"));
         if (!$hasAcquisitionCampaign) $db->exec('ALTER TABLE users ADD COLUMN acquisition_campaign '.($driver==='mysql' ? 'VARCHAR(64) NULL DEFAULT NULL' : 'TEXT DEFAULT NULL'));
@@ -942,6 +948,15 @@ function db(): PDO {
             $db->exec('ALTER TABLE users ADD COLUMN phone_verified_at '.($driver==='mysql' ? 'BIGINT NULL' : 'INTEGER'));
             $db->exec('UPDATE users SET phone_verified_at=(SELECT used_at FROM otp_codes WHERE otp_codes.phone=users.phone AND used_at IS NOT NULL) WHERE EXISTS (SELECT 1 FROM otp_codes WHERE otp_codes.phone=users.phone AND used_at IS NOT NULL)');
         }
+        // Account settings (migration 046): first and last name plus the two
+        // visibility switches. Existing accounts keep their display name; it is
+        // split lazily by account_profile_names() until the modal is saved once.
+        if (!$hasAccountNames) {
+            $db->exec('ALTER TABLE users ADD COLUMN first_name '.($driver==='mysql' ? "VARCHAR(100) NOT NULL DEFAULT ''" : "TEXT NOT NULL DEFAULT ''"));
+            $db->exec('ALTER TABLE users ADD COLUMN last_name '.($driver==='mysql' ? "VARCHAR(100) NOT NULL DEFAULT ''" : "TEXT NOT NULL DEFAULT ''"));
+        }
+        if (!$hasDirectoryVisible) $db->exec('ALTER TABLE users ADD COLUMN directory_visible '.($driver==='mysql' ? 'TINYINT(1) NOT NULL DEFAULT 1' : 'INTEGER NOT NULL DEFAULT 1'));
+        if (!$hasProfileVisible) $db->exec('ALTER TABLE users ADD COLUMN profile_visible '.($driver==='mysql' ? 'TINYINT(1) NOT NULL DEFAULT 1' : 'INTEGER NOT NULL DEFAULT 1'));
         $courseColumns=$db->query('SELECT * FROM courses LIMIT 0');
         $hasCourseDuration=false;
         for ($i=0; $i<$courseColumns->columnCount(); $i++) if ($courseColumns->getColumnMeta($i)['name']==='estimated_duration_minutes') $hasCourseDuration=true;
