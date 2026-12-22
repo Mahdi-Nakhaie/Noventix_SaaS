@@ -3,13 +3,15 @@
    --------------------------------------------------------------------------
    One visual language for every section of the product:
      · the public trail band under the site header  (.nx-trail / .nx-crumb)
-     · the compact trails inside the student panel  (.pn-crumb, .sup-crumb,
-       .hlp-crumbs, .workspace-breadcrumb, .profile-crumb, .cq-crumb)
+     · the panel band above the top bar and the compact trails inside screens
+       (.nx-crumb--panel, .sup-crumb, .hlp-crumbs, .workspace-breadcrumb,
+       .profile-crumb, .cq-crumb)
      · the admin console trail                      (.adm-breadcrumb)
 
-   The band follows the header's white surface, adds a soft brand wash, pill
-   links and a single "you are here" chip with a quiet pulse, so a visitor can
-   read the path at a glance without the trail competing with the page hero.
+   The band is transparent: it follows the page surface without its own fill,
+   border or shadow, with plain text links and a single "you are here" marker,
+   so a visitor can read the path at a glance without the trail competing with
+   the page hero.
    ========================================================================== */
 
 :root {
@@ -19,29 +21,6 @@
 /* ---- Public band -------------------------------------------------------- */
 .nx-trail {
   position: relative;
-  isolation: isolate;
-  background:
-    radial-gradient(120% 190% at 86% -50%, rgba(106, 13, 173, 0.09), transparent 58%),
-    linear-gradient(180deg, #ffffff 0%, #fbf8fe 100%);
-  border-bottom: 1px solid var(--brand-line);
-  box-shadow: 0 16px 30px -32px rgba(40, 18, 62, 0.6);
-}
-
-/* Hairline accent that fades out at both ends. */
-.nx-trail::after {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  bottom: -1px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(106, 13, 173, 0.42) 18%, rgba(106, 13, 173, 0.42) 82%, transparent);
-  pointer-events: none;
-}
-
-body.is-community-surface .nx-trail {
-  background:
-    radial-gradient(120% 190% at 86% -50%, rgba(106, 13, 173, 0.07), transparent 58%),
-    linear-gradient(180deg, #ffffff 0%, #fdfbff 100%);
 }
 
 .nx-crumb {
@@ -83,27 +62,24 @@ body.is-community-surface .nx-trail {
   display: block;
 }
 
-/* Parent links: a quiet glass pill that lifts into the brand colour. */
+/* Parent links: plain text that lifts into the brand colour. */
 .nx-crumb__link {
   display: inline-block;
   max-inline-size: min(34vw, 260px);
-  padding: 0.26rem 0.72rem;
-  border: 1px solid transparent;
-  border-radius: 999px;
+  padding: 0.26rem 0.4rem;
+  border: 0;
   color: var(--ink-2);
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+  transition: color 0.18s ease;
 }
 
 .nx-crumb__link:hover {
   color: var(--brand-2);
-  background: var(--brand-soft);
-  border-color: var(--brand-line);
-  transform: translateY(-1px);
+  background: transparent;
 }
 
 .nx-crumb__link:focus-visible {
@@ -117,13 +93,11 @@ body.is-community-surface .nx-trail {
   align-items: center;
   gap: 0.45rem;
   padding: 0.16rem 0.2rem 0.16rem 0.62rem;
-  border-radius: 999px;
   text-decoration: none;
-  transition: background-color 0.18s ease;
 }
 
 .nx-crumb__home:hover {
-  background: rgba(243, 234, 249, 0.9);
+  background: transparent;
 }
 
 .nx-crumb__home:focus-visible {
@@ -155,7 +129,7 @@ body.is-community-surface .nx-trail {
   font-weight: 800;
 }
 
-/* Current page: the one bright chip on the trail. */
+/* Current page: the one bright label on the trail. */
 .nx-crumb__item--current {
   flex: 0 1 auto;
 }
@@ -166,13 +140,11 @@ body.is-community-surface .nx-trail {
   gap: 0.45rem;
   min-width: 0;
   max-inline-size: min(52vw, 560px);
-  padding: 0.22rem 0.42rem 0.22rem 0.85rem;
-  border: 1px solid var(--brand-line);
-  border-radius: 999px;
-  background: #ffffff;
+  padding: 0.22rem 0;
+  border: 0;
+  background: transparent;
   color: var(--brand-2);
   font-weight: 800;
-  box-shadow: 0 10px 22px -16px rgba(78, 8, 127, 0.55), inset 0 1px 0 #ffffff;
 }
 
 .nx-crumb__mark {
@@ -268,14 +240,13 @@ body.is-community-surface .nx-trail {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  padding: 0.1rem 0.55rem;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: #ffffff;
+  padding: 0.1rem 0.3rem;
+  border: 0;
+  background: transparent;
   color: var(--ink-2);
   font-weight: 700;
   text-decoration: none;
-  transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+  transition: color 0.18s ease;
 }
 
 .adm-breadcrumb a:hover,
@@ -285,8 +256,7 @@ body.is-community-surface .nx-trail {
 .profile-crumb a:hover,
 .cq-crumb a:hover {
   color: var(--brand-2);
-  background: var(--brand-soft);
-  border-color: var(--brand-line);
+  background: transparent;
   text-decoration: none;
 }
 
@@ -335,10 +305,9 @@ body.is-community-surface .nx-trail {
   display: inline-block;
   vertical-align: middle;
   max-inline-size: min(46vw, 340px);
-  padding: 0.1rem 0.62rem;
-  border: 1px solid var(--brand-line);
-  border-radius: 999px;
-  background: var(--brand-soft);
+  padding: 0.1rem 0.2rem;
+  border: 0;
+  background: transparent;
   color: var(--brand-2);
   font-weight: 800;
   overflow: hidden;
@@ -394,63 +363,18 @@ body.is-panel:not(.is-admin) .messages-page .profile-crumb {
   font-size: 0.78rem;
 }
 
-/* ---- Student panel top bar ---------------------------------------------- */
-body.is-panel:not(.is-admin) .pn-crumb {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex: 1 1 auto;
-  min-width: 0;
-  max-inline-size: 100%;
-  padding: 0.25rem 0.4rem;
-  border: 1px solid var(--pn-line);
-  border-radius: 14px;
-  background: linear-gradient(180deg, #ffffff 0%, #fbf8fe 100%);
-  box-shadow: 0 10px 22px -20px rgba(40, 18, 62, 0.5);
+/* ---- Student panel band -------------------------------------------------- */
+/* The trail is the first row of the panel column, above its sticky top bar, so
+   «پنل من» and the page title stay where they were. It has no surface of its
+   own and aligns with the top bar's inline padding. */
+.nx-trail--panel {
+  padding-inline: clamp(1rem, 2.6vw, 2.25rem);
 }
 
-body.is-panel:not(.is-admin) .pn-crumb > span {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.1rem 0.55rem;
-  border-radius: 999px;
-  background: var(--pn-brand-soft);
-  color: var(--pn-brand-2);
-  font-size: var(--pn-text-micro);
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-body.is-panel:not(.is-admin) .pn-crumb > span::after {
-  content: "";
-  flex: none;
-  inline-size: 13px;
-  block-size: 13px;
-  background: currentColor;
-  opacity: 0.6;
-  -webkit-mask: var(--nx-crumb-chevron) center / contain no-repeat;
-  mask: var(--nx-crumb-chevron) center / contain no-repeat;
-}
-
-body.is-panel:not(.is-admin) .pn-crumb strong {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: block;
-  padding-inline-end: 0.35rem;
-  font-size: 1rem;
-  font-weight: 800;
-  color: var(--pn-ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-body.is-panel:not(.is-admin) .pn-crumb strong span {
-  font-size: inherit;
-  font-weight: inherit;
-  color: inherit;
+.nx-crumb--panel {
+  min-height: 0;
+  padding-block: 0.7rem 0.15rem;
+  font-size: 0.8125rem;
 }
 
 /* ---- Responsive --------------------------------------------------------- */
@@ -499,8 +423,7 @@ body.is-panel:not(.is-admin) .pn-crumb strong span {
 
   .nx-crumb__current {
     max-inline-size: 48vw;
-    padding-inline-start: 0.38rem;
-    padding-inline-end: 0.65rem;
+    padding-inline: 0;
   }
 
   .nx-crumb__mark {
@@ -508,23 +431,8 @@ body.is-panel:not(.is-admin) .pn-crumb strong span {
     block-size: 7px;
   }
 
-  body.is-panel:not(.is-admin) .pn-crumb {
-    gap: 0.3rem;
-    padding: 0.2rem 0.3rem;
-    border-radius: 12px;
-  }
-
-  body.is-panel:not(.is-admin) .pn-crumb > span {
-    padding: 0.08rem 0.4rem;
-    font-size: 0.8125rem;
-  }
-
-  body.is-panel:not(.is-admin) .pn-crumb > span::after {
-    display: none;
-  }
-
-  body.is-panel:not(.is-admin) .pn-crumb strong {
-    font-size: 0.9375rem;
+  .nx-crumb--panel {
+    padding-block: 0.55rem 0.1rem;
   }
 
   .adm-breadcrumb a,
@@ -572,11 +480,6 @@ body.is-panel:not(.is-admin) .pn-crumb strong span {
 }
 
 @media print {
-  .nx-trail {
-    background: #ffffff;
-    box-shadow: none;
-  }
-
   .nx-crumb__mark::after {
     display: none;
   }

@@ -103,6 +103,7 @@
   var spaList = (body.getAttribute("data-pn-spa") || "").split(",");
   var content = document.querySelector(".panel-content");
   var crumb = document.querySelector(".pn-crumb strong");
+  var trailCurrent = document.querySelector("[data-pn-trail-current]");
   var progress = document.querySelector("[data-pn-progress]");
   var nav = document.querySelector(".pn-nav");
 
@@ -225,6 +226,11 @@
   }
 
   function setCrumb(title) {
+    if (title && trailCurrent) {
+      trailCurrent.textContent = title;
+      var chip = trailCurrent.closest ? trailCurrent.closest(".nx-crumb__current") : null;
+      if (chip) chip.setAttribute("title", title);
+    }
     if (!crumb || !title) return;
     var full = crumb.querySelector(".pn-crumb__full");
     var short = crumb.querySelector(".pn-crumb__short");

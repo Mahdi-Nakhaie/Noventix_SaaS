@@ -6,9 +6,9 @@ declare(strict_types=1);
  * The trail is derived from the request path, never written by hand inside a
  * page, so every section reads the same way: خانه › بخش › زیربخش › صفحهٔ فعلی.
  * Public pages render it as a full-width trail right under the site header
- * (see head_page() in views.php); the panel and admin shells keep their own
- * compact crumbs and share the same visual language through
- * public/assets/breadcrumbs.css.
+ * (see head_page() in views.php); the student panel renders the same trail as
+ * the first row of its content column, above the top bar, so the bar keeps
+ * «پنل من» and the page title. Both use public/assets/breadcrumbs.css.
  */
 
 /** The home glyph shown in the first crumb, on its brand tile. */
@@ -113,12 +113,11 @@ function breadcrumb_trail(string $path,string $title=''): array {
     return [];
 }
 
-/** Renders the public breadcrumb band, or an empty string when the trail is empty. */
-function breadcrumb_view(string $path,string $title=''): string {
-    $trail=breadcrumb_trail($path,$title);
+/** Renders one trail with the shared markup; variants only add wrapper classes. */
+function breadcrumb_markup(array $trail,string $trailClass='',string $crumbClass='',bool $liveCurrent=false): string {
     $total=count($trail);
     if ($total<2) return '';
-    $html='<div class="nx-trail"><nav class="nx-crumb container" aria-label="مسیر صفحه"><ol class="nx-crumb__list">';
+    $html='<div class="nx-trail'.($trailClass!==''?' '.$trailClass:'').'"><nav class="nx-crumb'.($crumbClass!==''?' '.$crumbClass:'').'" aria-label="مسیر صفحه"><ol class="nx-crumb__list">';
     foreach ($trail as $index=>$item) {
         if ($index>0) $html.='<li class="nx-crumb__sep" aria-hidden="true">'.breadcrumb_icon_chevron().'</li>';
         $label=(string)$item['label'];
@@ -128,8 +127,25 @@ function breadcrumb_view(string $path,string $title=''): string {
         } elseif (!$current) {
             $html.='<li class="nx-crumb__item"><a class="nx-crumb__link" href="'.h(url((string)$item['href'])).'" title="'.h($label).'">'.h($label).'</a></li>';
         } else {
-            $html.='<li class="nx-crumb__item nx-crumb__item--current"><span class="nx-crumb__current" aria-current="page" title="'.h($label).'"><span class="nx-crumb__mark" aria-hidden="true"></span><span class="nx-crumb__current-text">'.h($label).'</span></span></li>';
+            $live=$liveCurrent ? ' data-pn-trail-current' : '';
+            $html.='<li class="nx-crumb__item nx-crumb__item--current"><span class="nx-crumb__current" aria-current="page" title="'.h($label).'"><span class="nx-crumb__mark" aria-hidden="true"></span><span class="nx-crumb__current-text"'.$live.'>'.h($label).'</span></span></li>';
         }
     }
     return $html.'</ol></nav></div>';
+}
+
+/** Renders the public breadcrumb band, or an empty string when the trail is empty. */
+function breadcrumb_view(string $path,string $title=''): string {
+    return breadcrumb_markup(breadcrumb_trail($path,$title),'','container');
+}
+
+/** Renders the student panel trail: خانه › پنل من › [current page]. */
+function breadcrumb_panel_view(string $path,string $label): string {
+    $path=trim($path,'/');
+    $label=trim($label);
+    $home=['label'=>'خانه','href'=>'','home'=>true];
+    if ($label==='' || $label==='پنل من') {
+        return breadcrumb_markup([$home,['label'=>'پنل من','href'=>null]],'nx-trail--panel','nx-crumb--panel',true);
+    }
+    return breadcrumb_markup([$home,['label'=>'پنل من','href'=>'dashboard'],['label'=>$label,'href'=>null]],'nx-trail--panel','nx-crumb--panel',true);
 }

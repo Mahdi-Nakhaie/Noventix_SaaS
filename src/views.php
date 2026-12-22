@@ -284,7 +284,7 @@ function panel_nav(): void {
     // Level, XP and the notification bell: three compact controls between the
     // page title and the account block. The account, the site link and every
     // divider stay where they were.
-    echo '<div class="panel-body"><header class="panel-top"><button type="button" class="panel-menu" aria-label="باز کردن فهرست پنل" aria-expanded="false" aria-controls="panel-sidebar">☰</button><div class="pn-crumb"><span>پنل من</span><strong title="'.h($current).'"><span class="pn-crumb__full">'.h($current).'</span><span class="pn-crumb__short">'.h($currentShort).'</span></strong></div><div class="pn-top-actions">';
+    echo '<div class="panel-body">'.breadcrumb_panel_view((string)$path,$current).'<header class="panel-top"><button type="button" class="panel-menu" aria-label="باز کردن فهرست پنل" aria-expanded="false" aria-controls="panel-sidebar">☰</button><div class="pn-crumb"><span>پنل من</span><strong title="'.h($current).'"><span class="pn-crumb__full">'.h($current).'</span><span class="pn-crumb__short">'.h($currentShort).'</span></strong></div><div class="pn-top-actions">';
     linkto('', 'مشاهدهٔ سایت', 'pn-top-link');
     gamification_header_controls($me);
     echo '<div class="pn-account"><span class="panel-avatar">'.h(mb_substr($me['name'] ?: $me['phone'],0,1)).'</span><div><strong>'.h($me['name'] ?: 'کاربر Noventix').'</strong><span>'.h($roleLabel).'</span></div></div></div></header><div class="pn-progress" data-pn-progress hidden aria-hidden="true"><span></span></div>';
