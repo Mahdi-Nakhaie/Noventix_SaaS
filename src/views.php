@@ -9,6 +9,7 @@ require_once __DIR__.'/community_report_views.php';
 
 require_once __DIR__.'/icons.php';
 require_once __DIR__.'/workspace_assets.php';
+require_once __DIR__.'/breadcrumbs.php';
 
 function money(int $amount): string { return fa(number_format($amount,0,'.','٬')).' تومان'; }
 function linkto(string $path,string $label,string $class=''): void { echo '<a class="'.($class?h($class):'').'" href="'.h(url($path)).'">'.h($label).'</a>'; }
@@ -125,6 +126,10 @@ function head_page(string $title,string $description='',bool $panel=false,bool $
     // small script that plays the exit before a dialog closes. Loaded on every
     // page (panel and public alike), because dialogs live on both.
     $dialogMotionAssets='<link rel="stylesheet" href="/assets/dialog-motion.css?v='.$assetVer('dialog-motion.css').'"><script src="/assets/dialog-motion.js?v='.$assetVer('dialog-motion.js').'" defer></script>';
+    // The shared trail stylesheet is loaded last, after the panel, admin, help
+    // and support sheets, so its compact crumbs restyle every shell without a
+    // specificity war. The public band under the header uses the same sheet.
+    $crumbAssets='<link rel="stylesheet" href="/assets/breadcrumbs.css?v='.$assetVer('breadcrumbs.css').'">';
     // The site-wide three-colour backdrop loads after every page sheet so it
     // only decides the canvas behind the sections, never a component.
     $gradientAssets='<link rel="stylesheet" href="/assets/gradient-backdrop.css?v='.$assetVer('gradient-backdrop.css').'">';
@@ -132,7 +137,7 @@ function head_page(string $title,string $description='',bool $panel=false,bool $
     // no grey band under the header or above the footer. The body carries that
     // surface, so the colour cannot stop halfway down the page.
     $communitySurface=!$panel && ($path==='community' || str_starts_with($path,'community/') || str_starts_with($path,'member/'));
-    echo '<link rel="stylesheet" href="/assets/style.css?v=56">'.($path==='cart'?'<link rel="stylesheet" href="/assets/cart.css?v='.$assetVer('cart.css').'"><link rel="stylesheet" href="/assets/community-delete.css?v='.$assetVer('community-delete.css').'"><script src="/assets/cart.js?v='.$assetVer('cart.js').'" defer></script>':'').($adminPanel?'<link rel="stylesheet" href="/assets/design-system.css?v=3"><link rel="stylesheet" href="/assets/admin.css?v=1">':($panel?'<link rel="stylesheet" href="/assets/design-system.css?v=3"><link rel="stylesheet" href="/assets/panel.css?v='.$assetVer('panel.css').'"><link rel="stylesheet" href="/assets/community-delete.css?v='.$assetVer('community-delete.css').'"><script src="/assets/nv-select.js?v='.$assetVer('nv-select.js').'" defer></script><script src="/assets/panel.js?v='.$assetVer('panel.js').'" defer></script><script src="/assets/community-delete.js?v='.$assetVer('community-delete.js').'" defer></script>':'')).'<script src="/assets/app.js?v=7" defer></script><script src="/assets/playback-events.js" defer></script>'.$darychehAssets.$helpAssets.$supportAssets.$gamificationAssets.$workspaceAppAssets.$dialogMotionAssets.$gradientAssets.'</head><body class="'.($panel?'is-panel':'').($adminPanel?' is-admin':'').($communitySurface?' is-community-surface':'').'"'.($panel && !$adminPanel?' data-pn-spa="'.h(implode(',',PANEL_SPA_SECTIONS)).'"':'').'>';
+    echo '<link rel="stylesheet" href="/assets/style.css?v=56">'.($path==='cart'?'<link rel="stylesheet" href="/assets/cart.css?v='.$assetVer('cart.css').'"><link rel="stylesheet" href="/assets/community-delete.css?v='.$assetVer('community-delete.css').'"><script src="/assets/cart.js?v='.$assetVer('cart.js').'" defer></script>':'').($adminPanel?'<link rel="stylesheet" href="/assets/design-system.css?v=3"><link rel="stylesheet" href="/assets/admin.css?v=1">':($panel?'<link rel="stylesheet" href="/assets/design-system.css?v=3"><link rel="stylesheet" href="/assets/panel.css?v='.$assetVer('panel.css').'"><link rel="stylesheet" href="/assets/community-delete.css?v='.$assetVer('community-delete.css').'"><script src="/assets/nv-select.js?v='.$assetVer('nv-select.js').'" defer></script><script src="/assets/panel.js?v='.$assetVer('panel.js').'" defer></script><script src="/assets/community-delete.js?v='.$assetVer('community-delete.js').'" defer></script>':'')).'<script src="/assets/app.js?v=7" defer></script><script src="/assets/playback-events.js" defer></script>'.$darychehAssets.$helpAssets.$supportAssets.$gamificationAssets.$workspaceAppAssets.$dialogMotionAssets.$crumbAssets.$gradientAssets.'</head><body class="'.($panel?'is-panel':'').($adminPanel?' is-admin':'').($communitySurface?' is-community-surface':'').'"'.($panel && !$adminPanel?' data-pn-spa="'.h(implode(',',PANEL_SPA_SECTIONS)).'"':'').'>';
     echo '<div class="noventix-loading" id="noventix-loading" role="status" aria-live="polite" hidden><div class="noventix-loading-card"><span class="noventix-loading-mark" aria-hidden="true">N</span><strong>Noventix</strong><span class="noventix-loading-track" aria-hidden="true"><span></span></span><p>در حال آماده‌سازی فضای یادگیری...</p></div></div>';
     if ($panel) { $GLOBALS['panel_shell']=!$adminPanel; panel_nav(); return; }
     echo '<header class="site-header"><div class="container header-inner"><a href="/" class="brand" aria-label="Noventix، صفحه اصلی"><img src="/assets/noventix-logo.webp?v=2" alt="Noventix" width="72" height="72"><span class="brand-name" lang="en" dir="ltr">Noventix</span></a><nav class="main-nav" aria-label="ناوبری اصلی">';
@@ -153,6 +158,10 @@ function head_page(string $title,string $description='',bool $panel=false,bool $
     if (!$me) { linkto('login','ورود به حساب'); linkto('register','ثبت‌نام'); }
     echo '<a class="btn btn-small btn-outline cart-button mobile-cart-link" href="'.h(url('cart')).'" aria-label="سبد خرید"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 4h2l2.1 10.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 1.9-1.4L20 8H6"/><circle cx="10" cy="19" r="1.2"/><circle cx="17" cy="19" r="1.2"/></svg><span>سبد خرید</span></a>';
     echo '</nav></header>';
+    // Every public section shares one trail, right under the header. The trail
+    // is empty on the home page, the sign-in screens and unknown addresses, and
+    // a 404/410 screen keeps its own message instead of a trail to nowhere.
+    if (!in_array(http_response_code(),[404,410],true)) echo breadcrumb_view((string)($path ?? ''),(string)$title);
 }
 function commerce_paused(): void {
     echo '<main class="container section"><section class="panel-card"><h1>یادگیری در Noventix</h1><p>برای شروع، دوره‌ها را ببین و مسیر مناسب خودت را انتخاب کن.</p>';

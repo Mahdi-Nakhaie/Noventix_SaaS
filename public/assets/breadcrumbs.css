@@ -1,0 +1,583 @@
+/* ==========================================================================
+   NOVENTIX — مسیر صفحه (breadcrumb)
+   --------------------------------------------------------------------------
+   One visual language for every section of the product:
+     · the public trail band under the site header  (.nx-trail / .nx-crumb)
+     · the compact trails inside the student panel  (.pn-crumb, .sup-crumb,
+       .hlp-crumbs, .workspace-breadcrumb, .profile-crumb, .cq-crumb)
+     · the admin console trail                      (.adm-breadcrumb)
+
+   The band follows the header's white surface, adds a soft brand wash, pill
+   links and a single "you are here" chip with a quiet pulse, so a visitor can
+   read the path at a glance without the trail competing with the page hero.
+   ========================================================================== */
+
+:root {
+  --nx-crumb-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M12.4 4.8 7.2 10l5.2 5.2' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* ---- Public band -------------------------------------------------------- */
+.nx-trail {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(120% 190% at 86% -50%, rgba(106, 13, 173, 0.09), transparent 58%),
+    linear-gradient(180deg, #ffffff 0%, #fbf8fe 100%);
+  border-bottom: 1px solid var(--brand-line);
+  box-shadow: 0 16px 30px -32px rgba(40, 18, 62, 0.6);
+}
+
+/* Hairline accent that fades out at both ends. */
+.nx-trail::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(106, 13, 173, 0.42) 18%, rgba(106, 13, 173, 0.42) 82%, transparent);
+  pointer-events: none;
+}
+
+body.is-community-surface .nx-trail {
+  background:
+    radial-gradient(120% 190% at 86% -50%, rgba(106, 13, 173, 0.07), transparent 58%),
+    linear-gradient(180deg, #ffffff 0%, #fdfbff 100%);
+}
+
+.nx-crumb {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  padding-block: 0.6rem;
+}
+
+.nx-crumb__list {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+  max-inline-size: 100%;
+  font-size: 0.875rem;
+  line-height: 1.8;
+}
+
+.nx-crumb__item {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.nx-crumb__sep {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  margin-inline: 0.1rem;
+  color: #a98cc4;
+}
+
+.nx-crumb__sep svg {
+  display: block;
+}
+
+/* Parent links: a quiet glass pill that lifts into the brand colour. */
+.nx-crumb__link {
+  display: inline-block;
+  max-inline-size: min(34vw, 260px);
+  padding: 0.26rem 0.72rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: var(--ink-2);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+.nx-crumb__link:hover {
+  color: var(--brand-2);
+  background: var(--brand-soft);
+  border-color: var(--brand-line);
+  transform: translateY(-1px);
+}
+
+.nx-crumb__link:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* Home: the brand tile and its label. */
+.nx-crumb__home {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.16rem 0.2rem 0.16rem 0.62rem;
+  border-radius: 999px;
+  text-decoration: none;
+  transition: background-color 0.18s ease;
+}
+
+.nx-crumb__home:hover {
+  background: rgba(243, 234, 249, 0.9);
+}
+
+.nx-crumb__home:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.nx-crumb__home-icon {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 30px;
+  block-size: 30px;
+  flex: none;
+  border-radius: 10px;
+  color: #ffffff;
+  background: linear-gradient(145deg, var(--brand) 0%, var(--brand-2) 100%);
+  box-shadow: 0 8px 16px -8px rgba(78, 8, 127, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.nx-crumb__home:hover .nx-crumb__home-icon {
+  transform: translateY(-1px) scale(1.04);
+  box-shadow: 0 10px 20px -8px rgba(78, 8, 127, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.nx-crumb__home-text {
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 800;
+}
+
+/* Current page: the one bright chip on the trail. */
+.nx-crumb__item--current {
+  flex: 0 1 auto;
+}
+
+.nx-crumb__current {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  max-inline-size: min(52vw, 560px);
+  padding: 0.22rem 0.42rem 0.22rem 0.85rem;
+  border: 1px solid var(--brand-line);
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--brand-2);
+  font-weight: 800;
+  box-shadow: 0 10px 22px -16px rgba(78, 8, 127, 0.55), inset 0 1px 0 #ffffff;
+}
+
+.nx-crumb__mark {
+  position: relative;
+  flex: none;
+  inline-size: 8px;
+  block-size: 8px;
+  margin-inline-start: 0.15rem;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #8a2ed1, var(--brand-2));
+  box-shadow: 0 0 0 3px rgba(106, 13, 173, 0.14);
+}
+
+.nx-crumb__mark::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 1px solid rgba(106, 13, 173, 0.4);
+  animation: nx-crumb-ping 2.8s ease-out infinite;
+}
+
+.nx-crumb__current-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@keyframes nx-crumb-ping {
+  0% { transform: scale(0.7); opacity: 0.9; }
+  70%, 100% { transform: scale(1.6); opacity: 0; }
+}
+
+/* A public page now opens with the band above, so the older trail written
+   inside its content would repeat the same path. It is hidden only when the
+   band is present; the panel and admin shells have no band and keep theirs. */
+.nx-trail ~ main .profile-crumb,
+.nx-trail ~ main .pf-crumb,
+.nx-trail ~ main .cp-crumb,
+.nx-trail ~ main .lp-breadcrumb,
+.nx-trail ~ main .cq-crumb {
+  display: none;
+}
+
+/* ---- Compact trails (panel, help, support, workspace, messages, composer, admin) ---- */
+.adm-breadcrumb ol,
+.hlp-crumbs,
+.sup-crumb,
+.workspace-breadcrumb,
+.profile-crumb,
+.cq-crumb {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+  min-width: 0;
+  margin-block: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.8;
+}
+
+.adm-breadcrumb li {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.adm-breadcrumb li + li::before {
+  content: "";
+  display: inline-block;
+  flex: none;
+  inline-size: 13px;
+  block-size: 13px;
+  color: #a98cc4;
+  background: currentColor;
+  -webkit-mask: var(--nx-crumb-chevron) center / contain no-repeat;
+  mask: var(--nx-crumb-chevron) center / contain no-repeat;
+}
+
+.adm-breadcrumb a,
+.hlp-crumbs a,
+.sup-crumb a,
+.workspace-breadcrumb a,
+.profile-crumb a,
+.cq-crumb a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.1rem 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--ink-2);
+  font-weight: 700;
+  text-decoration: none;
+  transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.adm-breadcrumb a:hover,
+.hlp-crumbs a:hover,
+.sup-crumb a:hover,
+.workspace-breadcrumb a:hover,
+.profile-crumb a:hover,
+.cq-crumb a:hover {
+  color: var(--brand-2);
+  background: var(--brand-soft);
+  border-color: var(--brand-line);
+  text-decoration: none;
+}
+
+.adm-breadcrumb a:focus-visible,
+.hlp-crumbs a:focus-visible,
+.sup-crumb a:focus-visible,
+.workspace-breadcrumb a:focus-visible,
+.profile-crumb a:focus-visible,
+.cq-crumb a:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* The slash separators become the same chevron as the public trail. */
+.hlp-crumbs > span[aria-hidden="true"],
+.workspace-breadcrumb > span[aria-hidden="true"],
+.cq-crumb > span[aria-hidden="true"] {
+  flex: none;
+  inline-size: 13px;
+  block-size: 13px;
+  font-size: 0;
+  color: #a98cc4;
+  background: currentColor;
+  -webkit-mask: var(--nx-crumb-chevron) center / contain no-repeat;
+  mask: var(--nx-crumb-chevron) center / contain no-repeat;
+}
+
+.adm-breadcrumb a,
+.hlp-crumbs a,
+.sup-crumb a,
+.workspace-breadcrumb a,
+.profile-crumb a,
+.cq-crumb a {
+  max-inline-size: min(46vw, 300px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.adm-breadcrumb [aria-current],
+.hlp-crumbs [aria-current],
+.sup-crumb [aria-current],
+.workspace-breadcrumb [aria-current],
+.profile-crumb [aria-current],
+.cq-crumb [aria-current] {
+  display: inline-block;
+  vertical-align: middle;
+  max-inline-size: min(46vw, 340px);
+  padding: 0.1rem 0.62rem;
+  border: 1px solid var(--brand-line);
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand-2);
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Messages: the trail links back to the inbox with a chevron between the two. */
+body.is-panel:not(.is-admin) .messages-page .profile-crumb {
+  font-size: 1rem;
+}
+
+.profile-crumb a::after {
+  content: "";
+  display: inline-block;
+  flex: none;
+  inline-size: 12px;
+  block-size: 12px;
+  margin-inline-start: 0.15rem;
+  color: #a98cc4;
+  background: currentColor;
+  -webkit-mask: var(--nx-crumb-chevron) center / contain no-repeat;
+  mask: var(--nx-crumb-chevron) center / contain no-repeat;
+}
+
+/* Support: the back link keeps its icon and the current step gets a chevron. */
+.sup-crumb [aria-current]::before {
+  content: "";
+  display: inline-block;
+  inline-size: 12px;
+  block-size: 12px;
+  margin-inline-end: 0.3rem;
+  vertical-align: -0.1em;
+  color: #a98cc4;
+  background: currentColor;
+  -webkit-mask: var(--nx-crumb-chevron) center / contain no-repeat;
+  mask: var(--nx-crumb-chevron) center / contain no-repeat;
+}
+
+/* The composer's current chip keeps its own truncation on a narrow screen. */
+.cq-crumb span[aria-current] {
+  max-inline-size: min(60%, 420px);
+}
+
+/* ---- Admin top bar ------------------------------------------------------ */
+.adm-breadcrumb {
+  min-width: 0;
+}
+
+.adm-breadcrumb ol {
+  flex-wrap: nowrap;
+  overflow: hidden;
+  font-size: 0.78rem;
+}
+
+/* ---- Student panel top bar ---------------------------------------------- */
+body.is-panel:not(.is-admin) .pn-crumb {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-inline-size: 100%;
+  padding: 0.25rem 0.4rem;
+  border: 1px solid var(--pn-line);
+  border-radius: 14px;
+  background: linear-gradient(180deg, #ffffff 0%, #fbf8fe 100%);
+  box-shadow: 0 10px 22px -20px rgba(40, 18, 62, 0.5);
+}
+
+body.is-panel:not(.is-admin) .pn-crumb > span {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: var(--pn-brand-soft);
+  color: var(--pn-brand-2);
+  font-size: var(--pn-text-micro);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+body.is-panel:not(.is-admin) .pn-crumb > span::after {
+  content: "";
+  flex: none;
+  inline-size: 13px;
+  block-size: 13px;
+  background: currentColor;
+  opacity: 0.6;
+  -webkit-mask: var(--nx-crumb-chevron) center / contain no-repeat;
+  mask: var(--nx-crumb-chevron) center / contain no-repeat;
+}
+
+body.is-panel:not(.is-admin) .pn-crumb strong {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: block;
+  padding-inline-end: 0.35rem;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--pn-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body.is-panel:not(.is-admin) .pn-crumb strong span {
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+}
+
+/* ---- Responsive --------------------------------------------------------- */
+@media (max-width: 640px) {
+  .nx-crumb {
+    min-height: 48px;
+    padding-block: 0.45rem;
+  }
+
+  .nx-crumb__list {
+    gap: 0.15rem;
+    font-size: 0.8125rem;
+  }
+
+  .nx-crumb__sep {
+    margin-inline: 0;
+  }
+
+  .nx-crumb__sep svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .nx-crumb__link {
+    max-inline-size: 30vw;
+    padding: 0.18rem 0.5rem;
+  }
+
+  .nx-crumb__home {
+    padding: 0.16rem;
+  }
+
+  .nx-crumb__home:hover {
+    background: transparent;
+  }
+
+  .nx-crumb__home-text {
+    display: none;
+  }
+
+  .nx-crumb__home-icon {
+    inline-size: 28px;
+    block-size: 28px;
+    border-radius: 9px;
+  }
+
+  .nx-crumb__current {
+    max-inline-size: 48vw;
+    padding-inline-start: 0.38rem;
+    padding-inline-end: 0.65rem;
+  }
+
+  .nx-crumb__mark {
+    inline-size: 7px;
+    block-size: 7px;
+  }
+
+  body.is-panel:not(.is-admin) .pn-crumb {
+    gap: 0.3rem;
+    padding: 0.2rem 0.3rem;
+    border-radius: 12px;
+  }
+
+  body.is-panel:not(.is-admin) .pn-crumb > span {
+    padding: 0.08rem 0.4rem;
+    font-size: 0.8125rem;
+  }
+
+  body.is-panel:not(.is-admin) .pn-crumb > span::after {
+    display: none;
+  }
+
+  body.is-panel:not(.is-admin) .pn-crumb strong {
+    font-size: 0.9375rem;
+  }
+
+  .adm-breadcrumb a,
+  .hlp-crumbs a,
+  .sup-crumb a,
+  .workspace-breadcrumb a,
+  .profile-crumb a,
+  .cq-crumb a {
+    max-inline-size: 38vw;
+  }
+
+  .adm-breadcrumb [aria-current],
+  .hlp-crumbs [aria-current],
+  .sup-crumb [aria-current],
+  .workspace-breadcrumb [aria-current],
+  .profile-crumb [aria-current],
+  .cq-crumb [aria-current] {
+    max-inline-size: 46vw;
+  }
+}
+
+/* ---- Motion & print ----------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .nx-crumb__mark::after {
+    animation: none;
+    opacity: 0.35;
+  }
+
+  .nx-crumb__link,
+  .nx-crumb__home,
+  .nx-crumb__home-icon,
+  .adm-breadcrumb a,
+  .hlp-crumbs a,
+  .sup-crumb a,
+  .workspace-breadcrumb a,
+  .profile-crumb a,
+  .cq-crumb a {
+    transition: none;
+  }
+
+  .nx-crumb__link:hover,
+  .nx-crumb__home:hover .nx-crumb__home-icon {
+    transform: none;
+  }
+}
+
+@media print {
+  .nx-trail {
+    background: #ffffff;
+    box-shadow: none;
+  }
+
+  .nx-crumb__mark::after {
+    display: none;
+  }
+}

@@ -58,12 +58,14 @@ echo "the catalogue is its own route and page\n";
     ok(substr_count($html,'<h1')===1,'the catalogue has exactly one h1');
     ok(str_contains($html,'>همه دوره‌ها</h1>'),'the page title names the full catalogue');
     ok(str_contains($html,'id="catalog-title"'),'the title is the page heading anchor');
-    // The page opens straight into its tools: no breadcrumb, lead paragraph or
-    // total sits above the search field.
-    ok(!str_contains($html,'aria-label="مسیر صفحه"'),'no breadcrumb is printed above the tools');
+    // The page opens straight into its tools: no trail, lead paragraph or
+    // total sits inside the page body above the search field. The shared
+    // breadcrumb band lives outside <main>, right under the site header.
+    $mainAt=strpos($html,'<main class="lp courses-page courses-catalog-page">');
+    ok($mainAt!==false&&str_contains(substr($html,0,$mainAt),'class="nx-trail"'),'the shared breadcrumb band sits above the page body');
+    ok($mainAt!==false&&!str_contains(substr($html,$mainAt),'aria-label="مسیر صفحه"'),'no breadcrumb is printed inside the body above the tools');
     ok(!str_contains($html,'class="ccp__intro"'),'the header block above the tools is gone');
     ok(!str_contains($html,'ccp__total'),'the separate total line is gone; the count lives in the results status');
-    $mainAt=strpos($html,'<main class="lp courses-page courses-catalog-page">');
     $h1At=strpos($html,'id="catalog-title"');
     $formAt=strpos($html,'data-catalog-form');
     $resultsAt=strpos($html,'data-catalog-results');

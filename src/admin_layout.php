@@ -30,6 +30,7 @@ function admin_panel_head(string $path,array $owner,string $description='',?stri
         .'<link rel="stylesheet" href="/assets/style.css?v=48">'
         .'<link rel="stylesheet" href="/assets/admin-panel.css?v='.admin_asset_version('admin-panel.css').'">'
         .'<link rel="stylesheet" href="/assets/dialog-motion.css?v='.admin_asset_version('dialog-motion.css').'">'
+        .'<link rel="stylesheet" href="/assets/breadcrumbs.css?v='.admin_asset_version('breadcrumbs.css').'">'
         .'<link rel="stylesheet" href="/assets/gradient-backdrop.css?v='.admin_asset_version('gradient-backdrop.css').'">'
         .'<script src="/assets/dialog-motion.js?v='.admin_asset_version('dialog-motion.js').'" defer></script>'
         .'</head><body class="adm">';

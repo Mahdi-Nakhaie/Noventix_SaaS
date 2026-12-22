@@ -163,8 +163,9 @@ echo "\nthe details card stays compact and aligned\n";
 echo "\nthe removed sections are really gone\n";
 {
     $html=render(fn()=>render_course_page($paid,null));
+    ok(str_contains($html,'class="nx-trail"'),'the shared breadcrumb band opens the page above its body');
     foreach ([
-        'aria-label="مسیر صفحه"'=>'the breadcrumb',
+        'course-breadcrumb'=>'the inline breadcrumb',
         'course-resources'=>'the companion-files section',
         'فایل‌های همراه دوره'=>'the files heading',
         'موضوعاتی که در محتوای دوره بررسی می‌شود'=>'the topics section',
