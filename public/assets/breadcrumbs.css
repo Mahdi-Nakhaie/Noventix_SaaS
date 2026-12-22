@@ -3,7 +3,7 @@
    --------------------------------------------------------------------------
    One visual language for every section of the product:
      · the public trail band under the site header  (.nx-trail / .nx-crumb)
-     · the panel band above the top bar and the compact trails inside screens
+     · the panel trail under the top bar and the compact trails inside screens
        (.nx-crumb--panel, .sup-crumb, .hlp-crumbs, .workspace-breadcrumb,
        .profile-crumb, .cq-crumb)
      · the admin console trail                      (.adm-breadcrumb)
@@ -363,18 +363,27 @@ body.is-panel:not(.is-admin) .messages-page .profile-crumb {
   font-size: 0.78rem;
 }
 
-/* ---- Student panel band -------------------------------------------------- */
-/* The trail is the first row of the panel column, above its sticky top bar, so
-   «پنل من» and the page title stay where they were. It has no surface of its
-   own and aligns with the top bar's inline padding. */
+/* ---- Student panel trail -------------------------------------------------- */
+/* The trail opens the page content: it follows the sticky top bar and sits
+   above the first title or box, on the same 1280px measure and inline padding
+   as .panel-content. It has no surface of its own. */
 .nx-trail--panel {
-  padding-inline: clamp(1rem, 2.6vw, 2.25rem);
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 2.6vw, 2.25rem);
 }
 
 .nx-crumb--panel {
   min-height: 0;
-  padding-block: 0.7rem 0.15rem;
+  padding-block: 0.85rem 0;
   font-size: 0.8125rem;
+}
+
+/* The title block under the trail keeps a tighter top edge so the trail reads
+   as the start of the page, not as a separate bar. */
+body.is-panel:not(.is-admin) .nx-trail--panel ~ .panel-content {
+  padding-block-start: clamp(0.9rem, 1.8vw, 1.35rem);
 }
 
 /* ---- Responsive --------------------------------------------------------- */
@@ -431,8 +440,13 @@ body.is-panel:not(.is-admin) .messages-page .profile-crumb {
     block-size: 7px;
   }
 
+  .nx-trail--panel {
+    padding-inline: 1rem;
+  }
+
   .nx-crumb--panel {
-    padding-block: 0.55rem 0.1rem;
+    min-height: 0;
+    padding-block: 0.6rem 0;
   }
 
   .adm-breadcrumb a,
