@@ -959,7 +959,7 @@ function panel(string $sub): void {
         linkto('dashboard/support','مرکز پشتیبانی','pn-btn pn-btn--ghost');
         echo '</section></div>';
     } elseif ($sub==='subscription' && $role!=='admin') {
-        panel_head('پلن مناسب مسیرت را انتخاب کن');
+        panel_head('پلن مناسب مسیرت را انتخاب کن','');
         payment_checkout();
     } elseif ($sub==='learning' && $role!=='admin') {
         echo '<div class="panel-heading"><h1>مسیر یادگیری من</h1><p>دوره‌هایی که برای یادگیری انتخاب کرده‌اید.</p></div><div class="panel-list">';
