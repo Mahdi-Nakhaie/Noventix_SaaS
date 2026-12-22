@@ -78,7 +78,7 @@ function fresh_user(int $id): array {
 echo "\nmigration 046 adds the account columns without touching existing rows\n";
 {
     $columns=array_column(db()->query('PRAGMA table_info(users)')->fetchAll(),'name');
-    foreach (['first_name','last_name','directory_visible','profile_visible'] as $column) {
+    foreach (['first_name','last_name','directory_visible','profile_visible','email'] as $column) {
         ok(in_array($column,$columns,true),'users.'.$column.' exists after the migrations run');
     }
     $legacy=make_user('مریم احمدی');
@@ -86,6 +86,7 @@ echo "\nmigration 046 adds the account columns without touching existing rows\n"
     same((string)$row['first_name'],'','existing accounts start with an empty first_name');
     same((int)$row['directory_visible'],1,'directory_visible defaults to on');
     same((int)$row['profile_visible'],1,'profile_visible defaults to on');
+    same((string)$row['email'],'','migration 047: existing accounts start with an empty optional email');
     $names=account_profile_names($row);
     same($names,['first'=>'مریم','last'=>'احمدی'],'the legacy single name is split lazily for the editor');
     same(account_split_name('  علی   رضا  محمدی '),['علی','رضا محمدی'],'the split keeps the rest of the name together');
@@ -216,6 +217,18 @@ echo "\nthe account form validates names before it touches the picture\n";
     ok(!is_file(profile_image_directory().'/'.$newPicture),'the removed picture file is deleted');
 
     $error=null;
+    ok(account_update_profile(fresh_user($user),['first_name'=>'سارا','last_name'=>'احمدی','email'=>'sara@example.com'],[],$error),'an optional email is stored with the account');
+    same((string)q('SELECT email FROM users WHERE id=?',[$user])->fetchColumn(),'sara@example.com','the email column keeps the entered address');
+    ok(account_update_profile(fresh_user($user),['first_name'=>'سارا','last_name'=>'احمدی'],[],$error),'a save without an email field keeps the stored email');
+    same((string)q('SELECT email FROM users WHERE id=?',[$user])->fetchColumn(),'sara@example.com','omitting the field never clears the address');
+    ok(account_update_profile(fresh_user($user),['first_name'=>'سارا','last_name'=>'احمدی','email'=>''],[],$error),'an empty email field is accepted');
+    same((string)q('SELECT email FROM users WHERE id=?',[$user])->fetchColumn(),'','an empty email clears the optional address');
+    $error=null;
+    ok(!account_update_profile(fresh_user($user),['first_name'=>'سارا','last_name'=>'احمدی','email'=>'not-an-email'],[],$error),'a malformed email is refused');
+    ok($error!==null,'the email refusal carries a message');
+    same((string)q('SELECT email FROM users WHERE id=?',[$user])->fetchColumn(),'','a refused email leaves the stored address untouched');
+
+    $error=null;
     ok(account_update_profile(fresh_user($user),['name'=>'نام نمایشی قدیمی'],[],$error),'the legacy single-name form still works for compatibility');
     same((string)q('SELECT first_name FROM users WHERE id=?',[$user])->fetchColumn(),'نام','the legacy name is split into first_name');
     same((string)q('SELECT last_name FROM users WHERE id=?',[$user])->fetchColumn(),'نمایشی قدیمی','and the rest into last_name');
@@ -230,7 +243,8 @@ echo "\na submission can only ever target the signed-in account\n";
     ok(account_foreign_target($row,[])===false,'no user_id at all is the normal form');
 
     same(account_return_to(['return_to'=>'dashboard/settings']),'dashboard/settings','an allow-listed return target is honoured');
-    same(account_return_to(['return_to'=>'dashboard/profile']),'dashboard/profile','the profile page is allow-listed too');
+    same(account_return_to(['return_to'=>'dashboard/profile']),'dashboard/settings','the removed profile page is no longer a return target');
+    same(account_return_to(['return_to'=>'dashboard/profile'],'dashboard/settings'),'dashboard/settings','a stale profile return falls back to settings');
     same(account_return_to(['return_to'=>'https://evil.example/']),'dashboard/settings','an outside URL is replaced by the default');
     same(account_return_to(['return_to'=>'//evil.example']),'dashboard/settings','a protocol-relative URL is replaced by the default');
 }
@@ -313,7 +327,13 @@ echo "\nthe settings page is the real page with real controls\n";
     foreach ([
         'اطلاعات حساب','ویرایش حساب','امنیت حساب','تغییر رمز عبور','تصویر پروفایل','ویرایش تصویر پروفایل',
         'پشتیبانی','قوانین و حریم خصوصی','اشتراک من',
+        'جامعه و پیام‌ها','پیام‌های من','جامعه یادگیرندگان','حذف کامل حساب',
         'id="account-edit-dialog"','id="account-password-dialog"','id="account-image-dialog"',
+        'id="account-image-remove-confirm"','id="account-delete-confirm"','id="account-delete-dialog"',
+        'data-account-delete-open','data-account-delete-confirm','data-account-delete-proceed',
+        'data-account-delete-dialog','data-account-delete-form','data-account-delete-submit',
+        'data-account-image-remove-confirm','data-account-image-remove-cancel',
+        'cp-dialog cp-dialog--delete','name="email"','name="password"','name="confirmation"',
         'data-account-edit-open','data-account-password-open','data-account-password-close',
         'data-account-password-form','data-account-password-submit','data-account-image-open',
         'data-account-image-input','data-account-image-crop','data-account-image-preview',
@@ -331,6 +351,60 @@ echo "\nthe settings page is the real page with real controls\n";
     ok(str_contains($html,'action="'.htmlspecialchars(url('account/password'),ENT_QUOTES).'"'),'the password form posts to the password endpoint');
     ok(str_contains($html,'action="'.htmlspecialchars(url('profile/image'),ENT_QUOTES).'"'),'the picture form posts straight to the image endpoint');
     ok(str_contains($html,'action="'.htmlspecialchars(url('profile/image/remove'),ENT_QUOTES).'"'),'removing the picture has its own endpoint');
+    ok(str_contains($html,'action="'.htmlspecialchars(url('account/delete'),ENT_QUOTES).'"'),'the delete-account form posts to the account delete endpoint');
+    ok(str_contains($html,'href="'.htmlspecialchars(url('messages'),ENT_QUOTES).'"'),'the messages link moved into settings');
+    ok(str_contains($html,'href="'.htmlspecialchars(url('learners'),ENT_QUOTES).'"'),'the learners directory link moved into settings');
+
+    // The email field is optional in the edit dialog: no required attribute.
+    $emailStart=strpos($html,'name="email"');
+    $emailTag='';
+    if ($emailStart!==false) {
+        $tagStart=strrpos(substr($html,0,$emailStart),'<input');
+        $tagEnd=strpos($html,'>',$emailStart);
+        if ($tagStart!==false && $tagEnd!==false) $emailTag=substr($html,$tagStart,$tagEnd-$tagStart+1);
+    }
+    ok($emailTag!=='' && str_contains($emailTag,'type="email"') && !str_contains($emailTag,'required'),
+        'the email input in the edit dialog is optional (no required attribute)');
+
+    // The remove-picture button is not a direct submit; it opens the warning
+    // card whose red button submits the hidden remove form.
+    $removeStart=strpos($html,'data-account-image-remove>');
+    $removeTag='';
+    if ($removeStart!==false) {
+        $tagStart=strrpos(substr($html,0,$removeStart),'<button');
+        $tagEnd=strpos($html,'>',$removeStart);
+        if ($tagStart!==false && $tagEnd!==false) $removeTag=substr($html,$tagStart,$tagEnd-$tagStart+1);
+    }
+    ok($removeTag!=='' && str_contains($removeTag,'type="button"') && !str_contains($removeTag,'type="submit"') && !str_contains($removeTag,'form="account-image-remove-form"'),
+        'the remove-picture button opens the confirmation card instead of submitting directly');
+    $removeCardStart=strpos($html,'id="account-image-remove-confirm"');
+    if ($removeCardStart!==false) {
+        $removeTagStart=strrpos(substr($html,0,$removeCardStart),'<dialog');
+        if ($removeTagStart!==false) $removeCardStart=$removeTagStart;
+    }
+    $removeCardEnd=$removeCardStart!==false ? strpos($html,'</dialog>',$removeCardStart) : false;
+    $removeCard=$removeCardStart!==false && $removeCardEnd!==false ? substr($html,$removeCardStart,$removeCardEnd-$removeCardStart) : '';
+    ok(str_contains($removeCard,'آیا از حذف تصویر پروفایل مطمئنید؟'),'the remove-picture card asks before deleting');
+    ok(str_contains($removeCard,'class="cp-dialog cp-dialog--delete"') && str_contains($removeCard,'form="account-image-remove-form"'),
+        'the remove-picture card uses the shared warning style and its red button submits the remove form');
+
+    // Delete account: the card button opens the same warning popup first, and
+    // the password + phrase form lives in the final dialog behind it.
+    $deleteConfirmStart=strpos($html,'id="account-delete-confirm"');
+    if ($deleteConfirmStart!==false) {
+        $deleteConfirmTagStart=strrpos(substr($html,0,$deleteConfirmStart),'<dialog');
+        if ($deleteConfirmTagStart!==false) $deleteConfirmStart=$deleteConfirmTagStart;
+    }
+    $deleteConfirmEnd=$deleteConfirmStart!==false ? strpos($html,'</dialog>',$deleteConfirmStart) : false;
+    $deleteConfirm=$deleteConfirmStart!==false && $deleteConfirmEnd!==false ? substr($html,$deleteConfirmStart,$deleteConfirmEnd-$deleteConfirmStart) : '';
+    ok(str_contains($deleteConfirm,'آیا از حذف کامل حساب مطمئنید؟') && str_contains($deleteConfirm,'cp-dialog--delete'),
+        'deleting the account opens the same confirmation popup first');
+    ok(!str_contains($deleteConfirm,'name="password"'),'the first popup posts nothing; the password form comes after it');
+    $deleteFormStart=strpos($html,'id="account-delete-dialog"');
+    $deleteFormEnd=$deleteFormStart!==false ? strpos($html,'</dialog>',$deleteFormStart) : false;
+    $deleteFormHtml=$deleteFormStart!==false && $deleteFormEnd!==false ? substr($html,$deleteFormStart,$deleteFormEnd-$deleteFormStart) : '';
+    ok(str_contains($deleteFormHtml,'name="password"') && str_contains($deleteFormHtml,'name="confirmation"') && str_contains($deleteFormHtml,'account/delete'),
+        'the final delete dialog keeps the password and typed-phrase form');
     ok(str_contains($html,'<img src="/uploads/profiles/'.$picture.'"'),'the page renders the stored picture through the canonical URL');
     ok(str_contains($html,'<img src="/uploads/profiles/'.$picture.'"') && str_contains($html,'data-account-current-image="/uploads/profiles/'.$picture.'"'),
         'the editor starts from the member current picture');
@@ -395,6 +469,12 @@ echo "\nthe settings page is the real page with real controls\n";
     ok(str_contains($withPicture,'data-account-has-image="1"'),'an account with a picture can preload and remove it');
     ok(str_contains($withPicture,'data-account-current-image="/uploads/profiles/'.$picture.'"'),'the editor receives the canonical URL of the current picture');
     ok(!str_contains($withPicture,'data-account-image-remove disabled'),'the remove button is enabled when a picture exists');
+    ok(str_contains($withPicture,'id="account-image-remove-confirm"'),'the remove-picture confirmation card is part of the editor markup');
+
+    // Deleting the account belongs to learners; the admin shell has no such card.
+    $adminHtml=render(static function () use ($me): void { account_settings_page($me,'admin'); });
+    ok(!str_contains($adminHtml,'data-account-delete-open') && !str_contains($adminHtml,'id="account-delete-dialog"'),
+        'the delete-account card and its dialogs are only rendered for learners');
 }
 
 echo "\nevery stored picture is re-encoded to WebP at one small canonical size\n";
