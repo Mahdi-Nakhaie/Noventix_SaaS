@@ -135,7 +135,6 @@ function gamification_notification_icon(string $kind): string {
 function gamification_switch(string $active): void {
     $tabs=[
         ['overview','dashboard/gamification','grid','قلمرو من'],
-        ['nexa','dashboard/gamification/nexa','card','کیف پول NEXA'],
         ['progress','dashboard/gamification/progress','chart','پیشرفت من'],
         ['achievements','dashboard/gamification/achievements','trophy','دستاوردهای من'],
     ];
@@ -408,7 +407,6 @@ function gamification_medal_stage(array $rank,string $state): string {
     $key=(string)$rank['key'];
     $order=(int)$rank['order'];
     $title=(string)$rank['title'];
-    $titleEn=(string)($rank['title_en'] ?? '');
     $html='<li class="gmp__stage is-'.$state.'" data-gmp-stage="'.h($key).'" data-state="'.$state.'"'.($state==='current'?' aria-current="true"':'').'>';
     $html.='<div class="gmp__medal">';
     if ($state==='locked') {
@@ -421,12 +419,14 @@ function gamification_medal_stage(array $rank,string $state): string {
     }
     $html.='<span class="gmp__connector" aria-hidden="true"></span></div>';
     $html.='<div class="gmp__copy"><div class="gmp__top"><span class="gmp__order" aria-label="'.h('مرحلهٔ '.fa($order)).'">'.fa($order).'</span>';
-    $html.='<div class="gmp__titles"><h3 class="gmp__name">'.h($title).'</h3>'.($titleEn!==''?'<span class="gmp__en" lang="en" dir="ltr">'.h($titleEn).'</span>':'').'</div></div>';
-    $html.='<span class="gmp__status">';
-    if ($state==='earned') $html.=panel_icon('tick',16).'<span>کسب‌شده</span>';
-    elseif ($state==='current') $html.=panel_icon('spark',16).'<span>رتبهٔ فعلی تو</span>';
-    else $html.=panel_icon('lock',16).'<span>در انتظار کسب</span>';
-    $html.='</span></div></li>';
+    $html.='<div class="gmp__titles"><h3 class="gmp__name">'.h($title).'</h3></div></div>';
+    if ($state==='earned' || $state==='locked') {
+        $html.='<span class="gmp__status">';
+        if ($state==='earned') $html.=panel_icon('tick',16).'<span>کسب‌شده</span>';
+        else $html.=panel_icon('lock',16).'<span>در انتظار کسب</span>';
+        $html.='</span>';
+    }
+    $html.='</div></li>';
     return $html;
 }
 
@@ -441,27 +441,21 @@ function gamification_overview_page(int $userId): void {
     $xpRecent=xp_history($userId,1,5);
     $badges=gamification_specialist_badges($userId);
     $medal=gamification_medal_view($userId);
-    $nexa=nexa_read($userId,1,3);
-    $nexaArtwork=gamification_artwork_url(GAMIFICATION_NEXA_ARTWORK);
     $userName=gamification_user_name($userId);
     $earnedBadges=array_values(array_filter($badges['items'],static fn(array $badge): bool=>$badge['earned']));
     $currentRank=$medal['earned'] && $medal['rank']!==null ? $medal['rank'] : null;
     $currentOrder=$currentRank!==null ? (int)$currentRank['order'] : 0;
-    $balance=(int)$nexa['balance'];
     $levelHint=$level['next']===null ? 'بالاترین سطح' : gamification_number((int)$summary['remaining_xp']).' XP تا سطح '.fa((int)$level['level']+1);
-    $nexaIcon=$nexaArtwork!==null ? '<img class="gmv-fact__coin" src="'.h($nexaArtwork).'" alt="" width="24" height="24" loading="lazy" decoding="async">' : panel_icon('card',20);
 
-    panel_head('قلمرو من','قلمرو مهارت تو در نونتیکس: سطح، مدال مهارت، نشان‌های تخصصی و کیف پول NEXA؛ همه از داده‌های واقعی ثبت‌شده.','panel-heading--gm');
+    panel_head('قلمرو من','','panel-heading--gm');
     echo '<div class="gmv gmv--realm" data-gmv-page>';
     gamification_switch('overview');
 
     // Hero — one dark, dimensional surface: the learner's name, level, XP and
-    // progress, the medal, the badge count and the NEXA balance.
+    // progress, the medal and the badge count.
     echo '<section class="gmv-hero" data-gmv-hero aria-labelledby="gmv-hero-title">';
-    echo '<div class="gmv-hero__scene" aria-hidden="true"><canvas class="gmv-hero__canvas" data-three-scene></canvas><span class="gmv-hero__glow"></span></div>';
     echo '<div class="gmv-hero__copy"><span class="gmv-hero__eyebrow"><span class="gmv-hero__dot" aria-hidden="true"></span>قلمرو من</span>'
-        .'<h1 class="gmv-hero__title" id="gmv-hero-title">'.h($userName).'</h1>'
-        .'<p class="gmv-hero__lead">این قلمرو، هویت مهارتی توست: سطحی که با تجربهٔ واقعی بالا رفته، نشان‌هایی که کسب کرده‌ای، رتبه‌ای که برای کل مهارتت ثبت شده و دارایی NEXA تو.</p></div>';
+        .'<h1 class="gmv-hero__title" id="gmv-hero-title">'.h($userName).'</h1></div>';
     echo '<div class="gmv-hero__compose">';
     echo '<div class="gmv-hero__level"><span class="gmv-hero__level-label">سطح فعلی</span><div class="gmv-hero__level-row"><strong class="gmv-hero__level-num">'.fa((int)$level['level']).'</strong><span class="gmv-hero__xp">'.gamification_number((int)$summary['xp']).' <small lang="en" dir="ltr">XP</small></span></div>';
     if ($level['next']===null) {
@@ -475,25 +469,22 @@ function gamification_overview_page(int $userId): void {
     echo '<div class="gmv-fact"><dt>مدال مهارت</dt><dd>';
     if ($currentRank!==null) {
         if (($currentRank['artwork'] ?? null)!==null) echo '<img class="gmv-fact__art" src="'.h((string)$currentRank['artwork']).'" alt="" width="44" height="44" loading="lazy" decoding="async">';
-        echo '<span><strong>'.h((string)$currentRank['title']).'</strong><small lang="en" dir="ltr">'.h((string)($currentRank['title_en'] ?? '')).'</small></span>';
+        echo '<span><strong>'.h((string)$currentRank['title']).'</strong></span>';
     } else {
         echo '<span><strong>بدون رتبه</strong><small>هنوز ثبت نشده</small></span>';
     }
     echo '</dd></div>';
     echo '<div class="gmv-fact"><dt>نشان‌های تخصصی</dt><dd><span><strong>'.fa($badges['earned']).' از '.fa($badges['total']).'</strong><small>'.($badges['earned']>0?'نشان کسب‌شده':'هنوز کسب نشده').'</small></span></dd></div>';
-    echo '<div class="gmv-fact gmv-fact--nexa"><dt>کیف پول NEXA</dt><dd><span class="gmv-fact__coins">'.$nexaIcon.'<span><strong>'.gamification_number($balance).'</strong><small lang="en" dir="ltr">NEXA</small></span></span></dd></div>';
     echo '</dl></div></section>';
 
-    // مسیر رشد در یک نگاه — a connected five-node summary, not a second wallet
-    // or a second medal path.
+    // مسیر رشد در یک نگاه — a connected four-node summary, not a second medal path.
     echo '<section class="gmr" data-gmv-reveal aria-labelledby="gmr-title">';
-    echo '<header class="gmr__head"><h2 id="gmr-title">مسیر رشد در یک نگاه</h2><p>جای فعلی تو روی مسیر: سطح، پیشرفت تجربه، رتبهٔ مهارت، نشان‌ها و دارایی NEXA.</p></header>';
+    echo '<header class="gmr__head"><h2 id="gmr-title">مسیر رشد در یک نگاه</h2><p>جای فعلی تو روی مسیر: سطح، پیشرفت تجربه، رتبهٔ مهارت و نشان‌ها.</p></header>';
     echo '<ol class="gmr__rail">';
     echo '<li class="gmr__node"><span class="gmr__icon" aria-hidden="true">'.panel_icon('trophy',22).'</span><span class="gmr__label">سطح فعلی</span><strong class="gmr__value">'.fa((int)$level['level']).'</strong><span class="gmr__hint">'.gamification_number((int)$summary['xp']).' XP</span></li>';
     echo '<li class="gmr__node"><span class="gmr__icon" aria-hidden="true">'.panel_icon('spark',22).'</span><span class="gmr__label">پیشرفت تا سطح بعد</span><strong class="gmr__value">'.fa((int)$level['progress']).'٪</strong><span class="gmr__hint">'.h($levelHint).'</span></li>';
-    echo '<li class="gmr__node"><span class="gmr__icon" aria-hidden="true">'.panel_icon('award',22).'</span><span class="gmr__label">رتبهٔ مهارت</span><strong class="gmr__value">'.h($currentRank!==null ? (string)$currentRank['title'] : 'بدون رتبه').'</strong><span class="gmr__hint">'.h($currentRank!==null ? ((string)($currentRank['title_en'] ?? '') ?: 'رتبهٔ فعال') : 'هنوز ثبت نشده').'</span></li>';
+    echo '<li class="gmr__node"><span class="gmr__icon" aria-hidden="true">'.panel_icon('award',22).'</span><span class="gmr__label">رتبهٔ مهارت</span><strong class="gmr__value">'.h($currentRank!==null ? (string)$currentRank['title'] : 'بدون رتبه').'</strong><span class="gmr__hint">'.($currentRank!==null ? 'رتبهٔ ثبت‌شده' : 'هنوز ثبت نشده').'</span></li>';
     echo '<li class="gmr__node"><span class="gmr__icon" aria-hidden="true">'.panel_icon('badge',22).'</span><span class="gmr__label">نشان‌های تخصصی</span><strong class="gmr__value">'.fa($badges['earned']).' از '.fa($badges['total']).'</strong><span class="gmr__hint">'.($badges['earned']>0 ? 'نشان کسب‌شده' : 'هنوز نشان کسب نشده').'</span></li>';
-    echo '<li class="gmr__node gmr__node--nexa"><span class="gmr__icon" aria-hidden="true">'.($nexaArtwork!==null ? '<img class="gmr__coin" src="'.h($nexaArtwork).'" alt="" width="26" height="26" loading="lazy" decoding="async">' : panel_icon('card',22)).'</span><span class="gmr__label">موجودی NEXA</span><strong class="gmr__value">'.gamification_number($balance).'</strong><a class="gmr__link" href="'.h(url('dashboard/gamification/nexa')).'">کیف پول NEXA <span aria-hidden="true">←</span></a></li>';
     echo '</ol></section>';
 
     echo '<div class="gmv-grid">';
@@ -522,47 +513,25 @@ function gamification_overview_page(int $userId): void {
     }
     echo '</div><footer class="gmv-card__foot"><a class="gmv-link" href="'.h(url('dashboard/gamification/progress')).'">گزارش کامل پیشرفت <span aria-hidden="true">←</span></a></footer></article>';
 
-    // NEXA balance summary with the way to the independent wallet page.
-    echo '<article class="gmv-card gmv-card--nexa" data-gmv-reveal aria-labelledby="gmv-nexa-title">';
-    $nexaHeadIcon=$nexaArtwork!==null ? '<img class="gmv-card__coin" src="'.h($nexaArtwork).'" alt="" width="24" height="24" loading="lazy" decoding="async">' : panel_icon('card',22);
-    echo '<header class="gmv-card__head"><span class="gmv-card__icon is-gold" aria-hidden="true">'.$nexaHeadIcon.'</span><div><h2 id="gmv-nexa-title">کیف پول NEXA</h2><p>واحد پول مجازی نونتیکس؛ موجودی از جمع دفتر تراکنش‌ها به دست می‌آید و جدا از XP و مدال است.</p></div></header>';
-    echo '<div class="gmv-wallet"><div class="gmv-wallet__balance">';
-    if ($nexaArtwork!==null) echo '<img class="gmv-wallet__coin" src="'.h($nexaArtwork).'" alt="سکهٔ NEXA" width="64" height="64" loading="lazy" decoding="async">';
-    echo '<div><span class="gmv-wallet__label">موجودی فعلی</span><strong class="gmv-wallet__amount">'.gamification_number($balance).'</strong><span class="gmv-wallet__unit" lang="en" dir="ltr">NEXA</span></div></div>';
-    echo '<dl class="gmv-wallet__facts"><div><dt>مجموع دریافتی</dt><dd>'.gamification_number((int)$nexa['earned_total']).'</dd></div><div><dt>مجموع مصرف‌شده</dt><dd>'.gamification_number((int)$nexa['spent_total']).'</dd></div></dl></div>';
-    if ($nexa['transactions']) {
-        echo '<ul class="gmv-list">';
-        foreach ($nexa['transactions'] as $entry) {
-            $amount=(int)$entry['amount'];
-            $isPlus=$amount>=0;
-            echo '<li class="gmv-list__item"><span class="gmv-list__icon '.($isPlus?'is-plus':'is-minus').'" aria-hidden="true">'.panel_icon($isPlus?'plus':'chevron',16).'</span><span class="gmv-list__body"><strong>'.h((string)($entry['category_label'] ?? 'تراکنش NEXA')).'</strong><span>'.h((string)$entry['reason']).'</span></span><span class="gmv-list__amount '.($isPlus?'is-plus':'is-minus').'">'.gamification_nexa_amount($amount).' <small lang="en" dir="ltr">NEXA</small></span></li>';
-        }
-        echo '</ul>';
-    } else {
-        echo '<p class="gmv-empty-line">هنوز تراکنشی در کیف پول NEXA ثبت نشده است.</p>';
-    }
-    echo '<footer class="gmv-card__foot"><a class="gmv-link" href="'.h(url('dashboard/gamification/nexa')).'">رفتن به کیف پول NEXA <span aria-hidden="true">←</span></a></footer></article>';
-
     echo '</div>';
 
     // Medal progression path — a large vertical path with seven connected stages.
     echo '<section class="gmp" data-gmv-reveal aria-labelledby="gmp-title">';
-    echo '<header class="gmp__head"><span class="gmp__eyebrow">'.panel_icon('award',18).'مدال مهارت</span><h2 id="gmp-title">مسیر رتبهٔ مهارت</h2><p>هفت مرحله از کارآموز تا استثنایی. رتبه‌ای که فعلاً داری با تصویر رنگی و برجسته مشخص است و مراحل بالاتر تا زمان کسب، با قفل زنجیری بسته می‌مانند.</p></header>';
+    echo '<header class="gmp__head"><h2 id="gmp-title">مسیر رتبهٔ مهارت</h2></header>';
     if ($currentRank!==null) {
         $progress=is_array($medal['progress'] ?? null) ? $medal['progress'] : [];
         $nextRank=is_array($progress['next'] ?? null) ? $progress['next'] : null;
         $skill=$medal['skill'];
         if ($progress===[]) {
             echo '<div class="gmp__current" data-gmp-current="'.h((string)$currentRank['key']).'">';
-            if (($currentRank['artwork'] ?? null)!==null) echo '<img class="gmp__current-art" src="'.h((string)$currentRank['artwork']).'" alt="'.h('مدال '.$currentRank['title']).'" width="72" height="72" loading="lazy" decoding="async">';
-            echo '<div class="gmp__current-copy"><span class="gmp__status-label">رتبهٔ فعلی تو</span><strong class="gmp__current-title">'.h((string)$currentRank['title']).'</strong>'.((string)($currentRank['title_en'] ?? '')!==''?'<span class="gmp__current-en" lang="en" dir="ltr">'.h((string)$currentRank['title_en']).'</span>':'').'</div></div>';
-            echo '<p class="gmp__independence" data-gmp-inactive="1">ارزیابی خودکار امتیاز مهارت در حال حاضر فعال نیست؛ رتبهٔ ثبت‌شدهٔ تو محفوظ است.</p>';
+            if (($currentRank['artwork'] ?? null)!==null) echo '<img class="gmp__current-art" src="'.h((string)$currentRank['artwork']).'" alt="'.h('مدال '.$currentRank['title']).'" width="168" height="168" loading="lazy" decoding="async">';
+            echo '</div>';
         } else {
-            echo '<div class="gmp__status" data-gmp-summary>';
+            echo '<div class="gmp__summary" data-gmp-summary>';
             echo '<div class="gmp__status-head">';
             echo '<div class="gmp__current" data-gmp-current="'.h((string)$currentRank['key']).'">';
-            if (($currentRank['artwork'] ?? null)!==null) echo '<img class="gmp__current-art" src="'.h((string)$currentRank['artwork']).'" alt="'.h('مدال '.$currentRank['title']).'" width="72" height="72" loading="lazy" decoding="async">';
-            echo '<div class="gmp__current-copy"><span class="gmp__status-label">رتبهٔ فعلی تو</span><strong class="gmp__current-title">'.h((string)$currentRank['title']).'</strong>'.((string)($currentRank['title_en'] ?? '')!==''?'<span class="gmp__current-en" lang="en" dir="ltr">'.h((string)$currentRank['title_en']).'</span>':'').'</div></div>';
+            if (($currentRank['artwork'] ?? null)!==null) echo '<img class="gmp__current-art" src="'.h((string)$currentRank['artwork']).'" alt="'.h('مدال '.$currentRank['title']).'" width="168" height="168" loading="lazy" decoding="async">';
+            echo '</div>';
             echo '<div class="gmp__score"><span class="gmp__status-label">امتیاز مهارت</span><strong class="gmp__score-num" data-gmp-score="'.h(number_format((float)$medal['score'],1,'.','')).'">'.gamification_score((float)$medal['score']).'</strong><small>از ۱۰۰</small></div>';
             echo '</div>';
             echo '<p class="gmp__explain">رتبه مهارتی شما بر اساس کیفیت پروژه‌ها، نتایج ارزیابی‌های فنی و عملکرد شما در چالش‌ها به‌صورت خودکار تعیین می‌شود.</p>';
@@ -592,7 +561,7 @@ function gamification_overview_page(int $userId): void {
             } else {
                 echo '<p class="gmp__top" data-gmp-top="1">به بالاترین رتبهٔ مهارت رسیده‌ای.</p>';
             }
-            echo '<p class="gmp__independence">XP، کیف پول NEXA و نشان‌های تخصصی در محاسبهٔ رتبهٔ مهارت نقشی ندارند؛ این رتبه فقط از شواهد تأییدشدهٔ مهارتی محاسبه می‌شود.</p>';
+            echo '<p class="gmp__independence">XP و نشان‌های تخصصی در محاسبهٔ رتبهٔ مهارت نقشی ندارند؛ این رتبه فقط از شواهد تأییدشدهٔ مهارتی محاسبه می‌شود.</p>';
             echo '</div>';
         }
     } else {
@@ -607,27 +576,11 @@ function gamification_overview_page(int $userId): void {
         echo gamification_medal_stage($rank,$state);
     }
     echo '</ol>';
-    if ($medal['history']) {
-        echo '<div class="gmp__history"><h3>تاریخچهٔ رتبه‌ها</h3><ul class="gmv-list">';
-        foreach ($medal['history'] as $entry) {
-            $from=(string)($entry['previous_title'] ?? '');
-            $change=$from!=='' ? 'از '.$from.' به '.(string)$entry['new_title'] : (string)$entry['new_title'];
-            echo '<li class="gmv-list__item">';
-            if (($entry['artwork'] ?? null)!==null) echo '<img class="gmv-list__thumb" src="'.h((string)$entry['artwork']).'" alt="" width="34" height="34" loading="lazy" decoding="async">';
-            else echo '<span class="gmv-list__icon is-gold" aria-hidden="true">'.panel_icon('award',16).'</span>';
-            echo '<span class="gmv-list__body"><strong>'.h($change).'</strong><time datetime="'.h(gamification_iso_time((string)$entry['created_at'])).'">'.h(jdate((string)$entry['created_at'])).'</time>';
-            if (isset($entry['new_score']) && $entry['new_score']!==null) {
-                echo '<span class="gmp__history-score">امتیاز مهارت هنگام این تغییر: '.gamification_score((float)$entry['new_score']).'</span>';
-            }
-            echo '</span></li>';
-        }
-        echo '</ul></div>';
-    }
     echo '</section>';
 
     // Specialist badges — earned only, original artwork, no tiers.
     echo '<section class="gmv-card gmv-card--badges" data-gmv-reveal aria-labelledby="gmv-badges-title">';
-    echo '<header class="gmv-card__head"><span class="gmv-card__icon" aria-hidden="true">'.panel_icon('badge',22).'</span><div><h2 id="gmv-badges-title">نشان‌های تخصصی من</h2><p>هر نشان یک هویت تخصصی مستقل است. فقط نشان‌هایی که کسب کرده‌ای با تصویر اصلی خود نمایش داده می‌شوند.</p></div></header>';
+    echo '<header class="gmv-card__head"><span class="gmv-card__icon" aria-hidden="true">'.panel_icon('badge',22).'</span><div><h2 id="gmv-badges-title">نشان‌های تخصصی من</h2></div></header>';
     echo '<p class="gmv-counter"><strong>'.fa($badges['earned']).'</strong> از '.fa($badges['total']).' نشان تخصصی کسب کرده‌ای</p>';
     if (!$earnedBadges) {
         echo '<div class="gmv-empty"><span class="gmv-empty__mark" aria-hidden="true">'.panel_icon('badge',26).'</span><strong>هنوز نشان تخصصی به دست نیاورده‌ای</strong><p>نشان‌ها بر اساس فعالیت واقعی و تأییدشده در پلتفرم اعطا می‌شوند و پس از کسب، تصویر اصلی‌شان اینجا نمایش داده می‌شود.</p></div>';

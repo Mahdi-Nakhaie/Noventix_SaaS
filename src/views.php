@@ -111,7 +111,7 @@ function head_page(string $title,string $description='',bool $panel=false,bool $
     // full page loads (not SPA sections), so the tags live here in the head.
     $gamificationAssets=($panel && !$adminPanel && ($path==='dashboard/gamification' || str_starts_with($path,'dashboard/gamification/')))
         ? '<link rel="stylesheet" href="/assets/gamification.css?v='.$assetVer('gamification.css').'"><script src="/assets/gamification.js?v='.$assetVer('gamification.js').'" defer></script>'
-          .($path==='dashboard/gamification' || $path==='dashboard/gamification/nexa' ? '<script src="/assets/three.min.js?v=1" defer></script><script src="/assets/three-scene.js?v=1" defer></script>' : '')
+          .($path==='dashboard/gamification/nexa' ? '<script src="/assets/three.min.js?v=1" defer></script><script src="/assets/three-scene.js?v=1" defer></script>' : '')
           .($path==='dashboard/gamification/nexa' ? '<link rel="stylesheet" href="/assets/nexa-wallet.css?v='.$assetVer('nexa-wallet.css').'"><script src="/assets/nexa-wallet.js?v='.$assetVer('nexa-wallet.js').'" defer></script>' : '')
         : '';
     // The new workspace app is loaded on its own route and nowhere else. Its tags
@@ -207,7 +207,7 @@ function panel_nav_groups(array $me): array {
         'فضای یادگیری'=>['dashboard'=>'نمای کلی','dashboard/learning'=>'مسیر یادگیری','dashboard/challenges'=>'چالش‌ها'],
         'ابزارها'=>['dashboard/workspace'=>'میزکار پایتون','dashboard/darycheh'=>'دریچه'],
         'جامعه و پشتیبانی'=>['dashboard/community'=>'انجمن','messages'=>'پیام‌ها','dashboard/help'=>'مرکز راهنما','dashboard/support'=>'پشتیبانی'],
-        'حساب من'=>['member/'.$me['id']=>'پروفایل مهارتی','dashboard/gamification'=>'قلمرو من','dashboard/gamification/nexa'=>'کیف پول NEXA','dashboard/gamification/achievements'=>'دستاوردهای من','dashboard/gamification/progress'=>'پیشرفت من','dashboard/activity'=>'فعالیت و Streak','dashboard/subscription'=>'اشتراک','dashboard/settings'=>'تنظیمات'],
+        'حساب من'=>['member/'.$me['id']=>'پروفایل مهارتی','dashboard/gamification'=>'قلمرو من','dashboard/gamification/achievements'=>'دستاوردهای من','dashboard/gamification/progress'=>'پیشرفت من','dashboard/activity'=>'فعالیت و Streak','dashboard/subscription'=>'اشتراک','dashboard/settings'=>'تنظیمات'],
     ];
     if (!COMMERCE_ENABLED) {
         foreach ($groups as $title=>$group) {
@@ -250,7 +250,7 @@ function panel_nav(): void {
     if ($role==='admin') { admin_nav(); return; }
     $items=$role==='admin'
         ? ['dashboard'=>'Overview','dashboard/users'=>'کاربران','dashboard/users-new'=>'کاربران جدید','dashboard/courses'=>'Courses & Lessons','dashboard/catalog'=>'پروژه‌ها','dashboard/challenges'=>'چالش‌ها','dashboard/subscriptions'=>'اشتراک‌ها','dashboard/payments'=>'پرداخت‌ها','dashboard/community'=>'Community','dashboard/support'=>'پشتیبانی','dashboard/announcements'=>'اعلان‌ها','dashboard/gamification'=>'Gamification','dashboard/analytics'=>'Analytics','dashboard/content'=>'Content','dashboard/glossary'=>'واژه‌نامه','dashboard/settings'=>'System Settings']
-        : ['dashboard'=>'نمای کلی','dashboard/learning'=>'مسیر یادگیری','dashboard/challenges'=>'چالش‌ها','dashboard/community'=>'انجمن','messages'=>'پیام‌ها','dashboard/subscription'=>'اشتراک','dashboard/support'=>'پشتیبانی','dashboard/gamification'=>'قلمرو من','dashboard/gamification/nexa'=>'کیف پول NEXA','dashboard/gamification/achievements'=>'دستاوردهای من','dashboard/gamification/progress'=>'پیشرفت من','dashboard/activity'=>'فعالیت و Streak','dashboard/settings'=>'تنظیمات'];
+        : ['dashboard'=>'نمای کلی','dashboard/learning'=>'مسیر یادگیری','dashboard/challenges'=>'چالش‌ها','dashboard/community'=>'انجمن','messages'=>'پیام‌ها','dashboard/subscription'=>'اشتراک','dashboard/support'=>'پشتیبانی','dashboard/gamification'=>'قلمرو من','dashboard/gamification/achievements'=>'دستاوردهای من','dashboard/gamification/progress'=>'پیشرفت من','dashboard/activity'=>'فعالیت و Streak','dashboard/settings'=>'تنظیمات'];
     $items['dashboard/workspace']='میزکار پایتون';
     $items['dashboard/darycheh']='دریچه';
     if ($role!=='admin') $items['dashboard/help']='مرکز راهنما';
@@ -267,7 +267,7 @@ function panel_nav(): void {
         'dashboard'=>'grid','dashboard/learning'=>'route','dashboard/challenges'=>'flag',
         'dashboard/workspace'=>'terminal','dashboard/darycheh'=>'window',
         'dashboard/community'=>'users','messages'=>'mail','dashboard/support'=>'lifebuoy','dashboard/help'=>'note',
-        'dashboard/gamification'=>'award','dashboard/gamification/nexa'=>'card','dashboard/gamification/achievements'=>'trophy','dashboard/gamification/progress'=>'chart','dashboard/activity'=>'calendar',
+        'dashboard/gamification'=>'award','dashboard/gamification/achievements'=>'trophy','dashboard/gamification/progress'=>'chart','dashboard/activity'=>'calendar',
         'dashboard/subscription'=>'card','dashboard/settings'=>'gear','member/'.$me['id']=>'badge',
     ];
     $current=panel_section_label($path);
