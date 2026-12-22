@@ -193,7 +193,7 @@ function follow_members(int $userId, string $direction, ?array $viewer, int $pag
  */
 function follow_suggestions(?array $viewer, int $limit=6): array {
     $self=(int)($viewer['id'] ?? 0);
-    $where=[user_not_blocked_sql('u'),"u.role<>'admin'","trim(u.name)<>''"];
+    $where=[user_not_blocked_sql('u'),"u.role<>'admin'","trim(u.name)<>''",'u.profile_visible<>0'];
     $params=[];
     if ($self>0) {
         $where[]='u.id<>?';

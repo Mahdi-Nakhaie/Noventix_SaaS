@@ -46,18 +46,18 @@ function page_messages(int $userId): void {
     }
     echo '<ul class="thread-list">';
     foreach ($inbox as $thread) {
-        echo '<li class="thread-item'.($thread['unread']?' is-unread':'').'"><a href="'.h(url('messages/'.$thread['peer'])).'"><strong>'.h($thread['peer_name']).'</strong><span class="thread-preview">'.h(mb_strimwidth($thread['last'],0,90,'…')).'</span><span class="muted">'.h(jdate($thread['at'])).' · '.fa($thread['count']).' پیام'.($thread['unread']?' · '.fa($thread['unread']).' خوانده‌نشده':'').'</span></a></li>';
+        echo '<li class="thread-item'.($thread['unread']?' is-unread':'').'"><a href="'.h(url('messages/'.$thread['peer'])).'">'.profile_avatar_html((string)($thread['peer_image'] ?? ''),(string)$thread['peer_name'],'profile-avatar thread-item__avatar',44).'<span class="thread-item__body"><strong>'.h($thread['peer_name']).'</strong><span class="thread-preview">'.h(mb_strimwidth($thread['last'],0,90,'…')).'</span><span class="muted">'.h(jdate($thread['at'])).' · '.fa($thread['count']).' پیام'.($thread['unread']?' · '.fa($thread['unread']).' خوانده‌نشده':'').'</span></span></a></li>';
     }
     echo '</ul></section></main>';
 }
 
 function page_message_thread(int $userId,int $peer): bool {
-    $member=q('SELECT id,name FROM users WHERE id=? AND '.member_phone_condition(),[$peer])->fetch();
+    $member=q('SELECT id,name,profile_image FROM users WHERE id=? AND '.member_phone_condition(),[$peer])->fetch();
     if (!$member || $peer===$userId) return false;
     messages_mark_read($userId,$peer);
     $rows=array_reverse(messages_thread($userId,$peer));
     $name=trim((string)$member['name'])!=='' ? (string)$member['name'] : 'عضو Noventix';
-    echo '<main class="panel-content messages-page"><nav class="profile-crumb" aria-label="مسیر صفحه"><a href="'.h(url('messages')).'">پیام‌ها</a><span aria-current="page">'.h($name).'</span></nav><header class="profile-hero"><div class="profile-identity"><span class="profile-avatar">'.h(mb_substr($name,0,1)).'</span><div><span class="eyebrow">گفت‌وگو</span><h1>'.h($name).'</h1></div></div><div class="profile-actions">'; linkto('member/'.$peer,'دیدن پروفایل مهارتی','btn btn-outline'); echo '</div></header><section class="profile-card">';
+    echo '<main class="panel-content messages-page"><nav class="profile-crumb" aria-label="مسیر صفحه"><a href="'.h(url('messages')).'">پیام‌ها</a><span aria-current="page">'.h($name).'</span></nav><header class="profile-hero"><div class="profile-identity">'.profile_avatar_html((string)($member['profile_image'] ?? ''),$name,'profile-avatar profile-hero__avatar',56).'<div><span class="eyebrow">گفت‌وگو</span><h1>'.h($name).'</h1></div></div><div class="profile-actions">'; linkto('member/'.$peer,'دیدن پروفایل مهارتی','btn btn-outline'); echo '</div></header><section class="profile-card">';
     if (!$rows) echo '<div class="empty-state"><p>هنوز پیامی در این گفت‌وگو نیست.</p></div>';
     else {
         echo '<ol class="message-thread">';

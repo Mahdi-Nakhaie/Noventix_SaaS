@@ -133,11 +133,17 @@ function head_page(string $title,string $description='',bool $panel=false,bool $
     // The site-wide three-colour backdrop loads after every page sheet so it
     // only decides the canvas behind the sections, never a component.
     $gradientAssets='<link rel="stylesheet" href="/assets/gradient-backdrop.css?v='.$assetVer('gradient-backdrop.css').'">';
+    // Account settings: the page's own stylesheet and the edit/editor dialog
+    // script. Loaded on every member panel page because the SPA can swap into
+    // settings from any section without reloading the document.
+    $accountAssets=($panel && !$adminPanel)
+        ? '<link rel="stylesheet" href="/assets/account-settings.css?v='.$assetVer('account-settings.css').'"><script src="/assets/profile-image.js?v='.$assetVer('profile-image.js').'" defer></script>'
+        : '';
     // The community pages are one white surface from the header to the footer:
     // no grey band under the header or above the footer. The body carries that
     // surface, so the colour cannot stop halfway down the page.
     $communitySurface=!$panel && ($path==='community' || str_starts_with($path,'community/') || str_starts_with($path,'member/'));
-    echo '<link rel="stylesheet" href="/assets/style.css?v=56">'.($path==='cart'?'<link rel="stylesheet" href="/assets/cart.css?v='.$assetVer('cart.css').'"><link rel="stylesheet" href="/assets/community-delete.css?v='.$assetVer('community-delete.css').'"><script src="/assets/cart.js?v='.$assetVer('cart.js').'" defer></script>':'').($adminPanel?'<link rel="stylesheet" href="/assets/design-system.css?v=3"><link rel="stylesheet" href="/assets/admin.css?v=1">':($panel?'<link rel="stylesheet" href="/assets/design-system.css?v=3"><link rel="stylesheet" href="/assets/panel.css?v='.$assetVer('panel.css').'"><link rel="stylesheet" href="/assets/community-delete.css?v='.$assetVer('community-delete.css').'"><script src="/assets/nv-select.js?v='.$assetVer('nv-select.js').'" defer></script><script src="/assets/panel.js?v='.$assetVer('panel.js').'" defer></script><script src="/assets/community-delete.js?v='.$assetVer('community-delete.js').'" defer></script>':'')).'<script src="/assets/app.js?v=7" defer></script><script src="/assets/playback-events.js" defer></script>'.$darychehAssets.$helpAssets.$supportAssets.$gamificationAssets.$workspaceAppAssets.$dialogMotionAssets.$crumbAssets.$gradientAssets.'</head><body class="'.($panel?'is-panel':'').($adminPanel?' is-admin':'').($communitySurface?' is-community-surface':'').'"'.($panel && !$adminPanel?' data-pn-spa="'.h(implode(',',PANEL_SPA_SECTIONS)).'"':'').'>';
+    echo '<link rel="stylesheet" href="/assets/style.css?v=56">'.($path==='cart'?'<link rel="stylesheet" href="/assets/cart.css?v='.$assetVer('cart.css').'"><link rel="stylesheet" href="/assets/community-delete.css?v='.$assetVer('community-delete.css').'"><script src="/assets/cart.js?v='.$assetVer('cart.js').'" defer></script>':'').($adminPanel?'<link rel="stylesheet" href="/assets/design-system.css?v=3"><link rel="stylesheet" href="/assets/admin.css?v=1">':($panel?'<link rel="stylesheet" href="/assets/design-system.css?v=3"><link rel="stylesheet" href="/assets/panel.css?v='.$assetVer('panel.css').'"><link rel="stylesheet" href="/assets/community-delete.css?v='.$assetVer('community-delete.css').'"><script src="/assets/nv-select.js?v='.$assetVer('nv-select.js').'" defer></script><script src="/assets/panel.js?v='.$assetVer('panel.js').'" defer></script><script src="/assets/community-delete.js?v='.$assetVer('community-delete.js').'" defer></script>':'')).'<script src="/assets/app.js?v=7" defer></script><script src="/assets/playback-events.js" defer></script>'.$darychehAssets.$helpAssets.$supportAssets.$gamificationAssets.$workspaceAppAssets.$dialogMotionAssets.$crumbAssets.$accountAssets.$gradientAssets.'</head><body class="'.($panel?'is-panel':'').($adminPanel?' is-admin':'').($communitySurface?' is-community-surface':'').'"'.($panel && !$adminPanel?' data-pn-spa="'.h(implode(',',PANEL_SPA_SECTIONS)).'"':'').'>';
     echo '<div class="noventix-loading" id="noventix-loading" role="status" aria-live="polite" hidden><div class="noventix-loading-card"><span class="noventix-loading-mark" aria-hidden="true">N</span><strong>Noventix</strong><span class="noventix-loading-track" aria-hidden="true"><span></span></span><p>در حال آماده‌سازی فضای یادگیری...</p></div></div>';
     if ($panel) { $GLOBALS['panel_shell']=!$adminPanel; panel_nav(); return; }
     echo '<header class="site-header"><div class="container header-inner"><a href="/" class="brand" aria-label="Noventix، صفحه اصلی"><img src="/assets/noventix-logo.webp?v=2" alt="Noventix" width="72" height="72"><span class="brand-name" lang="en" dir="ltr">Noventix</span></a><nav class="main-nav" aria-label="ناوبری اصلی">';
@@ -287,7 +293,7 @@ function panel_nav(): void {
     echo '<div class="panel-body">'.breadcrumb_panel_view((string)$path,$current).'<header class="panel-top"><button type="button" class="panel-menu" aria-label="باز کردن فهرست پنل" aria-expanded="false" aria-controls="panel-sidebar">☰</button><div class="pn-crumb"><span>پنل من</span><strong title="'.h($current).'"><span class="pn-crumb__full">'.h($current).'</span><span class="pn-crumb__short">'.h($currentShort).'</span></strong></div><div class="pn-top-actions">';
     linkto('', 'مشاهدهٔ سایت', 'pn-top-link');
     gamification_header_controls($me);
-    echo '<div class="pn-account"><span class="panel-avatar">'.h(mb_substr($me['name'] ?: $me['phone'],0,1)).'</span><div><strong>'.h($me['name'] ?: 'کاربر Noventix').'</strong><span>'.h($roleLabel).'</span></div></div></div></header><div class="pn-progress" data-pn-progress hidden aria-hidden="true"><span></span></div>';
+    echo '<div class="pn-account">'.profile_avatar_html((string)($me['profile_image'] ?? ''),(string)($me['name'] ?: $me['phone']),'panel-avatar',38).'<div><strong>'.h($me['name'] ?: 'کاربر Noventix').'</strong><span>'.h($roleLabel).'</span></div></div></div></header><div class="pn-progress" data-pn-progress hidden aria-hidden="true"><span></span></div>';
 }
 
 /* True when the browser asked for the content region only. The header is the
@@ -348,7 +354,7 @@ function admin_nav(): void {
     }
     echo '</nav><div class="sidebar-bottom"><a href="/">مشاهدهٔ سایت ↗</a>';
     form_start('logout');
-    echo '<button type="submit" class="text-button">خروج از حساب</button></form></div></aside><div class="panel-body"><header class="panel-top"><button type="button" class="panel-menu" aria-label="باز و بسته کردن منوی مدیریت" aria-expanded="false" aria-controls="admin-sidebar">☰</button><div class="admin-breadcrumb"><span>مدیریت پلتفرم</span><strong>'.h($current).'</strong></div><div class="admin-account"><div><strong>'.h($me['name'] ?: 'مدیر').'</strong><span>مدیر پلتفرم</span></div><span class="panel-avatar">'.h(mb_substr($me['name'] ?: 'م',0,1)).'</span></div></header>';
+    echo '<button type="submit" class="text-button">خروج از حساب</button></form></div></aside><div class="panel-body"><header class="panel-top"><button type="button" class="panel-menu" aria-label="باز و بسته کردن منوی مدیریت" aria-expanded="false" aria-controls="admin-sidebar">☰</button><div class="admin-breadcrumb"><span>مدیریت پلتفرم</span><strong>'.h($current).'</strong></div><div class="admin-account"><div><strong>'.h($me['name'] ?: 'مدیر').'</strong><span>مدیر پلتفرم</span></div>'.profile_avatar_html((string)($me['profile_image'] ?? ''),(string)($me['name'] ?: 'مدیر'),'panel-avatar',42).'</div></header>';
 }
 function admin_overview(): void {
     global $me;
@@ -945,16 +951,16 @@ function panel(string $sub): void {
         linkto('dashboard/community','ورود به انجمن','pn-btn pn-btn--ghost');
         echo '</section></div>';
 
-        echo '<div class="pn-grid-2"><section class="pn-card"><h2>اطلاعات حساب</h2><dl class="pn-account-list"><div><dt>نام و نام خانوادگی</dt><dd>'.h(trim((string)$me['name'])!==''?$me['name']:'ثبت نشده').'</dd></div><div><dt>شمارهٔ موبایل</dt><dd dir="ltr">'.h(trim((string)$me['phone'])!==''?$me['phone']:'ثبت نشده').'</dd></div></dl>';
-        linkto('dashboard/profile','ویرایش پروفایل','pn-btn pn-btn--ghost');
+        echo '<div class="pn-grid-2"><section class="pn-card"><h2>اطلاعات حساب</h2><div class="pn-account-id">'.profile_avatar_html((string)($me['profile_image'] ?? ''),(string)$me['name'],'profile-avatar pn-account-id__avatar',56).'<dl class="pn-account-list"><div><dt>نام و نام خانوادگی</dt><dd>'.h(trim((string)$me['name'])!==''?$me['name']:'ثبت نشده').'</dd></div><div><dt>شمارهٔ موبایل</dt><dd dir="ltr">'.h(trim((string)$me['phone'])!==''?$me['phone']:'ثبت نشده').'</dd></div></dl></div>';
+        echo '<div class="pn-account-actions">'; linkto('dashboard/profile','ویرایش پروفایل','pn-btn pn-btn--ghost'); linkto('dashboard/settings','تنظیمات حساب','pn-btn pn-btn--ghost'); echo '</div>';
         echo '</section><section class="pn-card"><h2>سؤالی داری؟</h2><p>برای مشکل حساب، پرداخت یا محتوا یک درخواست ثبت کن تا با سابقهٔ حسابت بررسی شود.</p>';
         linkto('dashboard/support','مرکز پشتیبانی','pn-btn pn-btn--ghost');
         echo '</section></div>';
     } elseif ($sub==='profile') {
         panel_head('پروفایل من','اطلاعات حساب و خلاصهٔ مهارت شما.');
         $summary=skill_profile_for((int)$me['id']);
-        echo '<div class="profile-head"><div><span class="profile-avatar">'.h(mb_substr($me['name'] ?: 'ن',0,1)).'</span><div><h2>'.h($me['name'] ?: 'کاربر Noventix').'</h2><p class="muted">'.h($me['phone']).' · سطح '.fa($summary['level']['level']).' · '.fa($summary['level']['xp']).' XP</p><p class="muted">'.h($role==='admin'?'مدیر پلتفرم':($role==='owner'?'مالک پلتفرم':'سازنده‌ای در مسیر یادگیری هوش مصنوعی')).'</p></div></div>';
-        linkto('member/'.$me['id'],'دیدن پروفایل مهارتی','btn btn-primary');
+        echo '<div class="profile-head"><div>'.profile_avatar_html((string)($me['profile_image'] ?? ''),(string)$me['name'],'profile-avatar profile-head__avatar',72).'<div><h2>'.h($me['name'] ?: 'کاربر Noventix').'</h2><p class="muted">'.h($me['phone']).' · سطح '.fa($summary['level']['level']).' · '.fa($summary['level']['xp']).' XP</p><p class="muted">'.h($role==='admin'?'مدیر پلتفرم':($role==='owner'?'مالک پلتفرم':'سازنده‌ای در مسیر یادگیری هوش مصنوعی')).'</p></div></div>';
+        echo '<div class="profile-head__actions">'; linkto('member/'.$me['id'],'دیدن پروفایل مهارتی','btn btn-primary'); linkto('dashboard/settings','تنظیمات حساب','btn btn-outline'); echo '</div>';
         echo '</div><div class="panel-card"><span class="eyebrow">خلاصه مهارت</span><h2>پیشرفت ثبت‌شده</h2><div class="profile-summary-stats">';
         foreach ([['XP',fa($summary['level']['xp'])],['پروژه تأییدشده',fa(count($summary['completions']))],['درس تکمیل‌شده',fa($summary['lessons'])],['پیام خوانده‌نشده',fa(messages_unread((int)$me['id']))]] as [$label,$value]) echo '<div class="skill-stat"><span>'.h($label).'</span><strong>'.h($value).'</strong></div>';
         echo '</div><div class="profile-summary-links">'; linkto('messages','پیام‌های من','btn btn-outline'); linkto('learners','جامعه یادگیرندگان','btn btn-outline'); echo '</div></div>';
@@ -1082,12 +1088,7 @@ function panel(string $sub): void {
     } elseif ($sub==='challenges') {
         ws_challenges($me);
     } elseif ($sub==='settings') {
-        panel_head('تنظیمات','مدیریت اطلاعات حساب و فضای یادگیری.');
-        echo '<section class="panel-card narrow"><h2>اطلاعات حساب</h2>';
-        form_start('profile/account','stack-form');
-        echo '<label>نام نمایشی<input name="name" minlength="2" maxlength="100" required value="'.h($me['name']).'"></label><label>شماره موبایل<input dir="ltr" disabled value="'.h($me['phone']).'"></label><p class="fine-print">شماره موبایل شناسهٔ ورود است و از این صفحه تغییر نمی‌کند.</p><button class="btn btn-primary">ذخیره نام</button></form></section><section class="panel-card"><h2>فضای یادگیری</h2><p>خرید اشتراک فعلاً متوقف است؛ میزکار با سهمیهٔ محدود و دورهٔ رایگان در دسترس‌اند. ارسال اعلان پیامکی و ایمیلی فعال نیست.</p>';
-        linkto('dashboard/profile','پروفایل و مهارت‌ها','btn btn-outline');
-        echo '</section>';
+        account_settings_page($me,(string)$role);
     } elseif ($role==='admin') admin_panel($sub);
     else { http_response_code(404); echo '<div class="empty-state">این بخش در دسترس نیست.</div>'; }
     echo '</main>';

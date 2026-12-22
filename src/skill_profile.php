@@ -66,7 +66,7 @@ function profile_image_url(?string $image): string {
 }
 
 function skill_profile_for(int $userId): ?array {
-    $user=q('SELECT id,name,role,created_at,profile_image,bio FROM users WHERE id=?',[$userId])->fetch();
+    $user=q('SELECT id,name,role,created_at,profile_image,bio,profile_visible FROM users WHERE id=?',[$userId])->fetch();
     if (!$user) return null;
     $completions=q('SELECT learning_key,xp,completed_at FROM project_completions WHERE user_id=? ORDER BY completed_at DESC,learning_key',[$userId])->fetchAll();
     $lessons=(int)q('SELECT COUNT(*) FROM lesson_progress WHERE user_id=? AND status=?',[$userId,'completed'])->fetchColumn();
@@ -93,6 +93,9 @@ function skill_profile_for(int $userId): ?array {
         'name'=>trim((string)$user['name'])!=='' ? (string)$user['name'] : 'عضو Noventix',
         'role'=>(string)$user['role'],
         'joined'=>(string)$user['created_at'],
+        // The owner can always open their own profile; everyone else is
+        // refused by the router when this preference is off.
+        'profile_visible'=>(int)($user['profile_visible'] ?? 1),
         'xp'=>$xp,
         'level'=>skill_level($xp),
         'completions'=>$completions,
@@ -111,7 +114,7 @@ function learner_directory(string $query,int $page): array {
     // An indefinitely blocked account cannot sign in, so it is not part of the
     // public directory a visitor is browsing. A member on a dated suspension
     // keeps their profile readable, so they stay listed.
-    $where=[member_phone_condition('u.phone_verified_at'),"trim(u.name)<>''","u.role<>'admin'",user_not_blocked_sql('u')];
+    $where=[member_phone_condition('u.phone_verified_at'),"trim(u.name)<>''","u.role<>'admin'",user_not_blocked_sql('u'),'u.directory_visible<>0'];
     $params=[];
     if ($query!=='') {
         $where[]='(u.name LIKE ? OR EXISTS (SELECT 1 FROM projects p INNER JOIN project_completions c ON c.project_id=p.id WHERE p.user_id=u.id AND c.learning_key LIKE ?))';

@@ -25,6 +25,11 @@ require_once __DIR__.'/lesson_video.php';
 // thresholds as a constant.
 require_once __DIR__.'/levels.php';
 require_once __DIR__.'/skill_profile.php';
+// Profile pictures and the account settings domain. They sit after the skill
+// profile because the picture URL helper is defined there.
+require_once __DIR__.'/profile_images.php';
+require_once __DIR__.'/account_settings.php';
+require_once __DIR__.'/account_settings_views.php';
 // XP, its ledger, the achievement catalogue and the notification feed. Loaded
 // here because the header, the profile page and the progress page all read it.
 require_once __DIR__.'/gamification.php';
@@ -1315,46 +1320,47 @@ function handle_post(string $path): void {
         redirect('dashboard/support/new');
     }
     if ($path==='profile/image') {
-        $raw=null; $mime='';
-        $cropped=trim((string)($_POST['cropped_image'] ?? ''));
-        if ($cropped!=='') {
-            if (!preg_match('~^data:image/(?:jpeg|png|webp);base64,([A-Za-z0-9+/=\s]+)$~D',$cropped,$match)) { flash('نسخهٔ برش‌خوردهٔ تصویر معتبر نیست.','error'); redirect('dashboard/profile'); }
-            $raw=base64_decode($match[1],true);
-            if ($raw===false) { flash('نسخهٔ برش‌خوردهٔ تصویر معتبر نیست.','error'); redirect('dashboard/profile'); }
-            $mime=(new finfo(FILEINFO_MIME_TYPE))->buffer($raw);
-        } elseif (isset($_FILES['profile_image']) && $_FILES['profile_image']['error']!==UPLOAD_ERR_NO_FILE) {
-            $upload=$_FILES['profile_image'];
-            if ($upload['error']!==UPLOAD_ERR_OK || $upload['size']>2097152 || !is_uploaded_file($upload['tmp_name'])) { flash('تصویر معتبر نیست؛ فایل JPG، PNG یا WebP تا حداکثر ۲ مگابایت انتخاب کنید.','error'); redirect('dashboard/profile'); }
-            $raw=file_get_contents($upload['tmp_name']);
-            $mime=(new finfo(FILEINFO_MIME_TYPE))->buffer($raw===false?'':$raw);
+        // The editor posts the cropped picture as a data URL; a plain file
+        // upload is still accepted for the old form. Either way the same
+        // validation and re-encoding runs, and the old picture survives a
+        // failed request.
+        $to=account_return_to($_POST,'dashboard/profile');
+        if (account_foreign_target($u,$_POST)) { flash('شما فقط می‌توانید تصویر حساب خودتان را تغییر دهید.','error'); redirect($to); }
+        $error=null;
+        $raw=profile_image_raw_from_post($_POST,$_FILES,$error);
+        if ($error===null && $raw===null) $error='تصویری برای ذخیره انتخاب نشده است.';
+        if ($error===null) {
+            profile_image_replace((int)$u['id'],(string)($u['profile_image'] ?? ''),$raw,$error);
+            if ($error===null) { flash('تصویر پروفایل با موفقیت تغییر کرد.'); redirect($to); }
         }
-        $types=['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp'];
-        if (!is_string($raw) || strlen($raw)>2097152 || !$raw || !isset($types[$mime]) || @getimagesizefromstring($raw)===false) { flash('تصویر معتبر نیست؛ فایل JPG، PNG یا WebP تا حداکثر ۲ مگابایت انتخاب کنید.','error'); redirect('dashboard/profile'); }
-        $directory=dirname(__DIR__).'/public/uploads/profiles';
-        if (!is_dir($directory) && !mkdir($directory,0750,true) && !is_dir($directory)) { flash('ذخیرهٔ تصویر ممکن نشد.','error'); redirect('dashboard/profile'); }
-        $image=bin2hex(random_bytes(16)).'.'.$types[$mime];
-        if (file_put_contents($directory.'/'.$image,$raw,LOCK_EX)!==strlen($raw)) { flash('ذخیرهٔ تصویر ممکن نشد.','error'); redirect('dashboard/profile'); }
-        if (is_string($u['profile_image'] ?? null) && preg_match('/^[a-f0-9]{32}\.(?:jpg|jpeg|png|webp)$/',$u['profile_image'])) @unlink($directory.'/'.$u['profile_image']);
-        q('UPDATE users SET profile_image=? WHERE id=?',[$image,$u['id']]);
-        flash('تصویر پروفایل با موفقیت تغییر کرد.'); redirect('dashboard/profile');
+        flash($error ?: 'ذخیرهٔ تصویر ممکن نشد. دوباره تلاش کنید.','error');
+        redirect($to);
+    }
+    if ($path==='profile/image/remove') {
+        $to=account_return_to($_POST,'dashboard/profile');
+        if (account_foreign_target($u,$_POST)) { flash('شما فقط می‌توانید تصویر حساب خودتان را حذف کنید.','error'); redirect($to); }
+        if (!profile_image_remove((int)$u['id'],(string)($u['profile_image'] ?? ''))) { flash('حذف تصویر ممکن نشد. دوباره تلاش کنید.','error'); redirect($to); }
+        flash('تصویر پروفایل حذف شد و آواتار پیش‌فرض نمایش داده می‌شود.'); redirect($to);
     }
     if ($path==='profile/account') {
-        $name=trim((string)($_POST['name'] ?? '')); $email=trim((string)($_POST['email'] ?? '')); $bio=trim((string)($_POST['bio'] ?? ''));
-        if (mb_strlen($name)<2 || mb_strlen($name)>100 || mb_strlen($bio)>600 || ($email!=='' && !filter_var($email,FILTER_VALIDATE_EMAIL))) { flash('نام، معرفی کوتاه و ایمیل معتبر وارد کنید.','error'); redirect('dashboard/profile'); }
-        $image=$u['profile_image'] ?? '';
-        if (isset($_FILES['profile_image']) && $_FILES['profile_image']['error']!==UPLOAD_ERR_NO_FILE) {
-            $upload=$_FILES['profile_image'];
-            $mime=(new finfo(FILEINFO_MIME_TYPE))->file($upload['tmp_name']);
-            $types=['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp'];
-            if ($upload['error']!==UPLOAD_ERR_OK || $upload['size']>2097152 || !is_uploaded_file($upload['tmp_name']) || !isset($types[$mime]) || @getimagesize($upload['tmp_name'])===false) { flash('تصویر معتبر نیست؛ فایل JPG، PNG یا WebP تا حداکثر ۲ مگابایت انتخاب کنید.','error'); redirect('dashboard/profile'); }
-            $directory=dirname(__DIR__).'/public/uploads/profiles';
-            if (!is_dir($directory) && !mkdir($directory,0750,true) && !is_dir($directory)) { flash('ذخیرهٔ تصویر ممکن نشد.','error'); redirect('dashboard/profile'); }
-            $image=bin2hex(random_bytes(16)).'.'.$types[$mime];
-            if (!move_uploaded_file($upload['tmp_name'],$directory.'/'.$image)) { flash('ذخیرهٔ تصویر ممکن نشد.','error'); redirect('dashboard/profile'); }
-            if (is_string($u['profile_image'] ?? null) && preg_match('/^[a-f0-9]{32}\\.(?:jpg|jpeg|png|webp)$/',$u['profile_image'])) @unlink($directory.'/'.$u['profile_image']);
-        }
-        q('UPDATE users SET name=?,profile_image=?,bio=? WHERE id=?',[$name,$image,$bio,$u['id']]);
-        flash('پروفایل به‌روزرسانی شد.'); redirect('dashboard/profile');
+        $to=account_return_to($_POST,'dashboard/profile');
+        if (account_foreign_target($u,$_POST)) { flash('شما فقط می‌توانید اطلاعات حساب خودتان را تغییر دهید.','error'); redirect($to); }
+        $error=null;
+        if (!account_update_profile($u,$_POST,$_FILES,$error)) { flash($error ?: 'ذخیرهٔ تغییرات ممکن نشد. دوباره تلاش کنید.','error'); redirect($to); }
+        flash('اطلاعات حساب به‌روزرسانی شد.'); redirect($to);
+    }
+    if ($path==='account/password') {
+        $to=account_return_to($_POST,'dashboard/settings');
+        if (account_foreign_target($u,$_POST)) { flash('شما فقط می‌توانید رمز حساب خودتان را تغییر دهید.','error'); redirect($to); }
+        $error=null;
+        if (!account_change_password($u,$_POST,$error)) { flash($error ?: 'تغییر رمز عبور ممکن نشد. دوباره تلاش کنید.','error'); redirect($to); }
+        flash('رمز عبور با موفقیت تغییر کرد.'); redirect($to);
+    }
+    if ($path==='account/preferences') {
+        $to=account_return_to($_POST,'dashboard/settings');
+        if (account_foreign_target($u,$_POST)) { flash('شما فقط می‌توانید ترجیحات حساب خودتان را تغییر دهید.','error'); redirect($to); }
+        if (!account_update_preferences($u,$_POST)) { flash('ذخیرهٔ ترجیحات ممکن نشد. دوباره تلاش کنید.','error'); redirect($to); }
+        flash('ترجیحات حساب ذخیره شد.'); redirect($to);
     }
     if ($path==='settings/save') {
         require_admin();

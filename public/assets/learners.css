@@ -331,6 +331,19 @@
   transition: transform var(--lv-duration) var(--lv-ease), box-shadow var(--lv-duration) var(--lv-ease);
 }
 
+.lv-card__avatar.has-image {
+  overflow: hidden;
+  padding: 0;
+  background: var(--brand-soft);
+}
+
+.lv-card__avatar.has-image img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
 .lv-card:hover .lv-card__avatar {
   transform: translateZ(18px) scale(1.04);
   box-shadow:

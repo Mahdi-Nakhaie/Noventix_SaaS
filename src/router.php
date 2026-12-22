@@ -814,6 +814,7 @@ function page_member(int $id): void {
     if (!$profile) { page_member_missing(); return; }
     $viewer=user();
     $own=$viewer && (int)$viewer['id']===$id;
+    if (!$own && (int)($profile['profile_visible'] ?? 1)===0) { page_member_missing(); return; }
     $description='پروفایل مهارتی '.$profile['name'].' در Noventix؛ '.fa($profile['level']['xp']).' XP و '.fa(count($profile['completions'])).' پروژه تکمیل‌شده.';
     head_page('پروفایل مهارتی '.$profile['name'],$description,false,!$own); notice();
     page_skill_profile($profile,$own,(bool)$viewer); foot_page();
@@ -824,6 +825,7 @@ function page_member_follow_list(int $id, string $direction): void {
     if (!$profile) { page_member_missing(); return; }
     $viewer=user();
     $own=$viewer && (int)$viewer['id']===$id;
+    if (!$own && (int)($profile['profile_visible'] ?? 1)===0) { page_member_missing(); return; }
     $query=trim((string)($_GET['q'] ?? ''));
     if (mb_strlen($query)>60) $query=mb_substr($query,0,60);
     $page=filter_var($_GET['page'] ?? 1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]) ?: 1;

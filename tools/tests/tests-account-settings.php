@@ -1,0 +1,339 @@
+<?php
+declare(strict_types=1);
+
+/* Account settings and profile management: schema, image pipeline, account
+ * updates, password changes, visibility preferences and the rendered page.
+ *
+ * Runs on a throwaway database built from the deployed schema plus every
+ * migration (tools/tests/run.sh). Image files are the only thing written to
+ * disk — always into public/uploads/profiles with a server-generated name —
+ * and every file this suite creates is removed again on shutdown, so the
+ * staging uploads directory is left exactly as it was found.
+ */
+
+define('ROOT', getenv('APP_ROOT') ?: '/var/www/noventix-staging');
+putenv('DB_DSN=sqlite:'.(getenv('ACCOUNT_DB') ?: '/tmp/nv-accounts/db.sqlite'));
+require ROOT.'/src/app.php';
+require_once ROOT.'/src/views.php';
+
+$pass=0; $fail=0;
+function ok(bool $condition,string $label): void {
+    global $pass,$fail;
+    if ($condition) { $pass++; echo "  ok  $label\n"; }
+    else { $fail++; echo "  FAIL $label\n"; }
+}
+function same($got,$want,string $label): void {
+    ok($got===$want,$label.($got===$want ? '' : ' — got '.var_export($got,true).', expected '.var_export($want,true)));
+}
+function render(callable $view): string {
+    ob_start();
+    try { $view(); } finally { $html=ob_get_clean(); }
+    return (string)$html;
+}
+
+$createdFiles=[];
+function track_image(?string $name): ?string {
+    global $createdFiles;
+    if ($name!==null && profile_image_valid_name($name)) $createdFiles[]=$name;
+    return $name;
+}
+register_shutdown_function(static function () use (&$createdFiles): void {
+    foreach (array_unique($createdFiles) as $name) {
+        if (profile_image_valid_name($name)) @unlink(profile_image_directory().'/'.$name);
+    }
+});
+
+function png_bytes(int $w,int $h): string {
+    $im=imagecreatetruecolor($w,$h);
+    $color=imagecolorallocate($im,0x6A,0x0D,0xAD);
+    imagefilledrectangle($im,0,0,$w-1,$h-1,$color);
+    ob_start(); imagepng($im); $raw=(string)ob_get_clean(); imagedestroy($im);
+    return $raw;
+}
+function jpeg_bytes(int $w,int $h): string {
+    $im=imagecreatetruecolor($w,$h);
+    $color=imagecolorallocate($im,0x20,0x90,0x60);
+    imagefilledrectangle($im,0,0,$w-1,$h-1,$color);
+    ob_start(); imagejpeg($im,null,90); $raw=(string)ob_get_clean(); imagedestroy($im);
+    return $raw;
+}
+function data_url(string $mime,string $raw): string {
+    return 'data:'.$mime.';base64,'.base64_encode($raw);
+}
+
+$phoneSeq=0;
+function make_user(string $name,string $role='student',string $password=''): int {
+    global $phoneSeq;
+    $phoneSeq++;
+    q('INSERT INTO users(name,phone,role,password_hash,phone_verified_at,created_at) VALUES (?,?,?,?,?,?)',[
+        $name,'09995'.str_pad((string)$phoneSeq,6,'0',STR_PAD_LEFT),$role,$password!=='' ? password_hash($password,PASSWORD_DEFAULT) : '',time(),'2026-01-15 10:00:00',
+    ]);
+    return (int)db()->lastInsertId();
+}
+function fresh_user(int $id): array {
+    return (array)q('SELECT * FROM users WHERE id=?',[$id])->fetch();
+}
+
+/* ---------------------------------------------------------------- schema */
+echo "\nmigration 046 adds the account columns without touching existing rows\n";
+{
+    $columns=array_column(db()->query('PRAGMA table_info(users)')->fetchAll(),'name');
+    foreach (['first_name','last_name','directory_visible','profile_visible'] as $column) {
+        ok(in_array($column,$columns,true),'users.'.$column.' exists after the migrations run');
+    }
+    $legacy=make_user('مریم احمدی');
+    $row=fresh_user($legacy);
+    same((string)$row['first_name'],'','existing accounts start with an empty first_name');
+    same((int)$row['directory_visible'],1,'directory_visible defaults to on');
+    same((int)$row['profile_visible'],1,'profile_visible defaults to on');
+    $names=account_profile_names($row);
+    same($names,['first'=>'مریم','last'=>'احمدی'],'the legacy single name is split lazily for the editor');
+    same(account_split_name('  علی   رضا  محمدی '),['علی','رضا محمدی'],'the split keeps the rest of the name together');
+}
+
+/* -------------------------------------------------------------- avatars */
+echo "\nthe avatar markup has one canonical form\n";
+{
+    $plain=profile_avatar_html('', 'سارا', 'profile-avatar');
+    ok(str_contains($plain,'>س<') && !str_contains($plain,'<img'),'no picture shows the name initial, not an image');
+    $name=str_repeat('a',32).'.webp';
+    $with=profile_avatar_html($name,'سارا','profile-avatar',96);
+    ok(str_contains($with,'has-image') && str_contains($with,'<img src="/uploads/profiles/'.$name.'"'),'a stored picture renders as one img pointing at the canonical upload URL');
+    ok(str_contains($with,'width="96" height="96"'),'the requested size is passed through');
+    $bad=profile_avatar_html('../../config/app.php','سارا','profile-avatar');
+    ok(!str_contains($bad,'<img'),'a path that is not a server-generated profile name never becomes an image URL');
+    same(profile_image_url(strtoupper($name)),'','profile_image_url only accepts lower hex names');
+}
+
+/* ------------------------------------------------------------- validation */
+echo "\nimage bytes are validated by content, not by name\n";
+{
+    $error=null;
+    ok(profile_image_encode('<?php system($_GET[0]); ?>',$error)===null,'a PHP script dressed as an upload is refused');
+    ok($error!==null && str_contains($error,'JPG'),'the refusal names the accepted formats');
+
+    $error=null;
+    ok(profile_image_encode(str_repeat('a',PROFILE_IMAGE_MAX_BYTES+1),$error)===null && $error!==null,'a payload over 2 MB is refused');
+    ok(str_contains((string)$error,'۲ مگابایت'),'the size refusal explains the limit');
+
+    $error=null;
+    ok(profile_image_encode(png_bytes(32,32),$error)===null && str_contains((string)$error,'۶۴'),'an image smaller than 64 px is refused');
+    $error=null;
+    ok(profile_image_encode(png_bytes(4200,80),$error)===null && str_contains((string)$error,'۴۰۹۶'),'an image wider than 4096 px is refused');
+
+    $error=null;
+    $webp=profile_image_encode(png_bytes(300,180),$error);
+    ok(is_string($webp) && $error===null,'a valid PNG is accepted');
+    $info=is_string($webp) ? getimagesizefromstring($webp) : false;
+    ok(is_array($info) && $info[0]===512 && $info[1]===512,'the stored picture is one consistent 512x512 square');
+    same(is_array($info) ? (string)$info['mime'] : '', 'image/webp','the stored format is WebP');
+    ok(is_string($webp) && str_starts_with($webp,'RIFF') && substr($webp,8,4)==='WEBP','the bytes really are a WebP container, not a renamed file');
+
+    $error=null;
+    ok(is_string(profile_image_encode(jpeg_bytes(120,200),$error)),'a JPEG is accepted too');
+}
+
+echo "\nthe editor's cropped data URL is checked before it is decoded\n";
+{
+    $error=null;
+    $raw=profile_image_raw_from_post(['cropped_image'=>data_url('image/jpeg',jpeg_bytes(100,100))],[],$error);
+    ok($raw!==null && $error===null && strlen($raw)>0,'a valid data URL yields the raw image bytes');
+    $error=null;
+    ok(profile_image_raw_from_post(['cropped_image'=>'data:text/html;base64,'.base64_encode('<script>')],[],$error)===null && $error!==null,'a non-image data URL is refused');
+    $error=null;
+    ok(profile_image_raw_from_post(['cropped_image'=>'data:image/png;base64,@@@'],[],$error)===null && $error!==null,'malformed base64 is refused');
+    $error=null;
+    ok(profile_image_raw_from_post([],[],$error)===null && $error===null,'no picture submitted is not an error by itself');
+    $error=null;
+    ok(profile_image_raw_from_post(['profile_image'=>'x'],[],$error)===null && $error===null,'a posted field without a file is ignored, never treated as bytes');
+}
+
+/* ------------------------------------------------------- store / replace */
+echo "\nreplacing and deleting a picture keeps the old one until the new one is safe\n";
+{
+    $user=make_user('نگار رضایی');
+    $first=track_image(profile_image_replace($user,'',png_bytes(200,200),$error));
+    ok(is_string($first) && profile_image_valid_name($first),'the saved picture has a server-generated 32-hex name');
+    ok(is_file(profile_image_directory().'/'.$first),'the file exists under public/uploads/profiles');
+    same((string)q('SELECT profile_image FROM users WHERE id=?',[$user])->fetchColumn(),$first,'the one canonical users.profile_image column points at it');
+
+    $error=null;
+    ok(profile_image_replace($user,$first,'not an image',$error)===null && $error!==null,'an invalid replacement fails');
+    ok(is_file(profile_image_directory().'/'.$first),'the failed replacement leaves the existing picture on disk');
+    same((string)q('SELECT profile_image FROM users WHERE id=?',[$user])->fetchColumn(),$first,'and the account still points at it');
+
+    $second=track_image(profile_image_replace($user,$first,png_bytes(240,160),$error));
+    ok(is_string($second) && $second!==$first,'a valid replacement gets a new name');
+    ok(is_file(profile_image_directory().'/'.$second),'the new file is present');
+    ok(!is_file(profile_image_directory().'/'.$first),'the old file is removed only after the new one is stored');
+    same((string)q('SELECT profile_image FROM users WHERE id=?',[$user])->fetchColumn(),$second,'the column now points at the new file');
+
+    ok(profile_image_remove($user,$second),'removing the picture succeeds');
+    ok(!is_file(profile_image_directory().'/'.$second),'the removed file is deleted');
+    same((string)q('SELECT profile_image FROM users WHERE id=?',[$user])->fetchColumn(),'','the column is empty so the default avatar is shown');
+}
+
+/* ---------------------------------------------------- account form update */
+echo "\nthe account form validates names before it touches the picture\n";
+{
+    $user=make_user('سارا');
+    $before=track_image(profile_image_replace($user,'',png_bytes(128,128),$error));
+
+    $error=null;
+    ok(!account_update_profile(fresh_user($user),['first_name'=>'س','last_name'=>'احمدی'],[],$error),'a one-letter first name is refused');
+    ok($error!==null,'the refusal carries a message');
+    same((string)q('SELECT profile_image FROM users WHERE id=?',[$user])->fetchColumn(),$before,'the existing picture is untouched by a failed save');
+    same((string)q('SELECT name FROM users WHERE id=?',[$user])->fetchColumn(),'سارا','the stored name is untouched too');
+
+    $error=null;
+    $badCropped=data_url('image/png',str_repeat('x',1200));
+    ok(!account_update_profile(fresh_user($user),['first_name'=>'سارا','last_name'=>'احمدی','bio'=>'سلام','cropped_image'=>$badCropped],[],$error),'a corrupt picture fails the whole save');
+    ok($error!==null,'the picture refusal carries a message');
+    ok(profile_image_valid_name($before) && is_file(profile_image_directory().'/'.$before),'the previous picture still exists after the failed save');
+    same((string)q('SELECT first_name FROM users WHERE id=?',[$user])->fetchColumn(),'','names are not half-saved when the picture fails');
+    same((string)q('SELECT profile_image FROM users WHERE id=?',[$user])->fetchColumn(),$before,'the account still points at the previous picture');
+
+    $error=null;
+    $cropped=data_url('image/png',png_bytes(400,300));
+    ok(account_update_profile(fresh_user($user),['first_name'=>' سارا ','last_name'=>' احمدی ','bio'=>'علاقه‌مند به پایتون','cropped_image'=>$cropped],[],$error),'a complete valid save succeeds');
+    $row=fresh_user($user);
+    same((string)$row['name'],'سارا احمدی','first and last name are combined into the canonical display name');
+    same((string)$row['first_name'],'سارا','first_name is stored');
+    same((string)$row['last_name'],'احمدی','last_name is stored');
+    same((string)$row['bio'],'علاقه‌مند به پایتون','the bio is stored');
+    $newPicture=track_image((string)$row['profile_image']);
+    ok(profile_image_valid_name($newPicture) && $newPicture!==$before,'the edited picture is stored under a new name');
+    ok(is_file(profile_image_directory().'/'.$newPicture),'the new picture file exists');
+    ok(!is_file(profile_image_directory().'/'.$before),'the old picture file is cleaned up after the successful save');
+
+    $error=null;
+    ok(!account_update_profile(fresh_user($user),['first_name'=>'سارا','last_name'=>'احمدی','bio'=>str_repeat('ب',601)],[],$error),'a bio over 600 characters is refused');
+    ok($error!==null,'the bio refusal carries a message');
+
+    $error=null;
+    ok(account_update_profile(fresh_user($user),['first_name'=>'سارا','last_name'=>'احمدی','remove_image'=>'1'],[],$error),'the remove flag saves');
+    same((string)q('SELECT profile_image FROM users WHERE id=?',[$user])->fetchColumn(),'','remove_image clears the picture and restores the default avatar');
+    ok(!is_file(profile_image_directory().'/'.$newPicture),'the removed picture file is deleted');
+
+    $error=null;
+    ok(account_update_profile(fresh_user($user),['name'=>'نام نمایشی قدیمی'],[],$error),'the legacy single-name form still works for compatibility');
+    same((string)q('SELECT first_name FROM users WHERE id=?',[$user])->fetchColumn(),'نام','the legacy name is split into first_name');
+    same((string)q('SELECT last_name FROM users WHERE id=?',[$user])->fetchColumn(),'نمایشی قدیمی','and the rest into last_name');
+}
+
+echo "\na submission can only ever target the signed-in account\n";
+{
+    $row=['id'=>11];
+    ok(account_foreign_target($row,['user_id'=>'12'])===true,'a posted user_id for another account is detected');
+    ok(account_foreign_target($row,['user_id'=>'11'])===false,'the same id is the member own account');
+    ok(account_foreign_target($row,['user_id'=>''])===false,'an empty user_id is not a target');
+    ok(account_foreign_target($row,[])===false,'no user_id at all is the normal form');
+
+    same(account_return_to(['return_to'=>'dashboard/settings']),'dashboard/settings','an allow-listed return target is honoured');
+    same(account_return_to(['return_to'=>'dashboard/profile']),'dashboard/profile','the profile page is allow-listed too');
+    same(account_return_to(['return_to'=>'https://evil.example/']),'dashboard/settings','an outside URL is replaced by the default');
+    same(account_return_to(['return_to'=>'//evil.example']),'dashboard/settings','a protocol-relative URL is replaced by the default');
+}
+
+/* ------------------------------------------------------------ preferences */
+echo "\nthe two visibility switches really hide the member\n";
+{
+    $viewer=make_user('بیننده');
+    $hiddenDir=make_user('مخفی از فهرست');
+    $hiddenProfile=make_user('مخفی از پروفایل');
+    q('UPDATE users SET directory_visible=0 WHERE id=?',[$hiddenDir]);
+    q('UPDATE users SET profile_visible=0 WHERE id=?',[$hiddenProfile]);
+
+    $directory=array_column(learner_directory('',1)['learners'],'id');
+    ok(in_array($viewer,$directory,true),'a visible member is listed in the learners directory');
+    ok(!in_array($hiddenDir,$directory,true),'directory_visible=0 removes the member from the directory');
+    ok(in_array($hiddenProfile,$directory,true),'the profile switch does not affect the directory (separate preference)');
+
+    $state=follow_suggestions(['id'=>$hiddenDir],12);
+    $ids=array_column($state,'id');
+    ok(!in_array($hiddenProfile,$ids,true),'profile_visible=0 removes the member from follow suggestions');
+    ok(!in_array($hiddenDir,$ids,true),'the viewer is never suggested to themselves');
+
+    $target=make_user('کاربر ترجیحات');
+    ok(account_update_preferences(fresh_user($target),[]),'saving with both boxes unchecked succeeds');
+    $row=fresh_user($target);
+    same((int)$row['directory_visible'],0,'an unchecked directory box is stored as 0');
+    same((int)$row['profile_visible'],0,'an unchecked profile box is stored as 0');
+    ok(account_update_preferences(fresh_user($target),['directory_visible'=>'1','profile_visible'=>'1']),'saving with both boxes checked succeeds');
+    $row=fresh_user($target);
+    same((int)$row['directory_visible'],1,'checked directory box is stored as 1');
+    same((int)$row['profile_visible'],1,'checked profile box is stored as 1');
+}
+
+/* --------------------------------------------------------------- password */
+echo "\nchanging the password verifies the current one and revokes remembered devices\n";
+{
+    $pwOld='NvPass-Alpha1';
+    $pwWrong='NvPass-Bravo2';
+    $pwNew='NvPass-Charlie3';
+    $pwOther='NvPass-Delta4';
+    $pwShort='Nv7xY2';
+    $user=make_user('کاربر رمز', 'student', $pwOld);
+    q('INSERT INTO auth_tokens(user_id,selector,validator_hash,expires_at,created_at,last_used_at) VALUES (?,?,?,?,?,?)',[$user,bin2hex(random_bytes(16)),str_repeat('a',64),time()+3600,time(),time()]);
+
+    $error=null;
+    ok(!account_change_password(fresh_user($user),['current_password'=>$pwWrong,'new_password'=>$pwNew,'new_password_confirmation'=>$pwNew],$error),'a wrong current password is refused');
+    ok($error!==null && str_contains((string)$error,'فعلی'),'the refusal names the current password');
+
+    $error=null;
+    ok(!account_change_password(fresh_user($user),['current_password'=>$pwOld,'new_password'=>$pwNew,'new_password_confirmation'=>$pwOther],$error),'a mismatched confirmation is refused');
+    ok($error!==null && str_contains((string)$error,'مطابقت'),'the refusal says the confirmation does not match');
+
+    $error=null;
+    ok(!account_change_password(fresh_user($user),['current_password'=>$pwOld,'new_password'=>$pwShort,'new_password_confirmation'=>$pwShort],$error),'a password under 8 characters is refused');
+    ok($error!==null && str_contains((string)$error,'۸ تا ۷۲'),'the short-password refusal states the length range');
+
+    $error=null;
+    ok(!account_change_password(fresh_user($user),['current_password'=>$pwOld,'new_password'=>$pwOld,'new_password_confirmation'=>$pwOld],$error),'reusing the current password is refused');
+
+    $error=null;
+    ok(account_change_password(fresh_user($user),['current_password'=>$pwOld,'new_password'=>$pwNew,'new_password_confirmation'=>$pwNew],$error),'a valid change succeeds');
+    ok($error===null,'a valid change reports no error');
+    $hash=(string)q('SELECT password_hash FROM users WHERE id=?',[$user])->fetchColumn();
+    ok(password_verify($pwNew,$hash),'the new password verifies against the stored hash');
+    ok(!password_verify($pwOld,$hash),'the old password no longer works');
+    same((int)q('SELECT COUNT(*) FROM auth_tokens WHERE user_id=?',[$user])->fetchColumn(),0,'remember-me tokens for the account are revoked');
+}
+
+/* ----------------------------------------------------------- page render */
+echo "\nthe settings page is the real page with real controls\n";
+{
+    $user=make_user('مریم احمدی');
+    track_image(profile_image_replace($user,'',png_bytes(180,180),$error));
+    account_update_profile(fresh_user($user),['first_name'=>'مریم','last_name'=>'احمدی','bio'=>'معرفی من'],[],$error);
+    $_SESSION=['uid'=>$user,'csrf'=>bin2hex(random_bytes(16))];
+    $html=render(static function () use ($user): void { account_settings_page(fresh_user($user),'student'); });
+
+    foreach ([
+        'اطلاعات حساب','ویرایش حساب','ترجیحات حساب','امنیت حساب','تغییر رمز عبور','پشتیبانی','قوانین و حریم خصوصی','اشتراک من',
+        'id="account-edit-dialog"','id="account-image-dialog"','data-account-edit-open','data-account-image-input',
+        'data-account-image-crop','data-account-image-preview','data-account-image-zoom','data-account-image-rotate',
+        'data-account-image-reset','data-account-image-save','data-account-image-remove','data-account-image-open',
+        'name="cropped_image"','name="remove_image"','name="current_password"','name="directory_visible"','name="profile_visible"',
+    ] as $needle) {
+        ok(str_contains($html,$needle),'the page contains '.$needle);
+    }
+    ok(str_contains($html,'data-account-avatar-preview'),'the edit modal shows the current picture');
+    ok(substr_count($html,'name="csrf"')>=3,'every form on the page carries the CSRF token');
+    ok(str_contains($html,'action="'.htmlspecialchars(url('profile/account'),ENT_QUOTES).'"'),'the edit form posts to the account endpoint');
+    ok(str_contains($html,'action="'.htmlspecialchars(url('account/password'),ENT_QUOTES).'"'),'the password form posts to the password endpoint');
+    ok(str_contains($html,'action="'.htmlspecialchars(url('account/preferences'),ENT_QUOTES).'"'),'the preferences form posts to the preferences endpoint');
+    ok(str_contains($html,'<img src="/uploads/profiles/'),'the page renders the stored picture through the canonical URL');
+    ok(!str_contains($html,'value="user_id"') && !str_contains($html,'name="user_id"'),'no form sends a user id; the server uses the session');
+    ok(str_contains($html,'dashboard/support'),'the support card links to the existing support system');
+    ok(str_contains($html,'/terms') && str_contains($html,'/privacy'),'the legal card links to the real terms and privacy pages');
+
+    $empty=render(static function () use ($user): void { account_image_dialog(); });
+    ok(str_contains($empty,'accept="image/jpeg,image/png,image/webp"'),'the file picker accepts only the three image formats');
+    ok(str_contains($empty,'حداکثر ۲ مگابایت'),'the picker states the size limit up front');
+    ok(str_contains($empty,'data-account-image-save disabled'),'saving is disabled until a picture is loaded');
+}
+
+echo "\n".($fail===0 ? 'ALL ACCOUNT-SETTINGS CHECKS PASSED' : 'SOME SUITES FAILED')."\n";
+echo "passed: $pass, failed: $fail\n";
+exit($fail===0 ? 0 : 1);

@@ -46,7 +46,7 @@ function redirect(string $path): never { header('Location: '.url($path),true,303
 function flash(string $message, string $kind='success'): void { $_SESSION['flash']=['text'=>$message,'kind'=>$kind]; }
 function user(): ?array {
     if (empty($_SESSION['uid'])) return null;
-    $u=q('SELECT id,phone,name,role,phone_verified_at,profile_image,bio,status,suspended_until FROM users WHERE id=?',[(int)$_SESSION['uid']])->fetch();
+    $u=q('SELECT id,phone,name,role,phone_verified_at,profile_image,bio,status,suspended_until,first_name,last_name,created_at,directory_visible,profile_visible FROM users WHERE id=?',[(int)$_SESSION['uid']])->fetch();
     if (!$u || (SMS_VERIFICATION_ENABLED && $u['phone_verified_at']===null)) return null;
     // An indefinite suspension (no end date) is the owner's block: the account
     // is treated as signed out on every request. A dated moderation suspension

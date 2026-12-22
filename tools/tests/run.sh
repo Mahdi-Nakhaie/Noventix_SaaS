@@ -159,6 +159,9 @@ db_suites=(
     # The NEXA wallet: append-only ledger, derived balance, no negative
     # balance, idempotency, authorization, concurrency and the read boundary.
     "nexa|tests-nexa.php|NEXA_DB"
+    # Account settings: the migration, the profile-image pipeline, the account
+    # form, password change, visibility preferences and the rendered page.
+    "account-settings|tests-account-settings.php|ACCOUNT_DB"
     # The gamification UI: overview, earned-only badge artwork, medal, wallet,
     # preserved achievement surface, assets, routes and stylesheet contracts.
     "gamification-ui|tests-gamification-ui.php|GMUI_DB"

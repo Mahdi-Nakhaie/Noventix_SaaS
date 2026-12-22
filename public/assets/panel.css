@@ -8348,8 +8348,15 @@ body.is-panel:not(.is-admin) .messages-page .thread-item.is-unread {
 }
 
 body.is-panel:not(.is-admin) .messages-page .thread-item>a {
-  gap: 0.3rem;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.75rem;
   text-decoration: none;
+}
+
+body.is-panel:not(.is-admin) .messages-page .thread-item__avatar {
+  flex: none;
+  overflow: hidden;
 }
 
 body.is-panel:not(.is-admin) .messages-page .thread-item strong {
