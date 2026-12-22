@@ -304,34 +304,118 @@ echo "\nchanging the password verifies the current one and revokes remembered de
 echo "\nthe settings page is the real page with real controls\n";
 {
     $user=make_user('مریم احمدی');
-    track_image(profile_image_replace($user,'',png_bytes(180,180),$error));
+    $picture=track_image(profile_image_replace($user,'',png_bytes(180,180),$error));
     account_update_profile(fresh_user($user),['first_name'=>'مریم','last_name'=>'احمدی','bio'=>'معرفی من'],[],$error);
     $_SESSION=['uid'=>$user,'csrf'=>bin2hex(random_bytes(16))];
-    $html=render(static function () use ($user): void { account_settings_page(fresh_user($user),'student'); });
+    $me=fresh_user($user);
+    $html=render(static function () use ($me): void { account_settings_page($me,'student'); });
 
     foreach ([
-        'اطلاعات حساب','ویرایش حساب','ترجیحات حساب','امنیت حساب','تغییر رمز عبور','پشتیبانی','قوانین و حریم خصوصی','اشتراک من',
-        'id="account-edit-dialog"','id="account-image-dialog"','data-account-edit-open','data-account-image-input',
-        'data-account-image-crop','data-account-image-preview','data-account-image-zoom','data-account-image-rotate',
-        'data-account-image-reset','data-account-image-save','data-account-image-remove','data-account-image-open',
-        'name="cropped_image"','name="remove_image"','name="current_password"','name="directory_visible"','name="profile_visible"',
+        'اطلاعات حساب','ویرایش حساب','امنیت حساب','تغییر رمز عبور','تصویر پروفایل','ویرایش تصویر پروفایل',
+        'پشتیبانی','قوانین و حریم خصوصی','اشتراک من',
+        'id="account-edit-dialog"','id="account-password-dialog"','id="account-image-dialog"',
+        'data-account-edit-open','data-account-password-open','data-account-password-close',
+        'data-account-password-form','data-account-password-submit','data-account-image-open',
+        'data-account-image-input','data-account-image-crop','data-account-image-preview',
+        'data-account-image-zoom','data-account-image-rotate','data-account-image-reset',
+        'data-account-image-save','data-account-image-remove','data-account-image-remove-form',
+        'data-account-image-cropped','data-account-has-image','data-account-current-image',
+        'name="cropped_image"','name="current_password"','name="new_password"','name="new_password_confirmation"',
+        'class="as-card__head as-card__head--row"','class="as-photo"','class="as-facts as-facts--stack"',
+        'class="as-link as-link--button"','as-password-modal',
     ] as $needle) {
         ok(str_contains($html,$needle),'the page contains '.$needle);
     }
-    ok(str_contains($html,'data-account-avatar-preview'),'the edit modal shows the current picture');
     ok(substr_count($html,'name="csrf"')>=3,'every form on the page carries the CSRF token');
     ok(str_contains($html,'action="'.htmlspecialchars(url('profile/account'),ENT_QUOTES).'"'),'the edit form posts to the account endpoint');
     ok(str_contains($html,'action="'.htmlspecialchars(url('account/password'),ENT_QUOTES).'"'),'the password form posts to the password endpoint');
-    ok(str_contains($html,'action="'.htmlspecialchars(url('account/preferences'),ENT_QUOTES).'"'),'the preferences form posts to the preferences endpoint');
-    ok(str_contains($html,'<img src="/uploads/profiles/'),'the page renders the stored picture through the canonical URL');
-    ok(!str_contains($html,'value="user_id"') && !str_contains($html,'name="user_id"'),'no form sends a user id; the server uses the session');
+    ok(str_contains($html,'action="'.htmlspecialchars(url('profile/image'),ENT_QUOTES).'"'),'the picture form posts straight to the image endpoint');
+    ok(str_contains($html,'action="'.htmlspecialchars(url('profile/image/remove'),ENT_QUOTES).'"'),'removing the picture has its own endpoint');
+    ok(str_contains($html,'<img src="/uploads/profiles/'.$picture.'"'),'the page renders the stored picture through the canonical URL');
+    ok(str_contains($html,'<img src="/uploads/profiles/'.$picture.'"') && str_contains($html,'data-account-current-image="/uploads/profiles/'.$picture.'"'),
+        'the editor starts from the member current picture');
+    ok(!str_contains($html,'name="user_id"'),'no form sends a user id; the server uses the session');
     ok(str_contains($html,'dashboard/support'),'the support card links to the existing support system');
     ok(str_contains($html,'/terms') && str_contains($html,'/privacy'),'the legal card links to the real terms and privacy pages');
 
-    $empty=render(static function () use ($user): void { account_image_dialog(); });
-    ok(str_contains($empty,'accept="image/jpeg,image/png,image/webp"'),'the file picker accepts only the three image formats');
-    ok(str_contains($empty,'حداکثر ۲ مگابایت'),'the picker states the size limit up front');
+    // Removed on request: the whole preferences card, the old security rows,
+    // the subtitle under the title and the small purple eyebrow labels.
+    foreach ([
+        'ترجیحات حساب','حساب','ترجیحات','وضعیت شمارهٔ موبایل','تأییدنشده','روش ورود','اثر تغییر رمز',
+        'مدیریت اطلاعات حساب، تصویر پروفایل، امنیت و ترجیحات شما.',
+        'account/preferences','name="directory_visible"','name="profile_visible"',
+        'as-eyebrow','as-disclosure','as-badge','as-toggle','<details',
+    ] as $gone) {
+        if ($gone==='حساب' || $gone==='ترجیحات') {
+            ok(!str_contains($html,'<span class="as-eyebrow">'.$gone.'</span>'),'the eyebrow label '.$gone.' is gone');
+            continue;
+        }
+        ok(!str_contains($html,$gone),'the page no longer contains '.$gone);
+    }
+    ok(str_contains($html,'<div class="panel-heading"><h1>تنظیمات حساب</h1></div>'),'the page title has no subtitle underneath it');
+
+    // Account information: the phone number and the member date are shown in
+    // Persian digits, stacked like the subscription card.
+    $phone=(string)$me['phone'];
+    ok(!str_contains($html,'<dd dir="ltr">'.$phone.'</dd>'),'the phone number is no longer printed with Latin digits');
+    ok(str_contains($html,'<dt>شمارهٔ موبایل</dt><dd>'.h(fa($phone)).'</dd>'),'the phone number row shows Persian digits on the left of its label');
+    ok(str_contains($html,'<dt>تاریخ عضویت</dt><dd>'.h(jdate((string)$me['created_at'])).'</dd>'),'the join date row uses the same stacked layout');
+    ok(str_contains($html,'<dt>نوع حساب</dt><dd>یادگیرنده</dd>'),'the account type row uses the same stacked layout');
+
+    // The edit heading carries its button on the left edge of the card.
+    ok((bool)preg_match('~<header class="as-card__head as-card__head--row"><h2 id="as-account-title">اطلاعات حساب</h2><button[^>]*data-account-edit-open~u',$html),
+        'the edit-account button is placed beside the account information heading');
+
+    // The edit dialog no longer touches the profile picture at all.
+    $editStart=strpos($html,'id="account-edit-dialog"');
+    $editEnd=strpos($html,'</dialog>',$editStart);
+    $editHtml=$editStart!==false && $editEnd!==false ? substr($html,$editStart,$editEnd-$editStart) : '';
+    ok($editHtml!=='','the edit dialog is present');
+    foreach (['data-account-image-open','cropped_image','remove_image','data-account-avatar-preview','profile-avatar'] as $notInEdit) {
+        ok(!str_contains($editHtml,$notInEdit),'the edit dialog no longer contains '.$notInEdit);
+    }
+
+    // The change-password dialog owns the form, opened from the security card.
+    $pwStart=strpos($html,'id="account-password-dialog"');
+    $pwEnd=strpos($html,'</dialog>',$pwStart);
+    $pwHtml=$pwStart!==false && $pwEnd!==false ? substr($html,$pwStart,$pwEnd-$pwStart) : '';
+    ok(str_contains($pwHtml,'data-account-password-form') && str_contains($pwHtml,'name="current_password"')
+        && str_contains($pwHtml,'name="new_password_confirmation"'),'the password dialog contains the full change-password form');
+    ok(str_contains($html,'<h2 id="as-security-title">امنیت حساب</h2></header><button type="button" class="as-link as-link--button" data-account-password-open>'),
+        'the security card has exactly one action: change password');
+
+    $empty=render(static function (): void { account_image_dialog(); });
+    ok(str_contains($empty,'accept="image/*"'),'the file picker accepts images from the device');
+    ok(str_contains($empty,'حداکثر ۲۵ مگابایت'),'the picker states the size limit up front');
     ok(str_contains($empty,'data-account-image-save disabled'),'saving is disabled until a picture is loaded');
+    ok(str_contains($empty,'data-account-image-remove disabled'),'removing is disabled while there is no picture');
+    ok(!str_contains($empty,'data-account-has-image'),'an account without a picture has no current image to preload');
+
+    $withPicture=render(static function () use ($picture): void { account_image_dialog($picture); });
+    ok(str_contains($withPicture,'data-account-has-image="1"'),'an account with a picture can preload and remove it');
+    ok(str_contains($withPicture,'data-account-current-image="/uploads/profiles/'.$picture.'"'),'the editor receives the canonical URL of the current picture');
+    ok(!str_contains($withPicture,'data-account-image-remove disabled'),'the remove button is enabled when a picture exists');
+}
+
+echo "\nevery stored picture is re-encoded to WebP at one small canonical size\n";
+{
+    // A photographic-looking source (gradient noise) uploaded through the same
+    // data-URL path the editor uses must come back as a compact WebP.
+    $im=imagecreatetruecolor(900,700);
+    for ($y=0;$y<700;$y+=10) {
+        for ($x=0;$x<900;$x+=10) {
+            $color=imagecolorallocate($im,($x*7+$y*3)%256,($y*5+$x*2)%256,($x*3+$y*9)%256);
+            imagefilledrectangle($im,$x,$y,$x+9,$y+9,$color);
+        }
+    }
+    ob_start(); imagejpeg($im,null,92); $jpeg=(string)ob_get_clean(); imagedestroy($im);
+    $error=null;
+    $raw=profile_image_raw_from_post(['cropped_image'=>data_url('image/jpeg',$jpeg)],[],$error);
+    $webp=$raw!==null ? profile_image_encode($raw,$error) : null;
+    ok(is_string($webp) && $error===null,'a data-URL upload encodes to WebP');
+    $info=is_string($webp) ? getimagesizefromstring($webp) : false;
+    ok(is_array($info) && $info[0]===512 && $info[1]===512 && (string)$info['mime']==='image/webp','the encoded upload is a 512x512 WebP');
+    ok(is_string($webp) && strlen($webp)>1000 && strlen($webp)<400000,'the WebP is compressed to a small file (under 400 KB)');
 }
 
 echo "\n".($fail===0 ? 'ALL ACCOUNT-SETTINGS CHECKS PASSED' : 'SOME SUITES FAILED')."\n";

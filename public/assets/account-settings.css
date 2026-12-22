@@ -1,11 +1,11 @@
 /* ---- Account settings -----------------------------------------------------
-   The member settings page (dashboard/settings), its edit dialog and the
-   profile-image editor. Every rule is scoped to the member panel so the admin
+   The member settings page (dashboard/settings), its edit, change-password and
+   profile-image dialogs. Every rule is scoped to the member panel so the admin
    shell, which reuses dashboard/settings for system settings, is untouched.
    Colours and motion come from the shared --pn-* / --nv-* tokens; nothing
    here hard-codes a palette. */
 
-/* The page is one grid: the main column holds account, preferences and
+/* The page is one grid: the main column holds account, profile image and
    security, the side column holds subscription, support and legal links. */
 body.is-panel:not(.is-admin) .as-page {
   display: grid;
@@ -29,6 +29,18 @@ body.is-panel:not(.is-admin) .as-card { padding: var(--nv-s5); }
 
 body.is-panel:not(.is-admin) .as-card__head { margin-block-end: var(--nv-s4); }
 
+/* A heading with its action beside it: the title stays on the right and the
+   button sits on the left edge of the card. */
+body.is-panel:not(.is-admin) .as-card__head--row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--nv-s3);
+}
+
+body.is-panel:not(.is-admin) .as-card__head--row h2 { margin: 0; }
+
 body.is-panel:not(.is-admin) .as-card__head h2 {
   margin: 2px 0 0;
   font-size: var(--pn-text-title);
@@ -43,23 +55,20 @@ body.is-panel:not(.is-admin) .as-card__head p {
   line-height: 1.8;
 }
 
-body.is-panel:not(.is-admin) .as-eyebrow {
-  display: inline-block;
-  color: var(--pn-brand);
-  font-size: var(--pn-text-micro);
-  font-weight: 700;
-  letter-spacing: 0.02em;
-}
-
 body.is-panel:not(.is-admin) .as-card__actions { margin-block-start: var(--nv-s4); }
 
-/* --- Account information ------------------------------------------------- */
-body.is-panel:not(.is-admin) .as-identity {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+/* --- Profile image card --------------------------------------------------- */
+/* The current picture sits on the right, the edit action on the left. */
+body.is-panel:not(.is-admin) .as-photo {
+  display: flex;
   align-items: center;
-  gap: var(--nv-s5);
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--nv-s4);
 }
+
+body.is-panel:not(.is-admin) .as-photo__avatar { display: inline-flex; flex: none; }
+body.is-panel:not(.is-admin) .as-photo__action { display: flex; }
 
 body.is-panel:not(.is-admin) .as-avatar {
   inline-size: 96px;
@@ -67,21 +76,8 @@ body.is-panel:not(.is-admin) .as-avatar {
   font-size: 2.25rem;
 }
 
-body.is-panel:not(.is-admin) .as-identity__meta { min-inline-size: 0; }
-
-body.is-panel:not(.is-admin) .as-identity__name {
-  display: block;
-  color: var(--pn-ink);
-  font-size: var(--pn-text-lead);
-  font-weight: 800;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-
-body.is-panel:not(.is-admin) .as-identity__action { align-self: start; }
-
-/* Facts: a compact definition list used for the identity block and for the
-   stacked rows of the subscription / security cards. */
+/* Facts: a compact definition list. The stacked variant is the "اشتراک من"
+   rhythm: label on the right, value on the left, one row per fact. */
 body.is-panel:not(.is-admin) .as-facts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
@@ -172,91 +168,6 @@ body.is-panel:not(.is-admin) .as-form__message[hidden] { display: none; }
 body.is-panel:not(.is-admin) .as-form__message[data-tone="error"] { border-color: var(--nv-danger-line); background: var(--nv-danger-soft); color: var(--nv-danger); }
 body.is-panel:not(.is-admin) .as-form__message[data-tone="success"] { border-color: var(--nv-success-line); background: var(--nv-success-soft); color: var(--nv-success); }
 
-/* Toggle row: the whole label is the hit target, the copy sits beside the box. */
-body.is-panel:not(.is-admin) .as-toggle {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--nv-s3);
-  padding: var(--nv-s4);
-  border: 1px solid var(--pn-line);
-  border-radius: var(--nv-r-lg);
-  background: var(--nv-surface-2);
-  cursor: pointer;
-  transition: border-color var(--pn-mo-hover) var(--pn-mo-ease), background-color var(--pn-mo-hover) var(--pn-mo-ease);
-}
-
-body.is-panel:not(.is-admin) .as-toggle:hover { border-color: var(--nv-purple-line); }
-
-body.is-panel:not(.is-admin) .as-toggle:has(input:focus-visible) {
-  outline: 2px solid var(--pn-brand);
-  outline-offset: 2px;
-}
-
-body.is-panel:not(.is-admin) .as-toggle input {
-  flex: none;
-  inline-size: 22px;
-  block-size: 22px;
-  margin: 4px 0 0;
-  accent-color: var(--pn-brand);
-  cursor: pointer;
-}
-
-body.is-panel:not(.is-admin) .as-toggle__text { display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; }
-body.is-panel:not(.is-admin) .as-toggle__text strong { color: var(--pn-ink); font-size: var(--pn-text-body); font-weight: 700; line-height: 1.6; }
-body.is-panel:not(.is-admin) .as-toggle__text small { color: var(--pn-muted); font-size: var(--pn-text-small); line-height: 1.75; }
-
-/* --- Badges -------------------------------------------------------------- */
-body.is-panel:not(.is-admin) .as-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border: 1px solid;
-  border-radius: var(--nv-r-full);
-  font-size: var(--pn-text-small);
-  font-weight: 700;
-  line-height: 1.5;
-}
-
-body.is-panel:not(.is-admin) .as-badge--ok { border-color: var(--nv-success-line); background: var(--nv-success-soft); color: var(--nv-success); }
-body.is-panel:not(.is-admin) .as-badge--warn { border-color: var(--nv-warning-line); background: var(--nv-warning-soft); color: var(--nv-warning); }
-
-/* --- Change-password disclosure ------------------------------------------ */
-body.is-panel:not(.is-admin) .as-disclosure {
-  margin-block-start: var(--nv-s4);
-  border: 1px solid var(--pn-line);
-  border-radius: var(--nv-r-lg);
-  background: var(--nv-surface-2);
-}
-
-body.is-panel:not(.is-admin) .as-disclosure > summary {
-  display: flex;
-  align-items: center;
-  gap: var(--nv-s2);
-  padding: var(--nv-s3) var(--nv-s4);
-  color: var(--pn-ink);
-  font-size: var(--pn-text-body);
-  font-weight: 700;
-  cursor: pointer;
-  list-style: none;
-  border-radius: var(--nv-r-lg);
-}
-
-body.is-panel:not(.is-admin) .as-disclosure > summary::-webkit-details-marker { display: none; }
-body.is-panel:not(.is-admin) .as-disclosure > summary:focus-visible { outline: 2px solid var(--pn-brand); outline-offset: 2px; }
-
-body.is-panel:not(.is-admin) .as-disclosure > summary svg:first-child { color: var(--pn-brand); flex: none; }
-body.is-panel:not(.is-admin) .as-disclosure > summary svg:last-child { margin-inline-start: auto; color: var(--pn-muted); transition: transform var(--pn-mo-hover) var(--pn-mo-ease); }
-body.is-panel:not(.is-admin) .as-disclosure[open] > summary svg:last-child { transform: rotate(180deg); }
-
-body.is-panel:not(.is-admin) .as-disclosure[open] > summary {
-  border-block-end: 1px solid var(--pn-line);
-  border-end-start-radius: 0;
-  border-end-end-radius: 0;
-}
-
-body.is-panel:not(.is-admin) .as-form--password { padding: var(--nv-s4); }
-
 /* --- Link lists (support, legal) ----------------------------------------- */
 body.is-panel:not(.is-admin) .as-links { display: flex; flex-direction: column; gap: var(--nv-s2); }
 
@@ -294,6 +205,20 @@ body.is-panel:not(.is-admin) .as-link:hover {
 body.is-panel:not(.is-admin) .as-link:hover::after { transform: translateX(-3px); color: var(--pn-brand); }
 body.is-panel:not(.is-admin) .as-link:focus-visible { outline: 2px solid var(--pn-brand); outline-offset: 2px; }
 
+/* The security card's one action is a button that looks like the link rows:
+   lock icon and text on the right, no forward arrow. */
+body.is-panel:not(.is-admin) .as-link--button {
+  inline-size: 100%;
+  justify-content: flex-start;
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+body.is-panel:not(.is-admin) .as-link--button::after { content: none; }
+body.is-panel:not(.is-admin) .as-link--button svg { flex: none; color: var(--pn-brand); }
+body.is-panel:not(.is-admin) .as-link--button:hover svg { color: inherit; }
+
 body.is-panel:not(.is-admin) .as-note {
   margin: var(--nv-s3) 0 0;
   color: var(--pn-muted);
@@ -301,25 +226,8 @@ body.is-panel:not(.is-admin) .as-note {
   line-height: 1.8;
 }
 
-/* --- Edit-account dialog ------------------------------------------------- */
+/* --- Edit-account and change-password dialogs ---------------------------- */
 body.is-panel:not(.is-admin) .as-edit { gap: var(--nv-s5); }
-
-body.is-panel:not(.is-admin) .as-edit__avatar {
-  display: flex;
-  align-items: center;
-  gap: var(--nv-s4);
-  padding: var(--nv-s4);
-  border: 1px solid var(--pn-line);
-  border-radius: var(--nv-r-lg);
-  background: var(--nv-surface-2);
-}
-
-body.is-panel:not(.is-admin) .as-edit__avatar-preview { display: inline-flex; flex: none; }
-
-body.is-panel:not(.is-admin) .as-edit__avatar-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-inline-size: 0; }
-body.is-panel:not(.is-admin) .as-edit__avatar-copy strong { color: var(--pn-ink); font-size: var(--pn-text-body); font-weight: 700; }
-body.is-panel:not(.is-admin) .as-edit__avatar-copy small { color: var(--pn-muted); font-size: var(--pn-text-small); line-height: 1.7; }
-body.is-panel:not(.is-admin) .as-edit__avatar-copy .pp-btn { margin-block-start: var(--nv-s2); }
 
 body.is-panel:not(.is-admin) .as-edit__row {
   display: grid;
@@ -327,8 +235,13 @@ body.is-panel:not(.is-admin) .as-edit__row {
   gap: var(--nv-s4);
 }
 
-body.is-panel:not(.is-admin) .as-modal[open] .pp-modal__body { overscroll-behavior: contain; }
-body.is-panel:not(.is-admin) .as-modal :is(.nv-input, .nv-textarea)[aria-invalid="true"] { border-color: var(--nv-danger); }
+body.is-panel:not(.is-admin) .as-password-modal { width: min(560px, calc(100vw - 2rem)); }
+
+body.is-panel:not(.is-admin) .as-modal[open] .pp-modal__body,
+body.is-panel:not(.is-admin) .as-password-modal[open] .pp-modal__body { overscroll-behavior: contain; }
+
+body.is-panel:not(.is-admin) .as-modal :is(.nv-input, .nv-textarea)[aria-invalid="true"],
+body.is-panel:not(.is-admin) .as-password-modal .nv-input[aria-invalid="true"] { border-color: var(--nv-danger); }
 
 /* --- Profile-image editor ------------------------------------------------ */
 body.is-panel:not(.is-admin) .as-image-modal { width: min(760px, calc(100vw - 2rem)); }
@@ -510,14 +423,11 @@ body.is-panel:not(.is-admin) .as-visually-hidden {
 @media (max-width: 720px) {
   body.is-panel:not(.is-admin) .as-card { padding: var(--nv-s4); }
 
-  body.is-panel:not(.is-admin) .as-identity {
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: var(--nv-s4);
-  }
-
-  body.is-panel:not(.is-admin) .as-identity__action { grid-column: 1 / -1; }
-  body.is-panel:not(.is-admin) .as-identity__action .pp-btn { inline-size: 100%; justify-content: center; }
   body.is-panel:not(.is-admin) .as-avatar { inline-size: 76px; block-size: 76px; font-size: 1.75rem; }
+
+  body.is-panel:not(.is-admin) .as-photo { flex-wrap: nowrap; align-items: flex-start; }
+  body.is-panel:not(.is-admin) .as-photo__action { flex: 1 1 auto; min-inline-size: 0; }
+  body.is-panel:not(.is-admin) .as-photo__action .pp-btn { inline-size: 100%; justify-content: center; }
 
   body.is-panel:not(.is-admin) .as-facts--stack > div { flex-direction: column; align-items: flex-start; }
   body.is-panel:not(.is-admin) .as-facts--stack dd { text-align: start; }
@@ -525,12 +435,11 @@ body.is-panel:not(.is-admin) .as-visually-hidden {
   body.is-panel:not(.is-admin) .as-form__actions .pp-btn { inline-size: 100%; justify-content: center; }
 
   body.is-panel:not(.is-admin) .as-edit__row { grid-template-columns: minmax(0, 1fr); }
-  body.is-panel:not(.is-admin) .as-edit__avatar { align-items: flex-start; }
-  body.is-panel:not(.is-admin) .as-edit__avatar-copy .pp-btn { inline-size: 100%; justify-content: center; }
 
   /* Dialogs become bottom sheets on a phone: the editor's two columns stack,
      and the footer buttons share the width evenly. */
   body.is-panel:not(.is-admin) .as-modal,
+  body.is-panel:not(.is-admin) .as-password-modal,
   body.is-panel:not(.is-admin) .as-image-modal {
     inline-size: 100vw;
     max-inline-size: 100vw;
@@ -541,6 +450,7 @@ body.is-panel:not(.is-admin) .as-visually-hidden {
   }
 
   body.is-panel:not(.is-admin) .as-modal .pp-modal__panel,
+  body.is-panel:not(.is-admin) .as-password-modal .pp-modal__panel,
   body.is-panel:not(.is-admin) .as-image-modal .pp-modal__panel {
     max-block-size: 92dvh;
     border-end-start-radius: 0;
@@ -555,10 +465,8 @@ body.is-panel:not(.is-admin) .as-visually-hidden {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body.is-panel:not(.is-admin) .as-toggle,
   body.is-panel:not(.is-admin) .as-link,
   body.is-panel:not(.is-admin) .as-link::after,
-  body.is-panel:not(.is-admin) .as-disclosure > summary svg:last-child,
   body.is-panel:not(.is-admin) .as-editor__pick,
   body.is-panel:not(.is-admin) .as-tool { transition: none; }
 }
