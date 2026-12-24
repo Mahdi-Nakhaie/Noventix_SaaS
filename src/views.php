@@ -164,10 +164,22 @@ function head_page(string $title,string $description='',bool $panel=false,bool $
     if (!$me) { linkto('login','ورود به حساب'); linkto('register','ثبت‌نام'); }
     echo '<a class="btn btn-small btn-outline cart-button mobile-cart-link" href="'.h(url('cart')).'" aria-label="سبد خرید"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 4h2l2.1 10.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 1.9-1.4L20 8H6"/><circle cx="10" cy="19" r="1.2"/><circle cx="17" cy="19" r="1.2"/></svg><span>سبد خرید</span></a>';
     echo '</nav></header>';
-    // Every public section shares one trail, right under the header. The trail
-    // is empty on the home page, the sign-in screens and unknown addresses, and
-    // a 404/410 screen keeps its own message instead of a trail to nowhere.
-    if (!in_array(http_response_code(),[404,410],true)) echo breadcrumb_view((string)($path ?? ''),(string)$title);
+    // Every public section shares one trail. It is not a band of its own: the
+    // body is buffered and foot_page() places the trail inside the page box,
+    // right above its first title, so it shares that section's surface and
+    // keeps a small gap from the heading. The trail is empty on the home page,
+    // the sign-in screens and unknown addresses, and a 404/410 screen keeps
+    // its own message instead of a trail to nowhere.
+    $GLOBALS['nx_public_trail']='';
+    $GLOBALS['nx_public_buffer']=false;
+    if (!in_array(http_response_code(),[404,410],true)) {
+        $trail=breadcrumb_trail((string)($path ?? ''),(string)$title);
+        if (count($trail)>=2) {
+            $GLOBALS['nx_public_trail']=breadcrumb_markup($trail,'nx-trail--inline','');
+            ob_start();
+            $GLOBALS['nx_public_buffer']=true;
+        }
+    }
 }
 function commerce_paused(): void {
     echo '<main class="container section"><section class="panel-card"><h1>یادگیری در Noventix</h1><p>برای شروع، دوره‌ها را ببین و مسیر مناسب خودت را انتخاب کن.</p>';
@@ -384,6 +396,13 @@ function pager(int $total,int $perPage,string $base,string $query=''): void {
 }
 function foot_page(bool $panel=false): void {
     if ($panel) { echo '</div></body></html>'; return; }
+    if (!empty($GLOBALS['nx_public_buffer']) && ob_get_level()>0) {
+        $GLOBALS['nx_public_buffer']=false;
+        $body=(string)ob_get_clean();
+        $trail=(string)($GLOBALS['nx_public_trail'] ?? '');
+        $at=$trail!=='' ? strpos($body,'<h1') : false;
+        echo $at!==false ? substr($body,0,$at).$trail.substr($body,$at) : $body;
+    }
     echo '<footer class="footer" dir="rtl"><div class="container footer-shell"><div class="footer-main"><div class="footer-intro"><a href="'.h(url('')).'" class="footer-brand" aria-label="Noventix، صفحه اصلی"><img class="footer-mark" src="/assets/noventix-logo.webp?v=2" alt="Noventix" width="64" height="64"><span class="footer-brand-name" lang="en" dir="ltr">Noventix</span></a><p>یادگیری پروژه‌محور پایتون و هوش مصنوعی به زبان فارسی؛ از فهم مفهوم تا ساختن پروژه.</p><p class="footer-message">هر مفهوم، یک قدم برای ساختن بهتر</p></div><nav class="footer-links" aria-label="راهنمای پایین صفحه"><section class="footer-column"><h2>یادگیری و منابع</h2>';
     linkto('articles','مقاله‌های آموزشی'); if (in_array(FREE_COURSE_SLUG,array_column(published_courses(),'slug'),true)) linkto('course/'.FREE_COURSE_SLUG,'دوره‌ها'); linkto('cart','سبد خرید'); linkto('projects','پروژه‌های عملی'); linkto('glossary','واژه‌نامهٔ هوش مصنوعی'); linkto('community','انجمن یادگیری');
     echo '</section><section class="footer-column"><h2>دربارهٔ نوونتیکس</h2>';
@@ -943,10 +962,10 @@ function panel(string $sub): void {
             ['award','جلسهٔ تکمیل‌شده',fa($completed),$total>0?'از '.fa($total).' جلسه':'هنوز جلسه‌ای ثبت نشده','dashboard/learning'],
             ['folder','میزکارهای فعال',fa($activeWorkspaces),'پروژه با فایل و تاریخچه','dashboard/workspace'],
             ['users','گفت‌وگوها',fa($postCount),'پست در انجمن','dashboard/community'],
-            ['spark','امتیاز تجربه',fa($xp),'XP از فعالیت واقعی','dashboard/gamification'],
+            ['gem','امتیاز تجربه',fa($xp),'XP از فعالیت واقعی','dashboard/gamification'],
         ];
         echo '<div class="pn-stats">';
-        foreach ($stats as [$icon,$label,$value,$hint,$href]) echo ($href!==''?'<a class="pn-stat" href="'.h(url($href)).'">':'<div class="pn-stat">').'<span class="pn-stat__icon">'.panel_icon($icon,18).'</span><div><span class="pn-stat__label">'.h($label).'</span><strong>'.h($value).'</strong><small>'.h($hint).'</small></div>'.($href!==''?'</a>':'</div>');
+        foreach ($stats as [$icon,$label,$value,$hint,$href]) echo ($href!==''?'<a class="pn-stat" href="'.h(url($href)).'">':'<div class="pn-stat">').'<span class="pn-stat__icon">'.($icon==='gem'?xp_gem(18):panel_icon($icon,18)).'</span><div><span class="pn-stat__label">'.h($label).'</span><strong>'.h($value).'</strong><small>'.h($hint).'</small></div>'.($href!==''?'</a>':'</div>');
         echo '</div>';
 
         echo '<div class="pn-grid-2"><section class="pn-card"><h2>'.($courseProgress?'مسیرت را ادامه بده':'اولین قدم را بردار').'</h2><p>'.($courseProgress?'جلسهٔ بعدی را باز کن و آزمون پایانش را بده؛ پیشرفت فقط با عبور از آزمون ثبت می‌شود.':'یک دوره را انتخاب کن و اولین جلسه را بخوان؛ لازم نیست چیزی نصب کنی.').'</p>';

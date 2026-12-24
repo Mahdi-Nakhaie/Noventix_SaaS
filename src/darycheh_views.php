@@ -366,3 +366,36 @@ function dr_page(array $u,?int $id): void {
     if (($view['engine'] ?? '1')==='2') dr2_experience($view); else dr1_experience($view);
     echo '</main>';
 }
+
+/* ---------- Locked gate ------------------------------------------------- */
+// A reader on the Free plan sees what Darecheh is, every step it asks of
+// them, the Pro card that unlocks it, a short server check line, and then
+// both Darecheh's own features and the rest of what Pro brings. Nothing here
+// grants access: the router re-checks the entitlement on every visit.
+function dr_locked(): void {
+    $plan=PLANS['pro'];
+    $purchasable=plan_is_purchasable('pro');
+    echo '<main class="panel-content dr-page" id="dr-main"><a class="dr-skip-link" href="#dr-content">رفتن به محتوای دریچه</a>';
+    dr_hero();
+    echo '<div id="dr-content" tabindex="-1">';
+    echo '<section class="dr-card dr-locked" aria-labelledby="dr-locked-title"><span class="dr-kicker">دسترسی ویژهٔ پلن پرو</span><h2 id="dr-locked-title">دریچه در پلن فعلی تو فعال نیست.</h2><p>دریچه جای درس‌های آماده نیست؛ یک محیط تمرین تصمیم‌گیری است. وارد یک موقعیت واقعی‌نما می‌شوی، اطلاعات را جدا می‌کنی، تصمیم می‌گیری و پیامد انتخاب‌هایت را می‌بینی.</p><ul class="dr-locked-features"><li>۱۵ سناریوی مستقل با معیارهای خودشان</li><li>مسیر هشت‌مرحله‌ای از ورود به موقعیت تا انتقال آموخته</li><li>بدون تایمر و جریمهٔ سرعت</li><li>پیشرفت، تصمیم‌ها و گزارش‌ها در حساب تو ذخیره می‌شود</li></ul></section>';
+    dr_journey();
+    echo '<section class="dr-card dr-plan-lock" aria-labelledby="dr-plan-title"><div class="dr-section-heading"><div><span class="dr-kicker">پلن مورد نیاز</span><h2 id="dr-plan-title">با پلن پرو، دریچه باز می‌شود</h2></div></div>';
+    echo '<div class="sub-plans sub-plans--1"><article class="sub-plan is-featured" data-plan="pro"><span class="sub-plan-flag">'.h($plan['tag']).'</span><header class="sub-plan-head"><h2>'.h($plan['name']).'</h2></header><p class="sub-plan-summary">'.h($plan['summary']).'</p><div class="sub-plan-price">'.money((int)$plan['price']).'<small>/ '.plan_period_label().'</small></div><ul class="sub-plan-features">';
+    foreach (plan_features('pro') as $feature) echo '<li>'.h($feature).'</li>';
+    echo '</ul><p class="sub-plan-note">دریچه و همهٔ امکانات پلن پرو با یک اشتراک فعال می‌شوند؛ دوره‌های پولی جدا از اشتراک خریداری می‌شوند.</p><div class="sub-plan-form">';
+    if ($purchasable) {
+        form_start('payment/start','sub-plan-form');
+        echo '<input type="hidden" name="plan" value="pro"><input type="hidden" name="request_key" value="'.bin2hex(random_bytes(16)).'"><button class="btn btn-primary full" type="submit">خرید پلن پرو</button></form>';
+    } else {
+        linkto('dashboard/subscription','مشاهدهٔ وضعیت اشتراک','btn btn-outline full');
+    }
+    echo '</div></article></div>';
+    echo '<div class="dr-lock-check" data-dr-lock-check role="status" aria-live="polite"><span class="dr-loading-mark" aria-hidden="true"></span><div><strong>در حال بررسی دسترسی تو…</strong><span>وضعیت اشتراک و امکانات پلن پرو از سرور خوانده می‌شود.</span></div><span class="dr-lock-skeleton" aria-hidden="true"><i></i><i></i><i></i></span></div>';
+    echo '<div class="dr-lock-benefits" data-dr-lock-benefits><h3>مزیت‌های پلن پرو</h3><ul>';
+    foreach (plan_features('pro') as $feature) echo '<li>'.h($feature).'</li>';
+    echo '</ul><dl class="dr-lock-limits">';
+    foreach (plan_limits('pro') as [$label,$value]) echo '<div><dt>'.h($label).'</dt><dd>'.h($value).'</dd></div>';
+    echo '</dl><div class="dr-actions">'; linkto('courses#plans','مشاهدهٔ پلن‌ها','btn dr-button dr-button-primary'); linkto('dashboard/subscription','وضعیت اشتراک من','btn dr-button dr-button-secondary'); echo '</div></div></section>';
+    echo '</div></main>';
+}

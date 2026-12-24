@@ -94,10 +94,8 @@ function route(): void {
     if ($path==='dashboard/darycheh' || preg_match('~^dashboard/darycheh/([1-9][0-9]*)$~D',$path,$darychehMatch)) {
         $u=require_user();
         if (!entitlement_can_darycheh($u)) {
-            head_page('دریچه','این بخش در پلن پرو در دسترس است.',true); notice();
-            echo '<main class="panel-content"><div class="empty-state"><span class="eyebrow">دسترسی محدود</span><h1>دریچه برای پلن شما فعال نیست</h1><p>دریچه فقط در پلن پرو در دسترس است. برای استفاده از این بخش، پلن خود را ارتقا دهید.</p><div class="hero-actions">';
-            linkto('courses#plans','مشاهدهٔ پلن‌ها ←','btn btn-primary'); linkto('dashboard/subscription','وضعیت اشتراک من','btn btn-outline');
-            echo '</div></div></main>'; foot_page(true); return;
+            head_page('دریچه','تمرین تصمیم‌گیری و حل مسئله',true); notice();
+            dr_locked(); foot_page(true); return;
         }
         head_page('دریچه','تمرین تصمیم‌گیری و حل مسئله',true); notice();
         dr_page($u,isset($darychehMatch[1])?(int)$darychehMatch[1]:null); foot_page(true); return;

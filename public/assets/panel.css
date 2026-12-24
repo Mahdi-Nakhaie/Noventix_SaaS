@@ -6517,6 +6517,9 @@ body.is-panel:not(.is-admin) .pn-top-meta {
 .pn-xp__num { font-variant-numeric: tabular-nums; }
 .pn-xp__unit { font-size: 0.8125rem; font-weight: 700; opacity: 0.85; }
 
+/* The XP gem keeps its own colours at any size and centres in an icon box. */
+.xp-gem { display: inline-block; flex: none; object-fit: contain; vertical-align: middle; }
+
 /* The bell and its panel. The button matches the site link's height so the
    bar keeps one baseline; the badge only exists when something is unread. */
 .pn-bell { position: relative; display: flex; }

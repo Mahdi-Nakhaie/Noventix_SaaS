@@ -91,7 +91,7 @@ function gamification_header_controls(array $me): void {
         .'<div class="pn-level__pop" id="pn-level-pop" role="tooltip"><div class="pn-level__pop-head"><strong data-gm-pop-level>سطح '.fa($level['level']).'</strong><span data-gm-pop-xp>'.gamification_number($summary['xp']).' XP</span></div>'
         .'<div class="pn-bar" role="progressbar" aria-label="پیشرفت تا سطح بعدی" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'.(int)$level['progress'].'"><span data-gm-bar data-value="'.(int)$level['progress'].'"></span></div>'
         .'<p data-gm-pop-next>'.h($popLabel).'</p><a class="pn-level__pop-link" href="'.h(url('dashboard/gamification/progress')).'">دیدن پیشرفت من ←</a></div></div>';
-    echo '<a class="pn-xp" href="'.h(url('dashboard/gamification')).'" aria-label="'.gamification_number($summary['xp']).' XP · دیدن پیشرفت">'.panel_icon('spark',18).'<span class="pn-xp__num" data-pn-xp-value>'.gamification_number($summary['xp']).'</span><small class="pn-xp__unit">XP</small></a>';
+    echo '<a class="pn-xp" href="'.h(url('dashboard/gamification')).'" aria-label="'.gamification_number($summary['xp']).' XP · دیدن پیشرفت">'.xp_gem(18).'<span class="pn-xp__num" data-pn-xp-value>'.gamification_number($summary['xp']).'</span><small class="pn-xp__unit">XP</small></a>';
     echo '<div class="pn-bell" data-pn-bell data-pn-unread="'.(int)$feed['unread'].'" data-pn-endpoint="'.h(url('notifications/read')).'">';
     echo '<button type="button" class="pn-bell__btn" data-pn-bell-toggle aria-expanded="false" aria-controls="pn-notifications" aria-label="اعلان‌ها'.($feed['unread']>0 ? ' · '.fa($feed['unread']).' خوانده‌نشده' : '').'">'.panel_icon('bell',20).($feed['unread']>0 ? '<span class="pn-bell__count" data-pn-bell-count>'.fa($feed['unread']).'</span>' : '<span class="pn-bell__count" data-pn-bell-count hidden></span>').'</button>';
     echo '<div class="pn-notif" id="pn-notifications" hidden aria-label="اعلان‌ها"><header class="pn-notif__head"><div><strong>اعلان‌ها</strong><span data-pn-bell-summary>'.($feed['unread']>0 ? fa($feed['unread']).' خوانده‌نشده' : 'همه خوانده شده').'</span></div>';
@@ -235,7 +235,7 @@ function gamification_card(array $card): void {
     if ($goal>1 || $status==='in_progress') {
         echo '<div class="gm-card__progress"><div class="pn-bar" role="progressbar" aria-label="پیشرفت دستاورد" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'.(int)$card['percent'].'"><span data-gm-bar data-value="'.(int)$card['percent'].'"></span></div><small>'.fa((int)$card['value']).' از '.fa($goal).' · '.fa((int)$card['percent']).'٪</small></div>';
     }
-    echo '<div class="gm-card__foot"><span class="gm-card__xp'.($status==='claimed'?' is-claimed':'').'">'.panel_icon('spark',15).'+'.fa((int)$card['xp']).' XP</span>';
+    echo '<div class="gm-card__foot"><span class="gm-card__xp'.($status==='claimed'?' is-claimed':'').'">'.xp_gem(15).'+'.fa((int)$card['xp']).' XP</span>';
     if ($status==='claimed') {
         echo '<span class="gm-card__done">'.panel_icon('tick',16).' دریافت‌شده</span>';
     } else {
@@ -482,7 +482,7 @@ function gamification_overview_page(int $userId): void {
     echo '<header class="gmr__head"><h2 id="gmr-title">مسیر رشد در یک نگاه</h2><p>جای فعلی تو روی مسیر: سطح، پیشرفت تجربه، رتبهٔ مهارت و نشان‌ها.</p></header>';
     echo '<ol class="gmr__rail">';
     echo '<li class="gmr__node"><span class="gmr__icon" aria-hidden="true">'.panel_icon('trophy',22).'</span><span class="gmr__label">سطح فعلی</span><strong class="gmr__value">'.fa((int)$level['level']).'</strong><span class="gmr__hint">'.gamification_number((int)$summary['xp']).' XP</span></li>';
-    echo '<li class="gmr__node"><span class="gmr__icon" aria-hidden="true">'.panel_icon('spark',22).'</span><span class="gmr__label">پیشرفت تا سطح بعد</span><strong class="gmr__value">'.fa((int)$level['progress']).'٪</strong><span class="gmr__hint">'.h($levelHint).'</span></li>';
+    echo '<li class="gmr__node"><span class="gmr__icon" aria-hidden="true">'.xp_gem(22).'</span><span class="gmr__label">پیشرفت تا سطح بعد</span><strong class="gmr__value">'.fa((int)$level['progress']).'٪</strong><span class="gmr__hint">'.h($levelHint).'</span></li>';
     echo '<li class="gmr__node"><span class="gmr__icon" aria-hidden="true">'.panel_icon('award',22).'</span><span class="gmr__label">رتبهٔ مهارت</span><strong class="gmr__value">'.h($currentRank!==null ? (string)$currentRank['title'] : 'بدون رتبه').'</strong><span class="gmr__hint">'.($currentRank!==null ? 'رتبهٔ ثبت‌شده' : 'هنوز ثبت نشده').'</span></li>';
     echo '<li class="gmr__node"><span class="gmr__icon" aria-hidden="true">'.panel_icon('badge',22).'</span><span class="gmr__label">نشان‌های تخصصی</span><strong class="gmr__value">'.fa($badges['earned']).' از '.fa($badges['total']).'</strong><span class="gmr__hint">'.($badges['earned']>0 ? 'نشان کسب‌شده' : 'هنوز نشان کسب نشده').'</span></li>';
     echo '</ol></section>';
@@ -491,7 +491,7 @@ function gamification_overview_page(int $userId): void {
 
     // XP and level detail.
     echo '<article class="gmv-card gmv-card--xp" data-gmv-reveal aria-labelledby="gmv-xp-title">';
-    echo '<header class="gmv-card__head"><span class="gmv-card__icon" aria-hidden="true">'.panel_icon('spark',22).'</span><div><h2 id="gmv-xp-title">سطح و تجربه</h2><p>XP از دفتر تراکنش‌های واقعی خوانده می‌شود و سطح با منحنی رسمی پلتفرم محاسبه شده است.</p></div></header>';
+    echo '<header class="gmv-card__head"><span class="gmv-card__icon" aria-hidden="true">'.xp_gem(22).'</span><div><h2 id="gmv-xp-title">سطح و تجربه</h2><p>XP از دفتر تراکنش‌های واقعی خوانده می‌شود و سطح با منحنی رسمی پلتفرم محاسبه شده است.</p></div></header>';
     echo '<div class="gmv-bigs"><div class="gmv-big"><span>سطح فعلی</span><strong>'.fa((int)$level['level']).'</strong></div><div class="gmv-big"><span>مجموع XP</span><strong>'.gamification_number((int)$summary['xp']).'</strong></div></div>';
     if ($level['next']===null) {
         echo '<p class="gmv-empty-line">به بالاترین سطح رسیده‌ای.</p>';
@@ -507,7 +507,7 @@ function gamification_overview_page(int $userId): void {
         echo '<ul class="gmv-list">';
         foreach ($xpRecent['items'] as $entry) {
             $amount=(int)$entry['amount'];
-            echo '<li class="gmv-list__item"><span class="gmv-list__icon is-plus" aria-hidden="true">'.panel_icon('spark',16).'</span><span class="gmv-list__body"><strong>'.h(gamification_xp_label($entry)).'</strong><time datetime="'.h(gamification_iso_time((string)$entry['created_at'])).'">'.h(gamification_ago((string)$entry['created_at'])).'</time></span><span class="gmv-list__amount is-plus">'.gamification_nexa_amount($amount).' <small lang="en" dir="ltr">XP</small></span></li>';
+            echo '<li class="gmv-list__item"><span class="gmv-list__icon is-plus" aria-hidden="true">'.xp_gem(16).'</span><span class="gmv-list__body"><strong>'.h(gamification_xp_label($entry)).'</strong><time datetime="'.h(gamification_iso_time((string)$entry['created_at'])).'">'.h(gamification_ago((string)$entry['created_at'])).'</time></span><span class="gmv-list__amount is-plus">'.gamification_nexa_amount($amount).' <small lang="en" dir="ltr">XP</small></span></li>';
         }
         echo '</ul>';
     }

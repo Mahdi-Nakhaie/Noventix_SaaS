@@ -318,3 +318,40 @@
 
   apply();
 })();
+
+/* Permanent delete on the projects page opens the same confirmation card the
+   community uses for a post. The button names the project and carries the
+   revision the server checks; the form posts the real endpoint natively, so
+   without this script the button does nothing and no request is guessed. */
+(() => {
+  const card = () => document.querySelector('[data-ws-purge-dialog]');
+  document.addEventListener('click', event => {
+    const target = event.target;
+    if (!target || typeof target.closest !== 'function') return;
+    const open = target.closest('[data-ws-purge-open]');
+    if (open) {
+      const dialog = card();
+      if (!dialog || typeof dialog.showModal !== 'function') return;
+      const form = dialog.querySelector('[data-ws-purge-form]');
+      form.querySelector('input[name=id]').value = open.dataset.id || '';
+      form.querySelector('input[name=revision]').value = open.dataset.revision || '';
+      const name = dialog.querySelector('[data-ws-purge-name]');
+      if (name) name.textContent = open.dataset.title || '';
+      const submit = form.querySelector('button[type=submit]');
+      if (submit) { submit.disabled = false; submit.textContent = 'حذف دائمی'; }
+      dialog.showModal();
+      form.querySelector('[data-ws-purge-cancel]')?.focus();
+      return;
+    }
+    const cancel = target.closest('[data-ws-purge-cancel]');
+    if (cancel) { cancel.closest('dialog').close(); return; }
+    const dialog = target.closest('[data-ws-purge-dialog]');
+    if (dialog && target === dialog) dialog.close();
+  });
+  document.addEventListener('submit', event => {
+    const form = event.target.closest ? event.target.closest('[data-ws-purge-form]') : null;
+    if (!form) return;
+    const submit = form.querySelector('button[type=submit]');
+    if (submit) { submit.disabled = true; submit.textContent = 'در حال حذف…'; }
+  });
+})();

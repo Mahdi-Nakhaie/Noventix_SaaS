@@ -186,7 +186,12 @@
 .nx-trail ~ main .pf-crumb,
 .nx-trail ~ main .cp-crumb,
 .nx-trail ~ main .lp-breadcrumb,
-.nx-trail ~ main .cq-crumb {
+.nx-trail ~ main .cq-crumb,
+main:has(.nx-trail--inline) .profile-crumb,
+main:has(.nx-trail--inline) .pf-crumb,
+main:has(.nx-trail--inline) .cp-crumb,
+main:has(.nx-trail--inline) .lp-breadcrumb,
+main:has(.nx-trail--inline) .cq-crumb {
   display: none;
 }
 
@@ -377,7 +382,50 @@ body.is-panel:not(.is-admin) .messages-page .profile-crumb {
 .nx-crumb--panel {
   min-height: 0;
   padding-block: 0.85rem 0;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
+}
+
+.nx-crumb--panel .nx-crumb__list {
+  font-size: 0.875rem;
+}
+
+/* ---- Inline public trail ------------------------------------------------- */
+/* Placed inside the page box just above its first title. It borrows the box's
+   own surface (no band, no background) and keeps a small gap above the heading
+   so it reads as the start of the section, not as a separate strip. */
+.nx-trail--inline {
+  margin-block: 0 0.9rem;
+}
+
+.nx-trail--inline .nx-crumb {
+  min-height: 0;
+  padding-block: 0;
+  background: transparent;
+}
+
+.nx-trail--inline .nx-crumb__list {
+  font-size: 0.9375rem;
+}
+
+.nx-trail--inline .nx-crumb__home-text,
+.nx-trail--inline .nx-crumb__link {
+  font-size: 0.9375rem;
+}
+
+/* On a dark hero (the glossary) the trail flips to the hero's own light inks
+   so it stays readable on the same surface. */
+.glossary-hero .nx-trail--inline .nx-crumb__home-text,
+.glossary-hero .nx-trail--inline .nx-crumb__link:hover {
+  color: #ffffff;
+}
+
+.glossary-hero .nx-trail--inline .nx-crumb__link,
+.glossary-hero .nx-trail--inline .nx-crumb__current {
+  color: #eadcf6;
+}
+
+.glossary-hero .nx-trail--inline .nx-crumb__sep {
+  color: rgba(255, 255, 255, 0.55);
 }
 
 /* The title block under the trail keeps a tighter top edge so the trail reads
@@ -447,6 +495,21 @@ body.is-panel:not(.is-admin) .nx-trail--panel ~ .panel-content {
   .nx-crumb--panel {
     min-height: 0;
     padding-block: 0.6rem 0;
+  }
+
+  .nx-crumb__list,
+  .nx-trail--inline .nx-crumb__list,
+  .nx-crumb--panel .nx-crumb__list {
+    font-size: 0.875rem;
+  }
+
+  .nx-trail--inline .nx-crumb__home-text,
+  .nx-trail--inline .nx-crumb__link {
+    font-size: 0.875rem;
+  }
+
+  .nx-trail--inline {
+    margin-block-end: 0.7rem;
   }
 
   .adm-breadcrumb a,

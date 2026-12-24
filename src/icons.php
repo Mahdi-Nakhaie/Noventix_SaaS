@@ -95,3 +95,9 @@ function panel_icon(string $name,int $size=20): string {
     $body=$paths[$name] ?? $paths['grid'];
     return '<svg viewBox="0 0 24 24" width="'.$size.'" height="'.$size.'" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'.$body.'</svg>';
 }
+// The XP mark is the platform's own gem illustration wherever a figure is
+// labelled XP, so the same icon reads in the top bar, the dashboard, the
+// achievement cards and the progress list.
+function xp_gem(int $size=18): string {
+    return '<img class="xp-gem" src="/assets/gem.webp" alt="" width="'.$size.'" height="'.$size.'" decoding="async" aria-hidden="true">';
+}

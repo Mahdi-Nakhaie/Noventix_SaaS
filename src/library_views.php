@@ -30,7 +30,6 @@ function ws_library(array $u): void {
     // دسته‌ها» chip and in the filter row, and a number that the script rewrote on
     // every keystroke read as noise rather than information.
     echo '<div class="pn-projects__head"><span class="pn-projects__head-icon" aria-hidden="true">'.panel_icon('window',18).'</span><h2>کتابخانهٔ پروژه‌ها</h2><button type="button" class="pn-challenge__guide is-library-reset" data-library-reset hidden>پاک‌کردن فیلترها</button></div>';
-    echo '<p class="pn-projects__lead">پروژه‌های آموزشی Noventix با هدف، دیتاست و معیار موفقیت. هر پروژه را به فهرست شخصی خود اضافه کن تا فایل‌های اولیه‌اش در میزکار پایتون باز شود؛ کاتالوگ آموزشی و پروژه‌های شخصی تو دو چیز جدا می‌مانند.</p>';
     echo '<nav class="pn-projects__scope" aria-label="دستهٔ پروژه‌ها" data-library-topics><a href="#library" data-library-topic="" aria-current="page">همهٔ دسته‌ها <span>'.fa(count(PROJECTS)).'</span></a>';
     foreach ($topics as $topic=>$count) echo '<a href="#library" data-library-topic="'.h($topic).'">'.h(ws_topic_label($topic)).' <span>'.fa($count).'</span></a>';
     echo '</nav>';

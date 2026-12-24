@@ -72,7 +72,8 @@ function breadcrumb_trail(string $path,string $title=''): array {
     if ($path==='terms') return [$home,$page('قوانین و مقررات')];
     if ($path==='privacy') return [$home,$page('حریم خصوصی')];
     if ($path==='learners') return [$home,$page('جامعه یادگیرندگان')];
-    if ($path==='cart') return [$home,$page('سبد خرید')];
+    // The cart is a checkout step, not a section: no trail above its title.
+    if ($path==='cart') return [];
     if ($path==='payment/continue' || str_starts_with($path,'payment/')) {
         return [$home,$page($title!=='' ? $title : 'پرداخت سفارش')];
     }

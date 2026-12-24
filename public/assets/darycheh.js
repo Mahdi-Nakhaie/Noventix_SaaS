@@ -9,6 +9,20 @@
   "use strict";
   var page = document.querySelector(".dr-page");
   if (!page) return;
+
+  /* Locked gate: the benefits wait behind a short server-check state so the
+     reader sees the plan card first, then what Pro brings. Without script the
+     benefits stay visible and this block is never applied. */
+  var lockCheck = page.querySelector("[data-dr-lock-check]");
+  var lockBenefits = page.querySelector("[data-dr-lock-benefits]");
+  if (lockCheck && lockBenefits) {
+    lockBenefits.hidden = true;
+    var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.setTimeout(function () {
+      lockCheck.hidden = true;
+      lockBenefits.hidden = false;
+    }, reduced ? 150 : 900);
+  }
   var status = document.getElementById("dr-save-status");
   var edits = document.getElementById("dr-edit-status");
   var pending = false;

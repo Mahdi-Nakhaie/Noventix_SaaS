@@ -5524,6 +5524,7 @@
     if (confirmButton) { confirmButton.disabled = false; confirmButton.textContent = 'انتقال به سطل بازیافت'; }
     showDialogNode(deleteDialog);
   }
+  deleteDialog?.addEventListener('click', event => { if (event.target === deleteDialog) hideDialogNode(deleteDialog); });
   deleteDialog?.querySelector('[data-ws-delete-cancel]')?.addEventListener('click', event => { event.preventDefault(); hideDialogNode(deleteDialog); });
   deleteDialog?.querySelector('[data-ws-delete-confirm]')?.addEventListener('click', async event => {
     const button = event.currentTarget;

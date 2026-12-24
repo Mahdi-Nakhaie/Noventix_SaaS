@@ -163,7 +163,7 @@ echo "\nthe details card stays compact and aligned\n";
 echo "\nthe removed sections are really gone\n";
 {
     $html=render(fn()=>render_course_page($paid,null));
-    ok(str_contains($html,'class="nx-trail"'),'the shared breadcrumb band opens the page above its body');
+    ok(str_contains($html,'nx-trail--inline'),'the shared breadcrumb sits inside the course page above its title');
     foreach ([
         'course-breadcrumb'=>'the inline breadcrumb',
         'course-resources'=>'the companion-files section',

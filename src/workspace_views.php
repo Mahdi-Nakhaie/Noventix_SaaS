@@ -12,7 +12,7 @@ require_once __DIR__.'/project_productivity_views.php';
 require_once __DIR__.'/icons.php';
 
 function ws_assets(): void {
-    echo '<link rel="stylesheet" href="/assets/workspace.css?v=76"><script src="/assets/workspace.js?v=82" defer></script><script src="/assets/notebook.js?v=7" defer></script>';
+    echo '<link rel="stylesheet" href="/assets/workspace.css?v=77"><script src="/assets/workspace.js?v=83" defer></script><script src="/assets/notebook.js?v=7" defer></script>';
 }
 
 // The notebook is a way of editing a .ipynb file, not a second workspace: it
@@ -88,6 +88,19 @@ function ws_form(string $action): void {
 // Lifecycle forms are plain posts on purpose: the server answers with a
 // redirect and a flash, so renaming and erasing work with the page's own
 // confirmation prompt and need no state kept in the browser.
+// A project's size is read at the unit a person thinks in: a file of 540 KB
+// never shows as 552960 bytes, and the abbreviation stays Latin like every
+// other unit on the cards.
+function ws_bytes_label(int $bytes): string {
+    $units=['B','KB','MB','GB','TB'];
+    $size=max(0,$bytes); $unit=0;
+    while ($size>=1024 && $unit<count($units)-1) { $size/=1024; $unit++; }
+    $value=$unit===0 ? (string)(int)$size : rtrim(rtrim(number_format($size,1,'.',''),'0'),'.');
+    return fa($value).' '.$units[$unit];
+}
+function ws_delete_mark(): string {
+    return '<span class="cp-dialog__mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9.5 7V4.6a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1V7"/><path d="M18.5 7l-1 12.4a1.6 1.6 0 0 1-1.6 1.5H8.1a1.6 1.6 0 0 1-1.6-1.5L5.5 7"/><path d="M10.2 11v5.6M13.8 11v5.6"/></svg></span>';
+}
 function ws_lifecycle_form(string $action,array $hidden,string $fields,string $button,string $class,string $confirm=''): void {
     echo '<form class="stack-form" action="'.h(url($action)).'" method="post"><input type="hidden" name="csrf" value="'.h(csrf()).'">';
     foreach ($hidden as $name=>$value) echo '<input type="hidden" name="'.h($name).'" value="'.h((string)$value).'">';
@@ -401,7 +414,7 @@ function ws_index(array $u): void {
                 foreach ($rowTags as $tag) { echo '<li>'; pp_tag_chip($tag,'pn-project__tag'); echo '</li>'; }
                 echo '</ul>';
             }
-            echo '<dl class="pn-project__meta"><div><dt>فایل</dt><dd>'.fa($row['bytes']).' بایت</dd></div><div><dt>نسخه</dt><dd>'.fa($row['revision']).'</dd></div><div><dt>آخرین تغییر</dt><dd>'.h(jdate((string)$row['updated_at'])).'</dd></div></dl><div class="pn-project__foot">';
+            echo '<dl class="pn-project__meta"><div><dt>فایل</dt><dd>'.ws_bytes_label((int)$row['bytes']).'</dd></div><div><dt>نسخه</dt><dd>'.fa($row['revision']).'</dd></div><div><dt>آخرین تغییر</dt><dd>'.h(jdate((string)$row['updated_at'])).'</dd></div></dl><div class="pn-project__foot">';
             linkto('dashboard/workspace/'.(int)$row['project_id'],'بازکردن میزکار','pn-btn pn-btn--primary');
             if ($def) linkto('project/'.(int)$index,'راهنمای پروژه','pn-btn pn-btn--ghost');
             echo '</div>';
@@ -433,14 +446,24 @@ function ws_index(array $u): void {
         echo '<p class="pn-trash__note">پروژه‌های حذف‌شده تا بازیابی، سهمیهٔ پروژه‌های فعال شما را اشغال نمی‌کنند. حذف دائمی، فایل‌ها، نسخه‌ها و تاریخچهٔ اجرای پروژه را پاک می‌کند و بازگشتی ندارد.</p><div class="pn-projects__grid">';
         foreach ($wsRows as $row) {
             if ($row['deleted_at']===null) continue;
-            echo '<article class="pn-project is-trashed"><div class="pn-project__top"><span class="pn-project__topic">در سطل بازیافت</span><span class="pn-status pn-status--idle">حذف‌شده</span></div><h3>'.h($row['title']).'</h3><p class="pn-project__desc">حذف‌شده در '.h(jdate((string)$row['deleted_at'])).' — تا بازیابی، سهمیهٔ پروژه‌های فعال را اشغال نمی‌کند.</p><dl class="pn-project__meta"><div><dt>فایل</dt><dd>'.fa($row['bytes']).' بایت</dd></div><div><dt>نسخه</dt><dd>'.fa($row['revision']).'</dd></div></dl><div class="pn-project__foot">';
+            echo '<article class="pn-project is-trashed"><div class="pn-project__top"><span class="pn-project__topic">در سطل بازیافت</span><span class="pn-status pn-status--idle">حذف‌شده</span></div><h3>'.h($row['title']).'</h3><p class="pn-project__desc">حذف‌شده در '.h(jdate((string)$row['deleted_at'])).' — تا بازیابی، سهمیهٔ پروژه‌های فعال را اشغال نمی‌کند.</p><dl class="pn-project__meta"><div><dt>فایل</dt><dd>'.ws_bytes_label((int)$row['bytes']).'</dd></div><div><dt>نسخه</dt><dd>'.fa($row['revision']).'</dd></div></dl><div class="pn-project__foot">';
             ws_form('restore'); echo '<input type="hidden" name="id" value="'.(int)$row['project_id'].'"><input type="hidden" name="revision" value="'.(int)$row['revision'].'"><button class="pn-btn pn-btn--ghost">بازیابی پروژه</button></form>';
-            ws_lifecycle_form('workspace/purge',['id'=>(int)$row['project_id'],'revision'=>(int)$row['revision'],'confirm'=>'delete'],'','حذف دائمی','pn-btn pn-btn--ghost pn-btn--danger','«'.$row['title'].'» برای همیشه حذف شود؟ فایل‌ها، نسخه‌ها و تاریخچهٔ اجرای این پروژه پاک می‌شوند و بازگشتی نیست. اگر چالش آن تأیید شده باشد، امتیازش هم برداشته می‌شود.');
+            echo '<button type="button" class="pn-btn pn-btn--ghost pn-btn--danger" data-ws-purge-open data-id="'.(int)$row['project_id'].'" data-revision="'.(int)$row['revision'].'" data-title="'.h((string)$row['title']).'">حذف دائمی</button>';
             echo '</div></article>';
         }
         echo '</div>';
     }
     echo '</div></details>';
+    // The same confirmation card the community uses for a post: one narrow
+    // dialog, a warning mark, the project's own name and the two answers.
+    echo '<dialog class="cp-dialog cp-dialog--delete" data-ws-purge-dialog aria-labelledby="ws-purge-title" aria-describedby="ws-purge-note">'
+        .'<div class="cp-dialog__body">'.ws_delete_mark()
+        .'<h2 id="ws-purge-title">حذف دائمی «<span data-ws-purge-name></span>»؟</h2>'
+        .'<p class="cp-dialog__note" id="ws-purge-note">فایل‌ها، نسخه‌ها و تاریخچهٔ اجرای این پروژه پاک می‌شوند و بازگشتی نیست. اگر چالش آن تأیید شده باشد، امتیازش هم برداشته می‌شود.</p>'
+        .'<form action="'.h(url('workspace/purge')).'" method="post" data-ws-purge-form>'
+        .'<input type="hidden" name="csrf" value="'.h(csrf()).'"><input type="hidden" name="id" value=""><input type="hidden" name="revision" value=""><input type="hidden" name="confirm" value="delete">'
+        .'<div class="cp-dialog__actions"><button type="submit" class="cp-btn cp-btn--danger">حذف دائمی</button><button type="button" class="cp-btn cp-btn--ghost" data-ws-purge-cancel>انصراف</button></div>'
+        .'</form></div></dialog>';
 
     // The educational catalogue: browse, filter and save into the personal list.
     echo '<script src="/assets/library.js?v=7" defer></script>';
@@ -544,7 +567,7 @@ function ws_challenges(array $u): void {
     else { ws_form('create'); echo '<input type="hidden" name="challenge_index" value="'.$weeklyIndex.'"><button class="pn-btn pn-btn--primary">شروع چالش هفته</button></form>'; }
     echo '<a class="pn-weekly__link" href="#challenge-'.$weeklyIndex.'">دیدن در فهرست</a></div></article>';
 
-    echo '<div class="pn-projects__section"><div class="pn-canvas-head"><div class="pn-canvas-head__copy"><span class="pn-eyebrow">'.panel_icon('spark',14).' کتابخانهٔ چالش‌ها</span><h2>همهٔ چالش‌ها</h2><p>امتیاز هر مسئله فقط یک بار ثبت می‌شود؛ شروع یا اجرای عادی جایزه ندارد و پایان هفته دسترسی تمرین را نمی‌بندد.</p></div><span class="pn-canvas-head__count" data-challenge-count>'.fa($total).' چالش</span></div></div>';
+    echo '<div class="pn-projects__section"><div class="pn-canvas-head"><div class="pn-canvas-head__copy"><h2>همهٔ چالش‌ها</h2></div><span class="pn-canvas-head__count" data-challenge-count>'.fa($total).' چالش</span></div></div>';
     echo '<div class="pn-challenges__grid">';
     foreach (PROJECTS as $index=>$p) ws_challenge_card($p,(int)$index,$workspaces[$index] ?? null,isset($doneSet[$p['key']]));
     echo '</div><div class="pn-empty" data-challenge-empty hidden><span class="pn-empty__icon" aria-hidden="true">'.panel_icon('search',24).'</span><h3>چالشی با این فیلتر پیدا نشد</h3><p>فیلترها را پاک کن تا همهٔ '.fa($total).' چالش را ببینی.</p><button type="button" class="pn-btn pn-btn--ghost" data-challenge-reset>پاک‌کردن فیلترها</button></div>';
@@ -792,7 +815,7 @@ function ws_editor(array $u,int $id): void {
         .'<p class="ws-project-dialog__note">ذخیره، اجرا و تاریخچه از همین محیط انجام می‌شود؛ این بخش فقط اطلاعات و مدیریت پروژه است.</p>'
         .'<section class="ws-project-dialog__danger" data-ws-danger aria-labelledby="ws-danger-title"><h3 id="ws-danger-title">حذف پروژه</h3><p>حذف به سطل بازیافت منتقل می‌کند؛ بازیابی از فهرست پروژه‌ها ممکن است. حذف دائمی هم از همان فهرست، روی پروژه‌های سطل بازیافت انجام می‌شود.</p><button type="button" class="ws-tool ws-tool--danger" data-ws-action="delete" disabled>انتقال پروژه به سطل بازیافت</button></section>'
         .'</div></dialog>';
-    echo '<dialog class="ws-project-dialog ws-project-dialog--confirm" data-ws-delete-dialog aria-labelledby="ws-delete-title"><form method="dialog" class="ws-project-dialog__form"><h2 id="ws-delete-title">انتقال «'.h($name).'» به سطل بازیافت؟</h2><p class="ws-project-dialog__note">این پروژه از میزکار خارج می‌شود. بازیابی از فهرست پروژه‌ها ممکن است و نسخه‌ها و کامیت‌های ثبت‌شده پاک نمی‌شوند.</p><p class="ws-delete-result" data-ws-delete-result role="status" aria-live="assertive" hidden></p><div class="ws-project-dialog__actions"><button type="submit" value="cancel" class="ws-tool" data-ws-delete-cancel>انصراف</button><button type="button" class="ws-tool ws-tool--danger" data-ws-delete-confirm>انتقال به سطل بازیافت</button></div></form></dialog>';
+    echo '<dialog class="cp-dialog cp-dialog--delete" data-ws-delete-dialog aria-labelledby="ws-delete-title" aria-describedby="ws-delete-note"><form method="dialog" class="cp-dialog__body">'.ws_delete_mark().'<h2 id="ws-delete-title">انتقال «'.h($name).'» به سطل بازیافت؟</h2><p class="cp-dialog__note" id="ws-delete-note">این پروژه از میزکار خارج می‌شود. بازیابی از فهرست پروژه‌ها ممکن است و نسخه‌ها و کامیت‌های ثبت‌شده پاک نمی‌شوند.</p><p class="cp-dialog__error" data-ws-delete-result role="status" aria-live="assertive" hidden></p><div class="cp-dialog__actions"><button type="submit" value="cancel" class="cp-btn cp-btn--ghost" data-ws-delete-cancel>انصراف</button><button type="button" class="cp-btn cp-btn--danger" data-ws-delete-confirm>انتقال به سطل بازیافت</button></div></form></dialog>';
 
     // Challenge evaluation. The dialog is the readable form of the server's own
     // checks: the criteria are the challenge's, in the catalogue's order, and
