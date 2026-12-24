@@ -479,6 +479,16 @@ body.is-panel.ws-typing .ws-sidebar,body.is-panel.ws-typing .ws-bottom{padding-b
 .ws-guide ul{margin:.4rem 0;padding-inline-start:1.2rem}
 .ws-guide p{margin:.3rem 0}
 .ws-assess-button{border-color:var(--ws-accent-line);background:var(--ws-accent-soft);color:#5A3F00}
+/* The status row, the run bar and the guides are one block so a reader can
+   fold them away and hand their height to the editor — the cells on a phone
+   need every row. The fold key sits outside the block and stays on screen
+   whether the block is open or folded. */
+.ws-chrome{display:flex;flex-direction:column;flex:0 0 auto;min-height:0}
+.ws-chrome[hidden]{display:none}
+.ws-chrome-toggle{display:flex;align-items:center;justify-content:center;gap:.35rem;flex:0 0 auto;width:100%;min-height:24px;padding:.05rem .6rem;border:0;border-top:1px solid var(--ws-line);background:var(--ws-surface);color:var(--ws-muted);font:inherit;font-size:0.8125rem;line-height:1.6;cursor:pointer}
+.ws-chrome-toggle:hover{background:var(--ws-sunken);color:var(--ws-text)}
+.ws-chrome-toggle:focus-visible{outline:2px solid var(--ws-primary-line);outline-offset:-2px}
+.ws-chrome-toggle__glyph{font-size:0.875rem;line-height:1}
 
 /* E. Bottom panel ------------------------------------------------------- */
 /* The dock starts after the activity rail, not under it. The rail spans every
@@ -1448,6 +1458,10 @@ body.nv-js.is-panel .ws-toolbar .nv-select__caret svg{width:14px;height:14px}
   .ws-editor-panes{flex-direction:column}
   .ws-split{border-inline-start:0;border-top:1px solid var(--ws-line)}
   .ws-minimap{display:none}
+  /* On a narrow screen the two halves stack: the cells keep the top half and
+     the second pane sits below them, instead of two squeezed columns. */
+  .ws-main[data-ws-mode=notebook][data-ws-split-open=on]{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) minmax(0,1fr) auto auto;grid-template-areas:"tab" "tool" "lock" "nb" "split" "chrome" "toggle"}
+  .ws-main[data-ws-mode=notebook][data-ws-split-open=on]>.ws-notebook{border-inline-end:0;border-bottom:1px solid var(--ws-line)}
 }
 @media(prefers-reduced-motion:reduce){.ws-shell *,.ws-shell *::backdrop{scroll-behavior:auto;transition:none;animation:none}}
 
@@ -1459,8 +1473,17 @@ body.nv-js.is-panel .ws-toolbar .nv-select__caret svg{width:14px;height:14px}
    kernel state uses the same pill as the runtime line.
    --------------------------------------------------------------------------- */
 /* A notebook file replaces the code surface inside the same editor, so the
-   pane's toolbar keeps meaning: Save writes the .ipynb, Run runs the cell. */
-.ws-main[data-ws-mode=notebook] .ws-editor-scroll,.ws-main[data-ws-mode=notebook] .ws-split,.ws-main[data-ws-mode=notebook] .ws-image-preview,.ws-main[data-ws-mode=notebook] .ws-crumbs,.ws-main[data-ws-mode=notebook] .ws-sticky,.ws-main[data-ws-mode=notebook] .ws-findbar{display:none}
+   pane's toolbar keeps meaning: Save writes the .ipynb, Run runs the cell. Only
+   the main code frame steps aside: the second pane is a surface of its own and
+   stays usable beside the cells. */
+.ws-main[data-ws-mode=notebook] [data-ws-code-wrap],.ws-main[data-ws-mode=notebook] .ws-image-preview,.ws-main[data-ws-mode=notebook] .ws-crumbs,.ws-main[data-ws-mode=notebook] .ws-sticky,.ws-main[data-ws-mode=notebook] .ws-findbar{display:none}
+/* With the second pane closed its wrapper is empty; hidden, it cannot claim a
+   share of the column the notebook needs. */
+.ws-main[data-ws-mode=notebook]:not([data-ws-split-open=on]) .ws-editor-panes{display:none}
+/* A notebook chosen in the second pane replaces that pane's code frame: its
+   cells own the pane under the file picker, in a code project as well as a
+   notebook one. */
+.ws-split[data-split-kind=notebook]>.ws-editor-scroll{display:none}
 /* The runbar stays: «ارزیابی چالش» and «بازخوانی از سرور» live there for both
    surfaces, side by side. Hiding it for notebooks left that pair reachable only
    by a second copy in the notebook toolbar, which is the duplicate the brief
@@ -1471,12 +1494,19 @@ body.nv-js.is-panel .ws-toolbar .nv-select__caret svg{width:14px;height:14px}
    to the column and lets the notebook own the whole height. */
 .ws-main[data-ws-mode=notebook] .ws-editor-host{display:contents}
 /* A notebook project has a split editor too: the notebook keeps one half and
-   the second pane holds a code file beside it. The row is a flex row only while
-   the pane is open, so a closed split leaves the notebook at full width. */
-.ws-main[data-ws-mode=notebook][data-ws-split=on]{flex-direction:row;align-items:stretch}
-.ws-main[data-ws-mode=notebook][data-ws-split=on]>.ws-notebook{flex:1 1 50%;min-width:0;border-inline-end:1px solid var(--ws-line)}
-.ws-main[data-ws-mode=notebook][data-ws-split=on] .ws-editor-panes{display:flex;flex:1 1 50%;min-width:0;min-height:0}
-.ws-main[data-ws-mode=notebook][data-ws-split=on] .ws-editor-panes>.ws-split{flex:1 1 auto;min-width:0;border-inline-start:1px solid var(--ws-line)}
+   the second pane — a code file or another notebook's cells — sits beside it.
+   A grid keeps the tab strip, the toolbar, the two panes, the footer block and
+   its fold key in their own rows while only the editor row takes the height
+   left over; a closed split leaves the notebook at full width. */
+.ws-main[data-ws-mode=notebook][data-ws-split-open=on]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto auto;grid-template-areas:"tab tab" "tool tool" "lock lock" "nb split" "chrome chrome" "toggle toggle"}
+.ws-main[data-ws-mode=notebook][data-ws-split-open=on]>.ws-tabstrip{grid-area:tab}
+.ws-main[data-ws-mode=notebook][data-ws-split-open=on]>.ws-toolbar{grid-area:tool}
+.ws-main[data-ws-mode=notebook][data-ws-split-open=on]>.ws-toolbar__lock{grid-area:lock}
+.ws-main[data-ws-mode=notebook][data-ws-split-open=on]>.ws-notebook{grid-area:nb;min-width:0;border-inline-end:1px solid var(--ws-line)}
+.ws-main[data-ws-mode=notebook][data-ws-split-open=on] .ws-editor-panes{grid-area:split;display:flex;min-width:0;min-height:0}
+.ws-main[data-ws-mode=notebook][data-ws-split-open=on] .ws-editor-panes>.ws-split{flex:1 1 auto;min-width:0;border-inline-start:1px solid var(--ws-line)}
+.ws-main[data-ws-mode=notebook][data-ws-split-open=on]>.ws-chrome{grid-area:chrome}
+.ws-main[data-ws-mode=notebook][data-ws-split-open=on]>.ws-chrome-toggle{grid-area:toggle}
 .ws-notebook{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow:hidden;background:var(--ws-sunken)}
 .ws-notebook[hidden]{display:none}
 /* The cell list is the notebook's only scroll container. It is bounded by the
@@ -1801,6 +1831,9 @@ body.nv-js.is-panel .ws-toolbar .nv-select__caret svg{width:14px;height:14px}
   .ws-nb-source{max-height:none}
   /* A cell action is a thumb target, not a 30px glyph. */
   .ws-nb-cell__tool{width:44px;height:44px;font-size:1rem}
+  /* The fold key is a thumb target on a phone: it stays one row tall under the
+     editor, open or folded, so returning the bars is always one tap away. */
+  .ws-chrome-toggle{min-height:38px;font-size:0.9375rem;padding-block:.2rem}
   /* The editor's status row repeats the finder's own save state and the
      notebook header carries the kernel, so on a phone that row is given back
      to the cells. */

@@ -12,7 +12,7 @@ require_once __DIR__.'/project_productivity_views.php';
 require_once __DIR__.'/icons.php';
 
 function ws_assets(): void {
-    echo '<link rel="stylesheet" href="/assets/workspace.css?v=77"><script src="/assets/workspace.js?v=83" defer></script><script src="/assets/notebook.js?v=7" defer></script>';
+    echo '<link rel="stylesheet" href="/assets/workspace.css?v=77"><script src="/assets/workspace.js?v=83" defer></script><script src="/assets/notebook.js?v=8" defer></script>';
 }
 
 // The notebook is a way of editing a .ipynb file, not a second workspace: it
@@ -24,7 +24,7 @@ function ws_assets(): void {
 // The layout follows the task's brief: the run controls sit on the right as
 // icons with Persian tooltips, the document controls on the left as buttons a
 // reader can name without hovering.
-function ws_notebook_view(int $id,?array $definition=null): void {
+function ws_notebook_view(int $id,?array $definition=null,bool $split=false): void {
     // Each cell action carries its own glyph beside its label. On a phone the
     // toolbar is a two-column grid of these, so the glyph is what lets a reader
     // scan the row; the label stays for the desktop bar and for assistive tech.
@@ -32,7 +32,14 @@ function ws_notebook_view(int $id,?array $definition=null): void {
         '<button type="button" class="ws-tool'.$extra.'" data-ws-nb="'.$name.'" data-ws-nb-needs="cell" title="'.h($title).'"><span class="ws-nb-btn__icon" aria-hidden="true">'.panel_icon($icon,18).'</span><span class="ws-nb-btn__text">'.$label.'</span></button>';
     $icon=static fn(string $name,string $title,string $iconName,string $extra=''): string =>
         '<button type="button" class="ws-tool ws-tool--icon'.$extra.'" data-ws-nb="'.$name.'" data-tip="'.h($title).'" aria-label="'.h($title).'" title="'.h($title).'">'.panel_icon($iconName,20).'</button>';
-    echo '<section class="ws-notebook" id="ws-notebook" data-ws-notebook data-ws-nb-project="'.$id.'" aria-labelledby="ws-notebook-title" hidden>';
+    // The split pane renders the same surface a second time so a notebook
+    // chosen there is edited as cells, not as the JSON on disk. It carries its
+    // own attribute value and unique control ids so the two instances never
+    // share an id or a toggle.
+    $nbKey=$split?'split':'main';
+    $toolsId=$split?'ws-nb-tools-split':'ws-nb-tools';
+    $titleId=static fn(string $id): string => $split?'':' id="'.$id.'"';
+    echo '<section class="ws-notebook'.($split?' ws-notebook--split':'').'"'.$titleId('ws-notebook').' data-ws-notebook="'.$nbKey.'" data-ws-nb-project="'.$id.'" '.($split?'aria-label="نوتبوک پنل مقابل"':'aria-labelledby="ws-notebook-title"').' hidden>';
     // The header reads the way the file is named: the notebook's own name sits
     // at the reading end of the row (the left edge of this right-to-left page)
     // and the live kernel state with its run messages sits at the start of it,
@@ -42,7 +49,7 @@ function ws_notebook_view(int $id,?array $definition=null): void {
         // exists while something is running, so the toolbar stays calm.
         .'<button type="button" class="ws-tool ws-tool--danger" data-ws-nb="interrupt" data-ws-nb-interrupt hidden>توقف اجرا</button>'
         .'<p class="ws-nb-save" data-ws-nb-save role="status" aria-live="polite">در حال بارگذاری نوتبوک…</p></div>'
-        .'<div class="ws-nb-title"><h2 id="ws-notebook-title"><span data-ws-nb-name>نوتبوک پایتون</span></h2></div></header>';
+        .'<div class="ws-nb-title"><h2'.$titleId('ws-notebook-title').'><span data-ws-nb-name>نوتبوک پایتون</span></h2></div></header>';
     echo '<div class="ws-nb-toolbar" role="toolbar" aria-label="ابزارهای نوتبوک">'
         .'<div class="ws-nb-toolbar__group ws-nb-toolbar__group--run">'
         .$icon('run','اجرای سلول','play',' ws-tool--run')
@@ -53,8 +60,8 @@ function ws_notebook_view(int $id,?array $definition=null): void {
         // On a phone the cell actions fold behind this key (workspace.css mobile
         // block; notebook.js toggles is-tools-open). The two add-cell buttons and
         // the run row stay visible, so the common next step is still one tap.
-        .'<button type="button" class="ws-tool ws-tool--icon ws-nb-toolbar__toggle" data-ws-nb-tools-toggle aria-expanded="false" aria-controls="ws-nb-tools" aria-label="ابزارهای سلول" title="ابزارهای سلول">'.panel_icon('more',20).'</button>'
-        .'<div class="ws-nb-toolbar__group ws-nb-toolbar__group--tools" id="ws-nb-tools">'
+        .'<button type="button" class="ws-tool ws-tool--icon ws-nb-toolbar__toggle" data-ws-nb-tools-toggle aria-expanded="false" aria-controls="'.$toolsId.'" aria-label="ابزارهای سلول" title="ابزارهای سلول">'.panel_icon('more',20).'</button>'
+        .'<div class="ws-nb-toolbar__group ws-nb-toolbar__group--tools" id="'.$toolsId.'">'
         .$action('add-code','+ سلول کد','افزودن سلول کد بعد از سلول انتخاب‌شده','plus')
         .$action('add-markdown','+ سلول متن','افزودن سلول متن بعد از سلول انتخاب‌شده','note')
         .$action('up','↑ بالا','انتقال سلول انتخاب‌شده به بالا','chevron')
@@ -709,23 +716,27 @@ function ws_editor(array $u,int $id): void {
     // shows; they are hidden until a Python file is open.
     echo '<nav class="ws-crumbs" data-ws-breadcrumbs dir="ltr" aria-label="مسیر فایل و ساختار کد" hidden></nav>';
     echo '<div class="ws-sticky" data-ws-sticky dir="ltr" aria-hidden="true" hidden></div>';
-    echo '<div class="ws-editor-scroll" data-ws-code-wrap dir="ltr" data-theme="light"><div class="ws-gutter" aria-hidden="true"><pre data-ws-lines aria-hidden="true">1</pre></div><div class="ws-code-area"><pre class="ws-highlight" aria-hidden="true"><code dir="ltr" data-ws-highlight></code></pre><textarea id="ws-code" data-ws-code spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" disabled dir="ltr" aria-label="ویرایشگر کد و متن فایل"></textarea></div><div class="ws-minimap" data-ws-minimap hidden aria-hidden="true"><canvas data-ws-minimap-canvas></canvas></div></div><div class="ws-split" data-ws-split hidden></div><div class="ws-image-preview" data-ws-image-preview hidden><img data-ws-image alt="پیش‌نمایش تصویر انتخاب‌شده از پروژه"><p>تصویر ذخیره‌شدهٔ پروژه؛ برای دریافت نسخهٔ اصلی از لینک دانلود استفاده کن.</p><button type="button" class="ws-image-preview__back" data-ws-image-back>بازگشت به ویرایشگر</button></div></div>';
+    echo '<div class="ws-editor-scroll" data-ws-code-wrap dir="ltr" data-theme="light"><div class="ws-gutter" aria-hidden="true"><pre data-ws-lines aria-hidden="true">1</pre></div><div class="ws-code-area"><pre class="ws-highlight" aria-hidden="true"><code dir="ltr" data-ws-highlight></code></pre><textarea id="ws-code" data-ws-code spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" disabled dir="ltr" aria-label="ویرایشگر کد و متن فایل"></textarea></div><div class="ws-minimap" data-ws-minimap hidden aria-hidden="true"><canvas data-ws-minimap-canvas></canvas></div></div>';
+    // The split pane's own notebook sits inside the pane, directly under its
+    // file picker: choosing an .ipynb there swaps the code frame for its cells
+    // exactly as it does in the main pane. The image preview stays a direct
+    // child of the host, and the main notebook closes the host so the two
+    // notebook surfaces can share one row.
+    echo '<div class="ws-split" data-ws-split hidden>';
+    ws_notebook_view($id,$definition,true);
+    echo '</div>';
+    echo '<div class="ws-image-preview" data-ws-image-preview hidden><img data-ws-image alt="پیش‌نمایش تصویر انتخاب‌شده از پروژه"><p>تصویر ذخیره‌شدهٔ پروژه؛ برای دریافت نسخهٔ اصلی از لینک دانلود استفاده کن.</p><button type="button" class="ws-image-preview__back" data-ws-image-back>بازگشت به ویرایشگر</button></div>';
+    echo '</div>';
     ws_notebook_view($id,$definition);
+    // The status row, the run bar and the guides are one block so they can be
+    // folded away and give the editor its height back; the fold key stays
+    // outside the block so it is always reachable, folded or not.
+    echo '<div class="ws-chrome" id="ws-footer-chrome" data-ws-chrome>';
     echo '<div class="ws-editor-status" data-ws-statusbar>'
         .'<span class="ws-statusbar__side"><span class="ws-statusbar__file" data-ws-editor-status>Python · UTF-8</span><span class="ws-cursor" data-ws-cursor>Ln 1, Col 1</span><span class="ws-statusbar__kernel" data-ws-kernel hidden></span></span>'
         .'<span class="ws-statusbar__side"><span class="ws-state ws-statusbar__sync" data-ws-sync role="status" aria-live="polite" data-state="loading">در حال بارگذاری وضعیت ذخیره…</span><span class="ws-status-hint" title="ذخیرهٔ فایل با Ctrl/Cmd + S">Ctrl/Cmd + S ذخیره</span></span>'
         .'</div>';
-    // The file Run will execute is read, not typed: it is the file in the pane
-    // that owns the caret, so the runbar can never point at a different file
-    // than the one on screen.
     echo '<div class="ws-runbar"><p class="ws-run-target" data-ws-run-target><span class="ws-run-target__label">فایل اجرا</span><span class="ws-run-target__file" data-ws-run-file dir="ltr" data-state="idle">—</span></p><p class="ws-entry-note" data-ws-entry-note></p>'.($definition?'<button type="button" class="ws-tool ws-assess-button" data-ws-action="assess" disabled>ارزیابی چالش</button>':'').'<button type="button" class="ws-tool" data-ws-action="reload" disabled>بازخوانی از سرور</button></div>';
-    // Editor dialogs. They are rendered for every account but only reachable
-    // from a control the plan unlocks; each action they trigger is gated again
-    // on the server.
-    echo '<dialog class="ws-editor-dialog" data-ws-goto-dialog aria-labelledby="ws-goto-title"><form method="dialog" class="ws-editor-dialog__form"><h2 id="ws-goto-title">رفتن به خط</h2><label class="ws-editor-dialog__field"><span>شمارهٔ خط</span><input data-ws-goto-input type="number" min="1" step="1" inputmode="numeric" dir="ltr" required></label><p class="ws-editor-dialog__note" data-ws-goto-note role="status"></p><div class="ws-editor-dialog__actions"><button type="submit" value="cancel" class="ws-tool">انصراف</button><button type="button" class="ws-tool ws-tool--primary" data-ws-goto-go>برو</button></div></form></dialog>';
-    echo '<dialog class="ws-editor-dialog ws-editor-dialog--wide" data-ws-editor-search aria-labelledby="ws-editor-search-title"><form method="dialog" class="ws-editor-dialog__form"><h2 id="ws-editor-search-title">جست‌وجو در فایل‌های پروژه</h2><div class="ws-editor-search__row"><input class="ws-editor-search__input" data-ws-editor-search-input dir="auto" maxlength="80" autocomplete="off" spellcheck="false" placeholder="جست‌وجو در کد پایتون، نوتبوک و فایل CSV" aria-label="متن جست‌وجو"><label class="ws-check ws-editor-search__case"><input type="checkbox" data-ws-editor-search-case> حساس به حروف بزرگ و کوچک</label></div><p class="ws-editor-dialog__note" data-ws-editor-search-status role="status" aria-live="polite"></p><ol class="ws-editor-search-results" data-ws-editor-search-results></ol><div class="ws-editor-dialog__actions"><button type="submit" value="cancel" class="ws-tool">بستن</button><button type="button" class="ws-tool ws-tool--primary" data-ws-editor-search-go>جست‌وجو</button></div></form></dialog>';
-    echo '<dialog class="ws-editor-dialog" data-ws-snippets aria-labelledby="ws-snippets-title"><div class="ws-editor-dialog__form"><h2 id="ws-snippets-title">قطعه‌کدهای پایتون</h2><p class="ws-editor-dialog__note">قطعه در محل نشانگر درج می‌شود و تا ذخیره، تغییر ذخیره‌نشده می‌ماند.</p><ul class="ws-snippet-list" data-ws-snippet-list></ul><div class="ws-editor-dialog__actions"><button type="button" class="ws-tool" data-ws-snippets-close>بستن</button></div></div></dialog>';
-    echo '<dialog class="ws-editor-dialog" data-ws-editor-settings aria-labelledby="ws-settings-title"><form method="dialog" class="ws-editor-dialog__form"><h2 id="ws-settings-title">تنظیمات پیشرفتهٔ ویرایشگر</h2><div class="ws-settings-grid"><label class="ws-editor-dialog__field"><span>اندازهٔ قلم</span><select data-ws-setting="font_size"><option value="12">۱۲</option><option value="13">۱۳</option><option value="14">۱۴</option><option value="15">۱۵</option><option value="16">۱۶</option><option value="17">۱۷</option><option value="18">۱۸</option><option value="20">۲۰</option></select></label><label class="ws-editor-dialog__field"><span>اندازهٔ Tab</span><select data-ws-setting="tab_size"><option value="2">۲</option><option value="4">۴</option><option value="8">۸</option></select></label></div><div class="ws-settings-flags"><label class="ws-check"><input type="checkbox" data-ws-setting="minimap"> نقشهٔ کلی کد</label><label class="ws-check"><input type="checkbox" data-ws-setting="word_wrap"> شکستن خطوط بلند (پیشرفته)</label><label class="ws-check"><input type="checkbox" data-ws-setting="line_highlight"> برجسته‌سازی خط جاری</label><label class="ws-check"><input type="checkbox" data-ws-setting="bracket_colors"> رنگ‌بندی جفت پرانتزها</label><label class="ws-check"><input type="checkbox" data-ws-setting="whitespace"> نمایش فاصله‌ها</label><label class="ws-check"><input type="checkbox" data-ws-setting="sticky_scroll"> عنوان چسبان بلوک</label><label class="ws-check"><input type="checkbox" data-ws-setting="breadcrumbs"> مسیر و ساختار فایل</label></div><p class="ws-editor-dialog__note" data-ws-settings-status role="status" aria-live="polite"></p><div class="ws-editor-dialog__actions"><button type="submit" value="cancel" class="ws-tool">بستن</button><button type="button" class="ws-tool ws-tool--primary" data-ws-settings-save>ذخیرهٔ تنظیمات</button></div></form></dialog>';
     if ($definition) {
         echo '<details class="ws-guide" data-ws-guide><summary>راهنمای چالش · '.h($definition['title']).'</summary><p>'.h($definition['goal']).'</p><ul>';
         foreach ($definition['criteria'] as $criterion) echo '<li>'.h($criterion).'</li>';
@@ -735,6 +746,15 @@ function ws_editor(array $u,int $id): void {
         $instructions=q('SELECT instructions FROM workspace_templates WHERE id=?',[$row['template_id']])->fetchColumn();
         echo '<details class="ws-guide"><summary>راهنمای تمرین</summary><p>'.nl2br(h((string)$instructions)).'</p></details>';
     }
+    echo '</div>';
+    echo '<button type="button" class="ws-chrome-toggle" data-ws-chrome-toggle aria-expanded="true" aria-controls="ws-footer-chrome" title="جمع کردن نوار وضعیت، اجرا و راهنما"><span class="ws-chrome-toggle__label" data-ws-chrome-label>جمع کردن نوارها</span><span class="ws-chrome-toggle__glyph" aria-hidden="true">▾</span></button>';
+    // Editor dialogs. They are rendered for every account but only reachable
+    // from a control the plan unlocks; each action they trigger is gated again
+    // on the server.
+    echo '<dialog class="ws-editor-dialog" data-ws-goto-dialog aria-labelledby="ws-goto-title"><form method="dialog" class="ws-editor-dialog__form"><h2 id="ws-goto-title">رفتن به خط</h2><label class="ws-editor-dialog__field"><span>شمارهٔ خط</span><input data-ws-goto-input type="number" min="1" step="1" inputmode="numeric" dir="ltr" required></label><p class="ws-editor-dialog__note" data-ws-goto-note role="status"></p><div class="ws-editor-dialog__actions"><button type="submit" value="cancel" class="ws-tool">انصراف</button><button type="button" class="ws-tool ws-tool--primary" data-ws-goto-go>برو</button></div></form></dialog>';
+    echo '<dialog class="ws-editor-dialog ws-editor-dialog--wide" data-ws-editor-search aria-labelledby="ws-editor-search-title"><form method="dialog" class="ws-editor-dialog__form"><h2 id="ws-editor-search-title">جست‌وجو در فایل‌های پروژه</h2><div class="ws-editor-search__row"><input class="ws-editor-search__input" data-ws-editor-search-input dir="auto" maxlength="80" autocomplete="off" spellcheck="false" placeholder="جست‌وجو در کد پایتون، نوتبوک و فایل CSV" aria-label="متن جست‌وجو"><label class="ws-check ws-editor-search__case"><input type="checkbox" data-ws-editor-search-case> حساس به حروف بزرگ و کوچک</label></div><p class="ws-editor-dialog__note" data-ws-editor-search-status role="status" aria-live="polite"></p><ol class="ws-editor-search-results" data-ws-editor-search-results></ol><div class="ws-editor-dialog__actions"><button type="submit" value="cancel" class="ws-tool">بستن</button><button type="button" class="ws-tool ws-tool--primary" data-ws-editor-search-go>جست‌وجو</button></div></form></dialog>';
+    echo '<dialog class="ws-editor-dialog" data-ws-snippets aria-labelledby="ws-snippets-title"><div class="ws-editor-dialog__form"><h2 id="ws-snippets-title">قطعه‌کدهای پایتون</h2><p class="ws-editor-dialog__note">قطعه در محل نشانگر درج می‌شود و تا ذخیره، تغییر ذخیره‌نشده می‌ماند.</p><ul class="ws-snippet-list" data-ws-snippet-list></ul><div class="ws-editor-dialog__actions"><button type="button" class="ws-tool" data-ws-snippets-close>بستن</button></div></div></dialog>';
+    echo '<dialog class="ws-editor-dialog" data-ws-editor-settings aria-labelledby="ws-settings-title"><form method="dialog" class="ws-editor-dialog__form"><h2 id="ws-settings-title">تنظیمات پیشرفتهٔ ویرایشگر</h2><div class="ws-settings-grid"><label class="ws-editor-dialog__field"><span>اندازهٔ قلم</span><select data-ws-setting="font_size"><option value="12">۱۲</option><option value="13">۱۳</option><option value="14">۱۴</option><option value="15">۱۵</option><option value="16">۱۶</option><option value="17">۱۷</option><option value="18">۱۸</option><option value="20">۲۰</option></select></label><label class="ws-editor-dialog__field"><span>اندازهٔ Tab</span><select data-ws-setting="tab_size"><option value="2">۲</option><option value="4">۴</option><option value="8">۸</option></select></label></div><div class="ws-settings-flags"><label class="ws-check"><input type="checkbox" data-ws-setting="minimap"> نقشهٔ کلی کد</label><label class="ws-check"><input type="checkbox" data-ws-setting="word_wrap"> شکستن خطوط بلند (پیشرفته)</label><label class="ws-check"><input type="checkbox" data-ws-setting="line_highlight"> برجسته‌سازی خط جاری</label><label class="ws-check"><input type="checkbox" data-ws-setting="bracket_colors"> رنگ‌بندی جفت پرانتزها</label><label class="ws-check"><input type="checkbox" data-ws-setting="whitespace"> نمایش فاصله‌ها</label><label class="ws-check"><input type="checkbox" data-ws-setting="sticky_scroll"> عنوان چسبان بلوک</label><label class="ws-check"><input type="checkbox" data-ws-setting="breadcrumbs"> مسیر و ساختار فایل</label></div><p class="ws-editor-dialog__note" data-ws-settings-status role="status" aria-live="polite"></p><div class="ws-editor-dialog__actions"><button type="submit" value="cancel" class="ws-tool">بستن</button><button type="button" class="ws-tool ws-tool--primary" data-ws-settings-save>ذخیرهٔ تنظیمات</button></div></form></dialog>';
     echo '</section>';
 
     echo '<div class="ws-resizer" data-ws-resize="bottom" role="separator" aria-orientation="horizontal" aria-label="تغییر ارتفاع پنل پایین" tabindex="0"></div>';

@@ -16,9 +16,11 @@
 // a cell finished; it reads the answer the backend stored.
 (() => {
   'use strict';
-  const root = document.querySelector('[data-ws-notebook]');
-  if (!root) return;
 
+// One document surface per notebook element. The main pane and the split pane
+// each own a `<section data-ws-notebook>`; both run through this factory and
+// share only what belongs to the page (the warmed-path set), never state.
+function createNotebook(root, shared) {
   const shell = root.closest('.ws-shell');
   const project = Number(root.dataset.wsNbProject || 0);
   const csrf = shell?.dataset.csrf || '';
@@ -185,7 +187,7 @@
   // The tab dot has one meaning in the whole workspace: the server copy is
   // behind. The notebook feeds it the same flag it shows in its header.
   function report() {
-    root.dispatchEvent(new CustomEvent('ws:notebook-state', {detail: {path: state.path, dirty: state.fileDirty}}));
+    root.dispatchEvent(new CustomEvent('ws:notebook-state', {bubbles: true, detail: {path: state.path, dirty: state.fileDirty}}));
     refreshStatus();
   }
   function touched() {
@@ -1062,9 +1064,9 @@
   // path, so switching to a notebook that was never opened still asks the
   // server — which answers with the workspace's existing kernel — and coming
   // back to one already warmed does not ask again.
-  const warmedPaths = new Set();
+  const warmedPaths = shared.warmedPaths;
   function announce(detail) {
-    root.dispatchEvent(new CustomEvent('ws:kernel-warm', {detail}));
+    root.dispatchEvent(new CustomEvent('ws:kernel-warm', {bubbles: true, detail}));
   }
   async function warmKernel(force) {
     if (!force && warmedPaths.has(state.path)) return;
@@ -1124,6 +1126,19 @@
   refreshStatus();
   // Entering the workspace is what asks for the interpreter. The call is made
   // once for the project's own notebook; a plan without execution or a runner
-  // that is down answers with a state, never an error.
-  warmKernel().catch(() => {});
+  // that is down answers with a state, never an error. The second pane's
+  // surface has no document until the reader picks one, so it does not ask.
+  if (!root.closest('.ws-split')) warmKernel().catch(() => {});
+  return {open, close};
+}
+
+  function initNotebooks() {
+    const shared = {warmedPaths: new Set()};
+    document.querySelectorAll('[data-ws-notebook]').forEach(root => {
+      if (!root || root.__wsNotebook) return;
+      root.__wsNotebook = createNotebook(root, shared);
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initNotebooks);
+  else initNotebooks();
 })();

@@ -882,7 +882,7 @@
     // executes one entry file and would only be confused by an .ipynb. Any
     // other file may be opened, so Run stays pressable and the refusal that
     // names what is wrong comes from startRun, not from a dead button.
-    buttons.run.disabled = !ready || locked || !runner || budgetSpent || (notebookActive() && notebookFile(selected));
+    buttons.run.disabled = !ready || locked || !runner || budgetSpent || notebookFile(panePath());
     renderRunTarget();
     setActionLabel(buttons.run, active() ? 'بررسی وضعیت اجرا' : requestKey ? 'تلاش مجدد' : budgetSpent ? 'سهمیهٔ اجرا تکمیل شد' : 'اجرا');
     buttons.cancel.disabled = !ready || locked || !active();
@@ -898,8 +898,12 @@
     buttons.upload.disabled = !ready || locked || !uploadsValid;
     setActionLabel(buttons.upload, busy ? 'در حال پردازش…' : 'بارگذاری فایل‌های انتخابی');
     // A notebook's file is saved even though its textarea is empty: the cell
-    // document is what gets written.
-    buttons.save.disabled = !ready || locked || !selected || binary(selected) || datasetPaths.has(selected) || (code.disabled && !(notebookActive() && notebookFile(selected)));
+    // document is what gets written. The same holds for a notebook in the
+    // second pane, while a code file there saves through its own textarea.
+    const saveTarget = panePath();
+    const saveNotebookTarget = activeNotebook() && notebookFile(saveTarget);
+    const saveEditable = activePane === 'split' && splitPath ? Boolean(splitCode && !splitCode.disabled) : !code.disabled;
+    buttons.save.disabled = !ready || locked || !saveTarget || binary(saveTarget) || datasetPaths.has(saveTarget) || !(saveNotebookTarget || saveEditable);
     // A plan without version history has no commits either; the same policy
     // the version panel reads decides it, and the server refuses regardless.
     if (buttons.commit) buttons.commit.disabled = !ready || locked || Boolean(versionPolicy && versionPolicy.enabled === false && versionPolicy.plan !== 'pro');
@@ -1073,23 +1077,46 @@
     syncDirty();
   }
   /* ---- Notebook surface -------------------------------------------------
-     One document at a time is shown, and it is the file the tabs selected.
-     workspace.js owns the tabs and the toolbar; notebook.js owns the cells, the
-     kernel and the .ipynb write. They talk through the notebook element only:
-     `ws:notebook` carries an instruction down, `ws:notebook-state` reports
-     back whether the file on disk is behind the cells on screen. */
-  const notebookRoot = () => root.querySelector('[data-ws-notebook]');
-  const notebookActive = () => { const box = notebookRoot(); return Boolean(box && !box.hidden); };
-  function notebookTell(detail) {
-    const box = notebookRoot();
+     Each pane shows the document its own file names. workspace.js owns the
+     tabs and the toolbar; notebook.js owns the cells, the kernel and the .ipynb
+     write. They talk through the notebook element only: `ws:notebook` carries
+     an instruction down, `ws:notebook-state` reports back whether the file on
+     disk is behind the cells on screen. The second pane has its own element,
+     so a notebook chosen there is edited as cells, never as the JSON on disk. */
+  const mainNotebookRoot = () => root.querySelector('[data-ws-notebook="main"]')
+    || Array.from(root.querySelectorAll('[data-ws-notebook]')).find(box => !box.closest('.ws-split')) || null;
+  const splitNotebookRoot = () => root.querySelector('.ws-split [data-ws-notebook]') || null;
+  const notebookRoot = pane => (pane === 'split' ? splitNotebookRoot() : mainNotebookRoot());
+  const notebookActive = pane => { const box = notebookRoot(pane || 'main'); return Boolean(box && !box.hidden); };
+  // The notebook on screen in the pane the reader is working in. Run and Save
+  // follow that pane, so a code file beside the cells is still runnable and a
+  // notebook chosen in the second pane saves its cells.
+  const splitNotebookShown = () => Boolean(splitNode && !splitNode.hidden && splitPath && notebookFile(splitPath) && notebookActive('split'));
+  const activeNotebook = () => (activePane === 'split' ? splitNotebookShown() : notebookActive('main'));
+  function notebookTell(detail, pane) {
+    const box = notebookRoot(pane || 'main');
     if (!box) return false;
     box.dispatchEvent(new CustomEvent('ws:notebook', {detail}));
     return true;
   }
-  function setNotebookSurface(on, path) {
-    const box = notebookRoot();
+  function setNotebookSurface(on, path, pane) {
+    const which = pane === 'split' ? 'split' : 'main';
+    const box = notebookRoot(which);
     if (!box) return;
-    const main = box.closest('.ws-main');
+    if (which === 'split') {
+      const split = splitNode || root.querySelector('.ws-split');
+      if (on) {
+        if (split) split.dataset.splitKind = 'notebook';
+        box.hidden = false;
+        notebookTell({type: 'open', path}, 'split');
+      } else {
+        if (!box.hidden) notebookTell({type: 'close', path: box.dataset.wsNbPath || ''}, 'split');
+        box.hidden = true;
+        if (split) delete split.dataset.splitKind;
+      }
+      return;
+    }
+    const main = root.querySelector('.ws-main');
     if (on) {
       if (main) main.dataset.wsMode = 'notebook';
       box.hidden = false;
@@ -1107,11 +1134,12 @@
      are the source of truth and only notebook.js has them. On success the
      project revision and the file's bytes in this tab move together, so a
      later project save writes the same notebook the server already holds. */
-  async function saveNotebook() {
-    const path = selected;
+  async function saveNotebook(pane) {
+    const which = pane === 'split' ? 'split' : 'main';
+    const path = which === 'split' ? splitPath : selected;
     const ask = {type: 'save', path};
     ask.done = new Promise((resolve, reject) => { ask.resolve = resolve; ask.reject = reject; });
-    if (!notebookTell(ask)) throw new Error('نوتبوک باز نیست.');
+    if (!notebookTell(ask, which)) throw new Error('نوتبوک باز نیست.');
     setSync('dirty', 'در حال نوشتن فایل نوتبوک');
     try {
       const answer = await ask.done;
@@ -1136,6 +1164,9 @@
      to another tab is not an edit. */
   function loadFile(name, allowDirectory) {
     selected = name || '';
+    // One buffer has one editor: a file the second pane already holds is let
+    // go from that pane before the main one takes it.
+    if (selected && splitPath === selected && splitNode && !splitNode.hidden) splitSelect('');
     // From here until the text is in place, no file owns the textarea.
     shown = '';
     if (!selected) { code.value = ''; code.disabled = true; updateLines(); renderTabs(); refreshButtons(); return; }
@@ -1519,7 +1550,7 @@
      version conflict is reported as such, and the older side is never written
      over the newer one. */
   async function save() {
-    if (notebookActive() && notebookFile(selected)) return saveNotebook();
+    if (activeNotebook() && notebookFile(panePath())) return saveNotebook(activePane === 'split' ? 'split' : 'main');
     commitEditor();
     try {
       const state = await request('/workspace/save', form({files: JSON.stringify(files)}));
@@ -4812,14 +4843,15 @@
   function syncSplitSurface() {
     const main = root.querySelector('.ws-main');
     if (!main) return;
-    if (splitNode && !splitNode.hidden) main.dataset.wsSplit = 'on';
-    else delete main.dataset.wsSplit;
+    if (splitNode && !splitNode.hidden) main.dataset.wsSplitOpen = 'on';
+    else delete main.dataset.wsSplitOpen;
   }
   // Closing the second pane keeps whatever the first pane holds; only the
   // second pane and its own file are let go, and the caret returns to the main
   // editor so the next keystroke lands somewhere visible.
   function closeSplitPane(quiet) {
     if (!splitNode || splitNode.hidden) return;
+    hideSplitNotebook();
     splitNode.hidden = true;
     setActivePane('main');
     syncSplitSurface();
@@ -4848,13 +4880,40 @@
       {label: 'بستن همهٔ پنل‌ها', glyph: '⧉', disabled: !others.length, run: () => { closeAllSplit().catch(error => message(error.message)); }},
     ], {anchor, opener: anchor, onClose: () => anchor.setAttribute('aria-expanded', 'false')});
   }
+  // The split pane's surface closes with the pane or with the file: a notebook
+  // there is told to flush its cells, then the element is hidden and the pane
+  // forgets that it was showing cells instead of a code frame.
+  function hideSplitNotebook() {
+    const box = splitNotebookRoot();
+    if (box && !box.hidden) {
+      notebookTell({type: 'close', path: box.dataset.wsNbPath || ''}, 'split');
+      box.hidden = true;
+    }
+    if (splitNode) delete splitNode.dataset.splitKind;
+  }
   function buildSplit() {
     if (!splitNode || splitNode.dataset.built === '1') return;
     if (!editorHostNode || !editorScrollNode) return;
-    splitNode.innerHTML = '<div class="ws-split__head"><label class="ws-split__label"><span class="ws-split__caption">فایل مقابل</span><select data-ws-split-file aria-label="فایل پنل مقابل"></select></label><button type="button" class="ws-tool ws-tool--icon ws-split__more" data-ws-split-more aria-haspopup="menu" aria-expanded="false" title="مدیریت ویرایشگر دوقسمتی" aria-label="مدیریت ویرایشگر دوقسمتی"><span aria-hidden="true">⋯</span></button></div>'
-      + '<div class="ws-editor-scroll" data-ws-split-wrap dir="ltr" data-theme="light"><div class="ws-gutter" aria-hidden="true"><pre data-ws-split-lines aria-hidden="true">1</pre></div>'
+    // The pane's notebook is rendered by the server inside this node, so the
+    // controls are inserted around it rather than through innerHTML.
+    const head = document.createElement('div');
+    head.className = 'ws-split__head';
+    head.innerHTML = '<label class="ws-split__label"><span class="ws-split__caption">فایل مقابل</span><select data-ws-split-file aria-label="فایل پنل مقابل"></select></label><button type="button" class="ws-tool ws-tool--icon ws-split__more" data-ws-split-more aria-haspopup="menu" aria-expanded="false" title="مدیریت ویرایشگر دوقسمتی" aria-label="مدیریت ویرایشگر دوقسمتی"><span aria-hidden="true">⋯</span></button>';
+    const wrap = document.createElement('div');
+    wrap.className = 'ws-editor-scroll';
+    wrap.setAttribute('data-ws-split-wrap', '');
+    wrap.dir = 'ltr';
+    wrap.dataset.theme = 'light';
+    wrap.innerHTML = '<div class="ws-gutter" aria-hidden="true"><pre data-ws-split-lines aria-hidden="true">1</pre></div>'
       + '<div class="ws-code-area"><div class="ws-line-highlight" data-ws-split-line hidden></div><pre class="ws-highlight" aria-hidden="true"><code data-ws-split-highlight></code></pre>'
-      + '<textarea data-ws-split-code spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" dir="ltr" aria-label="ویرایشگر پنل مقابل" disabled></textarea></div></div>';
+      + '<textarea data-ws-split-code spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" dir="ltr" aria-label="ویرایشگر پنل مقابل" disabled></textarea></div>';
+    const splitNotebook = splitNode.querySelector('[data-ws-notebook]');
+    if (splitNotebook) {
+      splitNode.insertBefore(wrap, splitNotebook);
+      splitNode.insertBefore(head, wrap);
+    } else {
+      splitNode.append(head, wrap);
+    }
     const panes = document.createElement('div');
     panes.className = 'ws-editor-panes';
     editorHostNode.insertBefore(panes, editorScrollNode);
@@ -4899,15 +4958,19 @@
     const empty = document.createElement('option');
     empty.value = ''; empty.textContent = 'فایلی انتخاب نشده';
     selectNode.append(empty);
-    // A notebook stays on the main side; the second pane holds a code file. The
-    // raw JSON of a notebook is not a file a reader edits beside itself, so it
-    // is not offered here. In a notebook project the pane offers every Python
-    // file of the project, not only the ones already open, because the helper a
-    // reader wants beside the cells is usually not open yet.
-    const notebooks = notebookActive();
-    const names = notebooks
-      ? Object.keys(files).filter(name => files[name]?.kind === 'file' && /\.py$/i.test(name))
-      : openFiles.filter(name => files[name]?.kind === 'file' && !binary(name));
+    // Both panes edit code or notebook cells. The second pane offers every
+    // editable file in a notebook project — the helper module and the other
+    // notebook a reader wants beside the cells are usually not open yet — and
+    // the open files in a code project. The file the main pane holds is left
+    // out, because one buffer has one editor.
+    const names = (notebookActive('main')
+      ? Object.keys(files).filter(name => files[name]?.kind === 'file' && !binary(name) && !datasetPaths.has(name))
+      : openFiles.filter(name => files[name]?.kind === 'file' && !binary(name))
+    ).filter(name => name !== selected);
+    // A notebook opened in this pane while the main pane showed cells came from
+    // the whole project, not the tab list; it stays listed here after the main
+    // pane moves to a code file, so its own name never disappears from the picker.
+    if (splitPath && !names.includes(splitPath) && files[splitPath]?.kind === 'file' && !binary(splitPath)) names.push(splitPath);
     names.forEach(name => {
       const option = document.createElement('option');
       option.value = name; option.textContent = name;
@@ -4918,7 +4981,10 @@
   function splitSelect(path) {
     if (!splitCode) return;
     stashSplitPane();
-    splitPath = path && files[path]?.kind === 'file' && !binary(path) ? path : '';
+    // Leaving a notebook in this pane closes that surface; the next choice
+    // decides whether the pane shows cells or a code frame.
+    if (notebookActive('split')) hideSplitNotebook();
+    splitPath = path && files[path]?.kind === 'file' && !binary(path) && path !== selected ? path : '';
     // Choosing a file in this pane is the reader saying where they are working;
     // clearing the pane leaves the caret where it already was.
     if (splitPath) setActivePane('split');
@@ -4926,16 +4992,31 @@
     const selectNode = splitNode?.querySelector('[data-ws-split-file]');
     if (selectNode) selectNode.value = splitPath;
     if (!splitPath) {
+      delete splitNode.dataset.splitKind;
       splitCode.value = ''; splitCode.disabled = true; splitCode.placeholder = 'یک فایل را از فهرست بالا انتخاب کن.';
       splitHighlight.innerHTML = ''; splitLines.textContent = '1';
       if (splitLine) splitLine.hidden = true;
+      refreshButtons();
       return;
     }
+    if (notebookFile(splitPath)) {
+      // An .ipynb chosen here is shown as its cells, never as the JSON on
+      // disk; the code frame stays in place for a code file and is hidden by
+      // the pane's kind while cells are on screen.
+      splitCode.value = ''; splitCode.disabled = true; splitCode.placeholder = '';
+      splitHighlight.innerHTML = ''; splitLines.textContent = '1';
+      if (splitLine) splitLine.hidden = true;
+      setNotebookSurface(true, splitPath, 'split');
+      refreshButtons();
+      return;
+    }
+    delete splitNode.dataset.splitKind;
     splitCode.disabled = false;
     splitCode.readOnly = datasetPaths.has(splitPath);
     splitCode.placeholder = '';
     splitCode.value = buffers.has(splitPath) ? buffers.get(splitPath) : decodeSafe(splitPath);
     paintSplit();
+    refreshButtons();
   }
   function paintSplit() {
     if (!splitCode || !splitHighlight || splitCode.disabled) return;
@@ -4962,26 +5043,30 @@
   }
   function splitForget(name) {
     if (!splitPath || splitPath !== name) return;
+    if (notebookActive('split')) hideSplitNotebook();
     splitPath = '';
     if (splitCode) { splitCode.value = ''; splitCode.disabled = true; }
     if (splitHighlight) splitHighlight.innerHTML = '';
     if (splitLine) splitLine.hidden = true;
+    if (splitNode) delete splitNode.dataset.splitKind;
     if (activePane === 'split') setActivePane('main');
   }
   function resetSplitPane() {
+    if (notebookActive('split')) hideSplitNotebook();
     splitPath = '';
-    if (splitNode) splitNode.hidden = true;
+    if (splitNode) { splitNode.hidden = true; delete splitNode.dataset.splitKind; }
     if (splitCode) { splitCode.value = ''; splitCode.disabled = true; }
     if (splitHighlight) splitHighlight.innerHTML = '';
     if (activePane === 'split') setActivePane('main');
+    syncSplitSurface();
   }
   function toggleSplit() {
     buildSplit();
     if (!splitNode) return;
-    if (!splitNode.hidden) { splitNode.hidden = true; setActivePane('main'); syncSplitSurface(); message('ویرایشگر دوقسمتی بسته شد.'); return; }
+    if (!splitNode.hidden) { hideSplitNotebook(); splitNode.hidden = true; setActivePane('main'); syncSplitSurface(); message('ویرایشگر دوقسمتی بسته شد.'); return; }
     splitNode.hidden = false;
     refreshSplitOptions();
-    const other = openFiles.find(name => name !== selected && files[name]?.kind === 'file' && !binary(name) && !(notebookActive() && notebookFile(name)));
+    const other = openFiles.find(name => name !== selected && files[name]?.kind === 'file' && !binary(name));
     splitSelect(other || '');
     syncSplitSurface();
     applyEditorSettings();
@@ -5093,7 +5178,7 @@
     select(hit.file);
     // A notebook hit names the cell it was found in, so the caret goes to that
     // cell instead of a line number the hidden textarea does not have.
-    if (notebookFile(hit.file)) { notebookTell({type: 'focus', path: hit.file, cell: hit.cell, line: hit.line}); return; }
+    if (notebookFile(hit.file)) { notebookTell({type: 'focus', path: hit.file, cell: hit.cell, line: hit.line}, 'main'); return; }
     gotoLine(hit.line);
   }
   async function runProjectSearch() {
@@ -5136,20 +5221,31 @@
     {name: 'نمودار matplotlib', hint: 'رسم و نمایش نمودار', code: 'import matplotlib.pyplot as plt\n\nplt.plot(x, y)\nplt.show()\n'},
   ];
   function insertSnippet(text) {
-    // In a notebook project the snippet belongs to the cell the reader is in,
-    // not to the hidden textarea behind the cells.
-    if (notebookActive()) {
-      if (notebookTell({type: 'snippet', path: selected, code: text})) {
+    // The snippet belongs to the pane the reader is working in: the cells of a
+    // notebook there, or the textarea of a code file.
+    const pane = activePane === 'split' ? 'split' : 'main';
+    if (activeNotebook() && notebookFile(panePath())) {
+      if (notebookTell({type: 'snippet', path: panePath(), code: text}, pane)) {
         message('قطعه‌کد در سلول انتخاب‌شده درج شد و تا ذخیره، تغییر ذخیره‌نشده است.');
         return;
       }
     }
-    if (code.readOnly || code.disabled) { message('در این فایل امکان درج قطعه‌کد نیست.'); return; }
-    const start = code.selectionStart, end = code.selectionEnd;
-    const prefix = start > 0 && code.value[start - 1] !== '\n' ? '\n' : '';
-    code.setRangeText(prefix + text, start, end, 'end');
-    code.focus();
-    markDirty(); updateLines(); cursorLabel();
+    const area = pane === 'split' ? splitCode : code;
+    if (!area || area.readOnly || area.disabled) { message('در این فایل امکان درج قطعه‌کد نیست.'); return; }
+    const start = area.selectionStart, end = area.selectionEnd;
+    const prefix = start > 0 && area.value[start - 1] !== '\n' ? '\n' : '';
+    area.setRangeText(prefix + text, start, end, 'end');
+    area.focus();
+    if (pane === 'split') {
+      if (splitPath) {
+        buffers.set(splitPath, splitCode.value);
+        if (files[splitPath]) files[splitPath].data = encode(splitCode.value);
+        dirtySet.add(splitPath);
+        syncDirty(); paintSplit(); refreshButtons();
+      }
+    } else {
+      markDirty(); updateLines(); cursorLabel();
+    }
     message('قطعه‌کد در محل نشانگر درج شد و تا ذخیره، تغییر ذخیره‌نشده است.');
   }
   function openSnippets() {
@@ -5309,8 +5405,13 @@
     });
     if (splitNode && splitNode.dataset.built === '1' && !splitNode.hidden) {
       // Both panes never edit the same buffer: the second pane moves to another
-      // open file instead of holding a second copy that could overwrite this one.
-      if (splitPath && splitPath === selected) splitSelect(openFiles.find(name => name !== selected && files[name]?.kind === 'file' && !binary(name)) || '');
+      // file instead of holding a second copy that could overwrite this one.
+      if (splitPath && splitPath === selected) {
+        const pool = notebookActive('main')
+          ? Object.keys(files).filter(name => files[name]?.kind === 'file' && !binary(name) && !datasetPaths.has(name))
+          : openFiles;
+        splitSelect(pool.find(name => name !== selected && files[name]?.kind === 'file' && !binary(name)) || '');
+      }
       refreshSplitOptions();
     }
   }
@@ -5322,7 +5423,7 @@
   editorGate.revoke = () => {
     if (editorGate.revoked) return;
     editorGate.revoked = true;
-    if (splitNode) splitNode.hidden = true;
+    if (splitNode) { hideSplitNotebook(); splitNode.hidden = true; setActivePane('main'); syncSplitSurface(); }
     if (minimapNode) minimapNode.hidden = true;
     if (stickyNode) stickyNode.hidden = true;
     if (crumbsNode) crumbsNode.hidden = true;
@@ -6027,10 +6128,23 @@
   termNewButton?.addEventListener('click', () => { termAddTab(true); if (activeTerminal) commandInput?.focus(); });
 
   /* ---- Notebook file bridge ------------------------------------------ */
+  // Touching either notebook surface makes its pane the active one, so Save and
+  // the run target follow the cells the reader is actually typing in.
+  ['pointerdown', 'focusin'].forEach(name => root.addEventListener(name, event => {
+    const target = event.target;
+    if (!target || typeof target.closest !== 'function') return;
+    const box = target.closest('[data-ws-notebook]');
+    if (!box) return;
+    const pane = box.closest('.ws-split') ? 'split' : 'main';
+    if (pane === activePane) return;
+    if (pane === 'split' && (!splitNode || splitNode.hidden)) return;
+    setActivePane(pane);
+  }));
   // The notebook reports whether the .ipynb on the server is behind the cells
   // on screen; that is exactly the tab dot's meaning, so it feeds the same
-  // set the rest of the workspace uses to warn before closing a file.
-  notebookRoot()?.addEventListener('ws:notebook-state', event => {
+  // set the rest of the workspace uses to warn before closing a file. Both
+  // panes' surfaces report through the same bubbling event.
+  root.addEventListener('ws:notebook-state', event => {
     const detail = event.detail || {};
     if (!detail.path) return;
     if (detail.dirty) dirtySet.add(detail.path);
@@ -6038,6 +6152,33 @@
     syncDirty();
     refreshButtons();
   });
+
+  /* ---- Footer chrome (status row, run bar, guides) -------------------- */
+  // The status row, the run bar and the guides are useful facts, but they are
+  // not where the reader types. Folded away they give the editor — and a phone
+  // reader's cells — their height back; the fold key stays outside the block so
+  // opening it again is always one tap away. The choice belongs to this browser.
+  const chromeNode = root.querySelector('[data-ws-chrome]');
+  const chromeToggle = root.querySelector('[data-ws-chrome-toggle]');
+  const chromeLabel = chromeToggle?.querySelector('[data-ws-chrome-label]');
+  const chromeGlyph = chromeToggle?.querySelector('.ws-chrome-toggle__glyph');
+  function applyChrome(collapsed) {
+    if (!chromeNode || !chromeToggle) return;
+    chromeNode.hidden = Boolean(collapsed);
+    chromeToggle.setAttribute('aria-expanded', String(!collapsed));
+    chromeToggle.title = collapsed ? 'باز کردن نوار وضعیت، اجرا و راهنما' : 'جمع کردن نوار وضعیت، اجرا و راهنما';
+    if (chromeLabel) chromeLabel.textContent = collapsed ? 'باز کردن نوارها' : 'جمع کردن نوارها';
+    if (chromeGlyph) chromeGlyph.textContent = collapsed ? '▴' : '▾';
+    root.dataset.wsChrome = collapsed ? 'collapsed' : 'open';
+  }
+  if (chromeNode && chromeToggle) {
+    applyChrome(stored('wsChromeCollapsed') === '1');
+    chromeToggle.addEventListener('click', () => {
+      const next = !chromeNode.hidden;
+      applyChrome(next);
+      store('wsChromeCollapsed', next ? '1' : '0');
+    });
+  }
 
   /* ---- Keyboard map --------------------------------------------------- */
   document.addEventListener('keydown', event => {
