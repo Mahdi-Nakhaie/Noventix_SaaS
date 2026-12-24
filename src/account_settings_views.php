@@ -70,16 +70,6 @@ function account_settings_page(array $me,string $role): void {
     echo '<button type="button" class="as-link as-link--button" data-account-password-open>'.panel_icon('lock',18).'<span>تغییر رمز عبور</span></button>';
     echo '</section>';
 
-    // --- Delete the account (learners only) ------------------------------
-    // The button opens a confirmation card first; only its "continue" opens
-    // the password + confirmation-phrase form that posts to account/delete.
-    if ($role==='student') {
-        echo '<section class="panel-card as-card as-card--danger" aria-labelledby="as-delete-title">';
-        echo '<header class="as-card__head"><h2 id="as-delete-title">حذف کامل حساب</h2><p>حساب، پروفایل مهارتی، پروژه‌ها، پیشرفت آموزشی، پست‌ها، پاسخ‌ها، پیام‌ها و اطلاعات وابستهٔ شما برای همیشه حذف می‌شوند. ابتدا اجراها و دانلودهای فعال میزکار را متوقف کنید. این کار برگشت‌پذیر نیست.</p></header>';
-        echo '<button type="button" class="pp-btn as-btn--danger-outline" data-account-delete-open>'.panel_icon('trash',18).'<span>حذف کامل حساب</span></button>';
-        echo '</section>';
-    }
-
     echo '</div>'; // main column
 
     echo '<div class="as-col as-col--side">';
@@ -129,6 +119,18 @@ function account_settings_page(array $me,string $role): void {
     echo '</div></section>';
 
     echo '</div>'; // side column
+
+    // --- Delete the account (learners only) ------------------------------
+    // The button opens a confirmation card first; only its "continue" opens
+    // the password + confirmation-phrase form that posts to account/delete.
+    // It lives after both columns so on a narrow screen it is the last box.
+    if ($role==='student') {
+        echo '<section class="panel-card as-card as-card--danger" aria-labelledby="as-delete-title">';
+        echo '<header class="as-card__head"><h2 id="as-delete-title">حذف کامل حساب</h2><p>حساب، پروفایل مهارتی، پروژه‌ها، پیشرفت آموزشی، پست‌ها، پاسخ‌ها، پیام‌ها و اطلاعات وابستهٔ شما برای همیشه حذف می‌شوند. ابتدا اجراها و دانلودهای فعال میزکار را متوقف کنید. این کار برگشت‌پذیر نیست.</p></header>';
+        echo '<button type="button" class="pp-btn as-btn--danger-outline" data-account-delete-open>'.panel_icon('trash',18).'<span>حذف کامل حساب</span></button>';
+        echo '</section>';
+    }
+
     echo '</div>'; // .as-page
 
     account_edit_dialog($me,$displayName,$firstName,$lastName,$bio,$email);

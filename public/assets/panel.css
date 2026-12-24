@@ -6724,11 +6724,11 @@ body.is-panel:not(.is-admin) .pn-top-meta {
    one step down, and the hint under it is the smallest. Nothing here is a
    global size, so no other panel page changes. */
 .gm {
-  --gm-label: 1.0625rem;   /* 17px — stat labels, criteria labels */
-  --gm-note: 1rem;         /* 16px — helper text, chart axes     */
-  --gm-body: 1.125rem;     /* 18px — criteria, chart captions    */
-  --gm-value: clamp(2rem, 2.4vw, 2.5rem);      /* 32–40px — stat figures */
-  --gm-value-sm: 1.375rem; /* 22px — summary figures             */
+  --gm-label: 0.9375rem;   /* 15px — stat labels, criteria labels */
+  --gm-note: 0.875rem;     /* 14px — helper text, chart axes      */
+  --gm-body: 0.975rem;     /* ~15.6px — criteria, chart captions  */
+  --gm-value: clamp(1.6rem, 2vw, 2.05rem);     /* 26–33px — stat figures */
+  --gm-value-sm: 1.1875rem; /* 19px — summary figures            */
   --gm-shadow-hover: 0 12px 26px -18px rgba(40, 18, 62, 0.4), 0 1px 3px rgba(40, 18, 62, 0.05);
   display: flex;
   flex-direction: column;
@@ -6739,28 +6739,36 @@ body.is-panel:not(.is-admin) .pn-top-meta {
 
 .gm-jump {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+  flex-wrap: nowrap;
+  gap: 0.45rem;
   min-width: 0;
+  max-inline-size: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  padding-block-end: 2px;
 }
+.gm-jump::-webkit-scrollbar { display: none; }
 
 .gm-jump a {
+  flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  min-height: 46px;
-  padding: 0.5rem 0.95rem;
+  gap: 0.35rem;
+  min-height: 42px;
+  padding: 0.45rem 0.85rem;
   border: 1px solid var(--pn-line);
-  border-radius: 999px;
+  border-radius: 12px;
   background: var(--pn-surface);
   color: var(--pn-ink);
-  font-size: var(--gm-note);
+  font-size: 0.9rem;
   font-weight: 700;
+  white-space: nowrap;
   text-decoration: none;
   transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease;
 }
 
-.gm-jump a span { min-width: 0; }
+.gm-jump a span { min-width: 0; white-space: nowrap; }
 .gm-jump a:hover,
 .gm-jump a:focus-visible { border-color: var(--pn-brand); color: var(--pn-brand); background: var(--pn-brand-soft); }
 
@@ -7149,7 +7157,7 @@ body.is-panel:not(.is-admin) .pn-top-meta {
 
 .gm-summary__level div { display: grid; gap: 0.1rem; }
 .gm-summary__caption { font-size: var(--gm-label); font-weight: 700; color: var(--pn-ink-2); }
-.gm-summary__figure { font-size: clamp(2.5rem, 3vw, 2.875rem); font-weight: 800; color: var(--pn-brand); line-height: 1.05; }
+.gm-summary__figure { font-size: clamp(2rem, 2.6vw, 2.4rem); font-weight: 800; color: var(--pn-brand); line-height: 1.05; }
 
 .gm-summary__meter { display: grid; gap: 0.55rem; min-width: 0; }
 .gm-summary__top { display: flex; align-items: baseline; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; }
@@ -7252,7 +7260,7 @@ body.is-panel:not(.is-admin) .pn-top-meta {
 
 .gm-panel:nth-child(3) { grid-column: 1 / -1; }
 .gm-panel header { display: grid; gap: 0.25rem; }
-.gm-panel h3 { margin: 0; font-size: 1.625rem; font-weight: 800; color: var(--pn-ink); line-height: var(--pn-lh-title); }
+.gm-panel h3 { margin: 0; font-size: 1.2rem; font-weight: 800; color: var(--pn-ink); line-height: var(--pn-lh-title); }
 .gm-panel header p { margin: 0; font-size: var(--gm-note); color: var(--pn-ink-2); line-height: 1.8; }
 
 .gm-panel:hover { border-color: var(--nv-purple-line); }
@@ -7521,8 +7529,8 @@ body.is-panel:not(.is-admin) .pn-top-meta {
   .pn-top-meta .pn-level__pop { inset-inline-start: 0; inset-inline-end: auto; }
   .gm-grid { grid-template-columns: minmax(0, 1fr); }
   .gm-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .gm { --gm-value: 2.25rem; --gm-value-sm: 1.25rem; }
-  .gm-summary__figure { font-size: 2.25rem; }
+  .gm { --gm-value: 1.85rem; --gm-value-sm: 1.12rem; }
+  .gm-summary__figure { font-size: 1.85rem; }
   .gm-figure { padding: 1rem 0.95rem; }
   .gm-card { padding: 1rem; }
   .gm-filter { flex: 1 1 auto; justify-content: center; }
@@ -7839,7 +7847,8 @@ body.is-panel:not(.is-admin) .panel-content > * { min-inline-size: 0; max-inline
   body.is-panel:not(.is-admin) .panel-heading--gm { text-align: center; }
   body.is-panel:not(.is-admin) .panel-heading--gm h1 { text-align: center; }
 
-  body.is-panel:not(.is-admin) .gm-jump a { flex: 1 1 0; justify-content: center; min-inline-size: 0; padding-inline: 0.6rem; }
+  body.is-panel:not(.is-admin) .gm-jump { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  body.is-panel:not(.is-admin) .gm-jump a { flex: none; justify-content: center; min-inline-size: 0; padding-inline: 0.75rem; }
 
   body.is-panel:not(.is-admin) .gm-filters {
     margin-inline: -0.15rem;
@@ -7848,9 +7857,9 @@ body.is-panel:not(.is-admin) .panel-content > * { min-inline-size: 0; max-inline
   }
 
   body.is-panel:not(.is-admin) .gm-filter {
-    min-block-size: 48px;
-    padding-inline: 1rem;
-    font-size: var(--gm-body);
+    min-block-size: 42px;
+    padding-inline: 0.85rem;
+    font-size: 0.9rem;
   }
 
   body.is-panel:not(.is-admin) .gm-ready__icon { inline-size: 38px; block-size: 38px; }

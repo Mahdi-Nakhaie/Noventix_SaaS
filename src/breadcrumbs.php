@@ -116,6 +116,9 @@ function breadcrumb_trail(string $path,string $title=''): array {
 
 /** Renders one trail with the shared markup; variants only add wrapper classes. */
 function breadcrumb_markup(array $trail,string $trailClass='',string $crumbClass='',bool $liveCurrent=false): string {
+    // Hidden for now at the owner's request: no page prints a trail until the
+    // breadcrumb design is revisited. The trail builder above is untouched.
+    return '';
     $total=count($trail);
     if ($total<2) return '';
     $html='<div class="nx-trail'.($trailClass!==''?' '.$trailClass:'').'"><nav class="nx-crumb'.($crumbClass!==''?' '.$crumbClass:'').'" aria-label="مسیر صفحه"><ol class="nx-crumb__list">';

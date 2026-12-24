@@ -1122,19 +1122,15 @@
       var maxLeft = Math.max(edge, window.innerWidth - width - edge);
       left = Math.min(Math.max(left, edge), maxLeft);
 
+      /* The card always sits above the day's bar. If the chart is near the
+         top of the screen it is pushed down to the screen edge, never flipped
+         under the bar. */
       var top = anchor.top - height - gap;
-      var below = false;
-      if (top < edge) {
-        top = plotBox.top - height - gap;
-      }
-      if (top < edge) {
-        below = true;
-        top = anchor.bottom + gap;
-      }
+      if (top < edge) top = edge;
 
       tip.style.left = Math.round(left) + "px";
       tip.style.top = Math.round(top) + "px";
-      tip.classList.toggle("is-below", below);
+      tip.classList.remove("is-below");
       var arrow = Math.min(Math.max(center - left, 14), width - 14);
       tip.style.setProperty("--act-arrow", Math.round(arrow) + "px");
     }

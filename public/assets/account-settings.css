@@ -43,7 +43,7 @@ body.is-panel:not(.is-admin) .as-card__head--row h2 { margin: 0; }
 
 body.is-panel:not(.is-admin) .as-card__head h2 {
   margin: 2px 0 0;
-  font-size: 1.3125rem;
+  font-size: 1.15rem;
   line-height: 1.55;
 }
 
@@ -51,7 +51,7 @@ body.is-panel:not(.is-admin) .as-card__head p {
   margin: var(--nv-s1) 0 0;
   max-inline-size: 60ch;
   color: var(--pn-muted);
-  font-size: 1rem;
+  font-size: 0.92rem;
   line-height: 1.75;
 }
 
@@ -59,12 +59,12 @@ body.is-panel:not(.is-admin) .as-card__actions { margin-block-start: var(--nv-s4
 
 /* Card-level actions follow the same smaller reading size as the cards. */
 body.is-panel:not(.is-admin) .as-card .pp-btn {
-  min-block-size: 46px;
-  padding: 0.5rem var(--nv-s4);
-  font-size: 1.0625rem;
+  min-block-size: 48px;
+  padding: 0.7rem 1.5rem;
+  font-size: 0.95rem;
 }
 
-body.is-panel:not(.is-admin) .as-card .pp-btn--sm { min-block-size: 44px; padding: 0.45rem var(--nv-s3); font-size: 1rem; }
+body.is-panel:not(.is-admin) .as-card .pp-btn--sm { min-block-size: 44px; padding: 0.55rem 1.15rem; font-size: 0.9rem; }
 
 /* --- Profile image card --------------------------------------------------- */
 /* The current picture sits on the right, the edit action on the left. */
@@ -117,13 +117,13 @@ body.is-panel:not(.is-admin) .as-facts--stack > div:first-child { padding-block-
 
 body.is-panel:not(.is-admin) .as-facts dt {
   color: var(--pn-muted);
-  font-size: 1rem;
+  font-size: 0.9rem;
 }
 
 body.is-panel:not(.is-admin) .as-facts dd {
   margin: 2px 0 0;
   color: var(--pn-ink);
-  font-size: 1.125rem;
+  font-size: 0.98rem;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -152,13 +152,13 @@ body.is-panel:not(.is-admin) .as-field {
 
 body.is-panel:not(.is-admin) .as-field > span {
   color: var(--pn-ink);
-  font-size: 1.0625rem;
+  font-size: 0.95rem;
   font-weight: 600;
 }
 
 body.is-panel:not(.is-admin) .as-field > small {
   color: var(--pn-muted);
-  font-size: 1rem;
+  font-size: 0.9rem;
   line-height: 1.7;
 }
 
@@ -169,7 +169,7 @@ body.is-panel:not(.is-admin) .as-form__message {
   border: 1px solid var(--nv-info-line);
   background: var(--nv-info-soft);
   color: var(--nv-info);
-  font-size: 1rem;
+  font-size: 0.9rem;
   line-height: 1.7;
 }
 
@@ -191,7 +191,7 @@ body.is-panel:not(.is-admin) .as-link {
   border-radius: var(--nv-r-md);
   background: var(--nv-surface-2);
   color: var(--pn-ink);
-  font-size: 1.0625rem;
+  font-size: 0.95rem;
   font-weight: 600;
   text-decoration: none;
   transition: border-color var(--pn-mo-hover) var(--pn-mo-ease), background-color var(--pn-mo-hover) var(--pn-mo-ease), color var(--pn-mo-hover) var(--pn-mo-ease);
@@ -231,7 +231,7 @@ body.is-panel:not(.is-admin) .as-link--button:hover svg { color: inherit; }
 body.is-panel:not(.is-admin) .as-note {
   margin: var(--nv-s3) 0 0;
   color: var(--pn-muted);
-  font-size: 1rem;
+  font-size: 0.9rem;
   line-height: 1.8;
 }
 
@@ -287,8 +287,8 @@ body.is-panel:not(.is-admin) .as-editor__pick {
 body.is-panel:not(.is-admin) .as-editor__pick:hover { border-color: var(--pn-brand); }
 body.is-panel:not(.is-admin) .as-editor__pick svg { flex: none; color: var(--pn-brand); }
 body.is-panel:not(.is-admin) .as-editor__pick span { display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; }
-body.is-panel:not(.is-admin) .as-editor__pick strong { font-size: 1.125rem; font-weight: 700; }
-body.is-panel:not(.is-admin) .as-editor__pick small { color: var(--pn-muted); font-size: 1rem; line-height: 1.7; }
+body.is-panel:not(.is-admin) .as-editor__pick strong { font-size: 1rem; font-weight: 700; }
+body.is-panel:not(.is-admin) .as-editor__pick small { color: var(--pn-muted); font-size: 0.9rem; line-height: 1.7; }
 
 body.is-panel:not(.is-admin) .as-editor__pick:focus-within { outline: 2px solid var(--pn-brand); outline-offset: 2px; }
 
@@ -367,7 +367,7 @@ body.is-panel:not(.is-admin) .as-editor__preview {
   background: var(--nv-surface-2);
 }
 
-body.is-panel:not(.is-admin) .as-editor__preview span { color: var(--pn-muted); font-size: 1rem; }
+body.is-panel:not(.is-admin) .as-editor__preview span { color: var(--pn-muted); font-size: 0.9rem; }
 
 body.is-panel:not(.is-admin) .as-editor__preview canvas {
   inline-size: 96px;
@@ -380,7 +380,7 @@ body.is-panel:not(.is-admin) .as-editor__preview canvas {
 body.is-panel:not(.is-admin) .as-editor__controls { display: flex; flex-direction: column; gap: var(--nv-s3); }
 
 body.is-panel:not(.is-admin) .as-zoom { display: flex; flex-direction: column; gap: 6px; }
-body.is-panel:not(.is-admin) .as-zoom > label { color: var(--pn-ink); font-size: 1rem; font-weight: 600; }
+body.is-panel:not(.is-admin) .as-zoom > label { color: var(--pn-ink); font-size: 0.9rem; font-weight: 600; }
 
 body.is-panel:not(.is-admin) .as-zoom__row { display: flex; align-items: center; gap: var(--nv-s2); }
 
@@ -470,8 +470,12 @@ body.is-panel:not(.is-admin) .as-visually-hidden {
   body.is-panel:not(.is-admin) .as-photo__action { flex: 1 1 auto; min-inline-size: 0; }
   body.is-panel:not(.is-admin) .as-photo__action .pp-btn { inline-size: 100%; justify-content: center; }
 
-  body.is-panel:not(.is-admin) .as-facts--stack > div { flex-direction: column; align-items: flex-start; }
-  body.is-panel:not(.is-admin) .as-facts--stack dd { text-align: start; }
+  /* On a phone the label and its value still sit opposite each other: the
+     label on the right, the value on the left, wrapping only when the value
+     is long. */
+  body.is-panel:not(.is-admin) .as-facts--stack > div { flex-direction: row; flex-wrap: nowrap; align-items: baseline; justify-content: space-between; gap: 0.4rem 0.75rem; }
+  body.is-panel:not(.is-admin) .as-facts--stack dt { flex: none; }
+  body.is-panel:not(.is-admin) .as-facts--stack dd { text-align: end; }
 
   body.is-panel:not(.is-admin) .as-form__actions .pp-btn { inline-size: 100%; justify-content: center; }
 
