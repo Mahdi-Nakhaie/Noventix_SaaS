@@ -1080,6 +1080,24 @@
     });
   });
 
+  /* The streak help popup: one delegated handler serves every page load and
+     SPA swap. The dialog is a native <dialog>, so dialog-motion.js gives it
+     the same spring arrival and exit as every other popup. */
+  document.addEventListener("click", function (event) {
+    var helpDialog = document.getElementById("act-streak-dialog");
+    if (!helpDialog) return;
+    var opener = event.target.closest("[data-act-help-open]");
+    if (opener) {
+      event.preventDefault();
+      if (!helpDialog.open && typeof helpDialog.showModal === "function") helpDialog.showModal();
+      return;
+    }
+    if (event.target.closest("[data-act-help-close]") || event.target === helpDialog) {
+      event.preventDefault();
+      if (helpDialog.open && typeof helpDialog.close === "function") helpDialog.close();
+    }
+  });
+
   paintBarsSoon(document);
   initToasts(document);
   initGamificationPage();

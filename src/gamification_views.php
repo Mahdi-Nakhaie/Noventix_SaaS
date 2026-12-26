@@ -177,7 +177,7 @@ function gamification_progress_page(int $userId): void {
     $stats=$report['stats'];
     $completion=$report['completion'];
 
-    panel_head('پیشرفت من','','panel-heading--gm');
+    panel_head('پیشرفت من','','panel-heading--gm panel-heading--start');
     echo '<div class="gm">';
     gamification_switch('progress');
 
@@ -187,7 +187,7 @@ function gamification_progress_page(int $userId): void {
     echo '<article class="gm-summary"><div class="gm-summary__level"><span class="gm-summary__medal" aria-hidden="true">'.panel_icon('trophy',26).'</span><div><span class="gm-summary__caption">سطح فعلی</span><strong class="gm-summary__figure" data-gm-level-figure>'.fa($level['level']).'</strong></div></div>';
     echo '<div class="gm-summary__meter">'.($level['next']===null
         ? '<div class="gm-summary__top"><strong>بالاترین سطح</strong><span data-gm-summary-xp>'.gamification_number($summary['xp']).' XP</span></div><p>به انتهای مسیر سطح‌بندی رسیده‌ای؛ تجربهٔ بعدی سطح تازه‌ای باز نمی‌کند.</p>'
-        : '<div class="gm-summary__top"><strong data-gm-summary-xp>'.gamification_number($summary['xp']).' XP</strong><span data-gm-summary-remaining>'.gamification_number($summary['remaining_xp']).' XP تا سطح '.fa($level['level']+1).'</span></div>'.'<div class="pn-bar" role="progressbar" aria-label="پیشرفت تا سطح بعدی" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'.(int)$level['progress'].'"><span data-gm-bar data-value="'.(int)$level['progress'].'"></span></div><p>'.fa((int)$level['progress']).'٪ از مسیر سطح '.fa($level['level']).' تا سطح '.fa($level['level']+1).' طی شده است.</p>')
+        : '<div class="gm-summary__top"><strong data-gm-summary-xp>'.gamification_number($summary['xp']).' XP</strong><span data-gm-summary-remaining>'.gamification_number($summary['remaining_xp']).' XP تا سطح '.fa($level['level']+1).'</span></div>'.'<div class="pn-bar" role="progressbar" aria-label="پیشرفت تا سطح بعدی" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'.(int)$level['progress'].'"><span data-gm-bar data-value="'.(int)$level['progress'].'"></span></div>')
     .'</div>';
     echo '<dl class="gm-summary__facts"><div><dt>دستاوردهای دریافت‌شده</dt><dd data-gm-achievements-figure>'.fa($summary['achievements']).' از '.fa($summary['achievements_total']).'</dd></div><div><dt>روزهای متوالی فعالیت</dt><dd>'.fa($stats['streak']).' روز</dd></div><div><dt>مجموع XP</dt><dd data-gm-xp-figure>'.gamification_number($summary['xp']).'</dd></div></dl></article>';
 
@@ -208,13 +208,13 @@ function gamification_progress_page(int $userId): void {
 
     // Charts, each with its own honest empty state.
     echo '<div class="gm-charts">';
-    echo '<article class="gm-panel"><header><h3>روند XP در هفته‌های اخیر</h3><p>مجموع XP ثبت‌شده در دفتر تراکنش‌ها، هفته‌به‌هفته.</p></header>';
+    echo '<article class="gm-panel"><header><h3>روند XP در هفته‌های اخیر</h3></header>';
     gamification_trend($report['xp_series'],$report['xp_weeks_with_data'],'نمودار XP هفتگی','هنوز XP در دو هفتهٔ متفاوت ثبت نشده است');
     echo '</article>';
-    echo '<article class="gm-panel"><header><h3>فعالیت‌های آموزشی در ۱۴ روز اخیر</h3><p>هر ستون، تعداد درس، چالش و اجرای موفق آن روز است.</p></header>';
+    echo '<article class="gm-panel"><header><h3>فعالیت‌های آموزشی در ۱۴ روز اخیر</h3></header>';
     gamification_trend($report['activity_series'],$report['activity_days_with_data'],'نمودار فعالیت روزانه','در دو هفتهٔ اخیر فعالیت کافی ثبت نشده است');
     echo '</article>';
-    echo '<article class="gm-panel"><header><h3>میزان تکمیل پروژه‌ها و چالش‌ها</h3><p>چالش پاس‌شده از کل کتابخانه، و پروژه‌هایی که دست‌کم یک اجرای موفق دارند.</p></header><div class="gm-meters">';
+    echo '<article class="gm-panel"><header><h3>میزان تکمیل پروژه‌ها و چالش‌ها</h3></header><div class="gm-meters">';
     gamification_meter($completion['challenges_percent'],'چالش‌های موفق: '.fa($completion['challenges']).' از '.fa($completion['challenges_total']));
     gamification_meter($completion['projects_percent'],'پروژه‌های اجراشده: '.fa($completion['projects_ran']).' از '.fa($completion['projects_created']),true);
     echo '</div><dl class="gm-panel__facts"><div><dt>درس‌های تأییدشده</dt><dd>'.fa($stats['lessons']).'</dd></div><div><dt>دیتاست‌های واردشده</dt><dd>'.fa($stats['datasets']).'</dd></div><div><dt>اجرای موفق</dt><dd>'.fa($stats['runs']).'</dd></div></dl></article>';
