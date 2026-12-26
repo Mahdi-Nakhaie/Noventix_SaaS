@@ -717,6 +717,39 @@ body.is-panel:not(.is-admin) .stat-card strong {
   line-height:var(--line-height-h1);
 }
 
+/* The streak card carries a small help trigger: the popup it opens explains
+   how the streak is counted, so the page itself stays free of long notes. */
+body.is-panel:not(.is-admin) .stat-card__label { display: inline-flex; align-items: center; gap: 0.35rem; }
+body.is-panel:not(.is-admin) .act-help {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 22px;
+  block-size: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--pn-brand-soft);
+  color: var(--pn-brand);
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease;
+}
+body.is-panel:not(.is-admin) .act-help:hover,
+body.is-panel:not(.is-admin) .act-help:focus-visible { background: var(--pn-brand); color: #fff; }
+body.is-panel:not(.is-admin) .act-help-dialog { width: min(520px, calc(100vw - 2rem)); }
+body.is-panel:not(.is-admin) .act-help-dialog__title { display: flex; align-items: center; gap: 0.55rem; min-inline-size: 0; }
+body.is-panel:not(.is-admin) .act-help-dialog__icon {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--pn-brand-soft);
+  color: var(--pn-brand);
+}
+body.is-panel:not(.is-admin) .act-help-dialog .act-rules { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.6rem; }
+body.is-panel:not(.is-admin) .act-help-dialog .pp-modal__foot { justify-content: flex-end; }
+
 body.is-panel:not(.is-admin) .list-item {
   background: var(--pn-surface);
   border: 1px solid var(--pn-line);
@@ -7826,8 +7859,10 @@ body.is-panel:not(.is-admin) .panel-content > * { min-inline-size: 0; max-inline
    swipeable row instead of a stack of half-rows, and the ready strip keeps its
    sentence on one measure. */
 @media (max-width: 760px) {
-  body.is-panel:not(.is-admin) .panel-heading--gm { text-align: center; }
-  body.is-panel:not(.is-admin) .panel-heading--gm h1 { text-align: center; }
+  body.is-panel:not(.is-admin) .panel-heading--gm:not(.panel-heading--start) { text-align: center; }
+  body.is-panel:not(.is-admin) .panel-heading--gm:not(.panel-heading--start) h1 { text-align: center; }
+  body.is-panel:not(.is-admin) .panel-heading--start { text-align: start; }
+  body.is-panel:not(.is-admin) .panel-heading--start h1 { text-align: start; }
 
   body.is-panel:not(.is-admin) .gm-jump { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   body.is-panel:not(.is-admin) .gm-jump a { flex: none; justify-content: center; min-inline-size: 0; padding-inline: 0.75rem; }

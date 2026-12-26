@@ -1048,7 +1048,7 @@ function panel(string $sub): void {
     } elseif ($sub==='gamification/progress') {
         gamification_progress_page((int)$me['id']);
     } elseif ($sub==='activity' && $role!=='admin') {
-        panel_head('فعالیت و Streak','هر روزی که واقعاً کار کرده باشی، در این تقویم ثبت می‌شود.','panel-heading--gm');
+        panel_head('فعالیت و Streak','','panel-heading--gm panel-heading--start');
         $kinds=[
             ['projects','پروژه فعال','پروژه‌هایی که به فهرست خود اضافه کرده‌ای','folder'],
             ['challenge_progress','چالش شروع‌شده','چالش‌هایی که به فهرست خود اضافه کرده‌ای','flag'],
@@ -1071,7 +1071,7 @@ function panel(string $sub): void {
         $activeMonth=count(array_filter($active,fn($d)=>str_starts_with($d,gmdate('Y-m'))));
         $week=array_fill(0,7,0);
         foreach ($days as $row) { $delta=(int)floor((time()-strtotime($row['day'].' UTC'))/86400); if ($delta>=0 && $delta<7) $week[6-$delta]+=(int)$row['hits']; }
-        echo '<div class="stat-grid"><div class="stat-card"><span>Streak فعلی</span><strong>'.fa($run).' روز</strong></div><div class="stat-card"><span>روزهای فعال این ماه</span><strong>'.fa($activeMonth).'</strong></div><div class="stat-card"><span>روزهای ثبت‌شده</span><strong>'.fa(count($days)).'</strong></div><div class="stat-card"><span>کارهای این هفته</span><strong>'.fa(array_sum($week)).'</strong></div></div>';
+        echo '<div class="stat-grid"><div class="stat-card"><span class="stat-card__label">Streak فعلی<button type="button" class="act-help" data-act-help-open aria-label="راهنمای محاسبهٔ Streak" aria-haspopup="dialog" title="Streak چگونه محاسبه می‌شود؟">'.panel_icon('help',15).'</button></span><strong>'.fa($run).' روز</strong></div><div class="stat-card"><span>روزهای فعال این ماه</span><strong>'.fa($activeMonth).'</strong></div><div class="stat-card"><span>روزهای ثبت‌شده</span><strong>'.fa(count($days)).'</strong></div><div class="stat-card"><span>کارهای این هفته</span><strong>'.fa(array_sum($week)).'</strong></div></div>';
         // Seven columns, one per day. The axis carries the full day name, the
         // plot carries only the bar, and the value lives in the column's title,
         // so no row of bare numbers sits on top of the chart.
@@ -1086,11 +1086,14 @@ function panel(string $sub): void {
         foreach ($week as $i=>$value) echo '<button type="button" class="act-col'.($value>0?' has-value':'').'" data-act-day="'.h($labels[$i]).'" data-act-count="'.fa($value).'" aria-label="'.h($labels[$i]).' · '.fa($value).' فعالیت"><span class="act-col__bar" style="height:'.round($value/$top*100).'%"></span></button>';
         echo '</div><div class="act-axis" aria-hidden="true">';
         foreach ($labels as $label) echo '<small class="act-col__label">'.h($label).'</small>';
-        echo '</div></div></div><div class="act-tip" data-act-tip role="tooltip" aria-hidden="true"><span class="act-tip__count" data-act-tip-count></span><span class="act-tip__unit">فعالیت</span><span class="act-tip__day" data-act-tip-day></span></div><p class="act-foot">یک روز فقط وقتی فعال شمرده می‌شود که دست‌کم یک کار واقعی در آن ثبت شده باشد؛ بازدید صفحه حساب نمی‌شود.</p></section>';
-        echo '<section class="panel-card act-kinds-card"><header class="act-head"><h2>شکست فعالیت</h2><p class="act-caption">هر کار واقعی که در حساب تو ثبت شده، در یکی از این چهار دسته شمرده می‌شود.</p></header><div class="act-kinds">';
+        echo '</div></div></div><div class="act-tip" data-act-tip role="tooltip" aria-hidden="true"><span class="act-tip__count" data-act-tip-count></span><span class="act-tip__unit">فعالیت</span><span class="act-tip__day" data-act-tip-day></span></div></section>';
+        echo '<section class="panel-card act-kinds-card"><header class="act-head"><h2>شکست فعالیت</h2></header><div class="act-kinds">';
         foreach ($kinds as [$table,$label,$hint,$icon]) echo '<div class="act-kind"><span class="act-kind__icon" aria-hidden="true">'.panel_icon($icon,20).'</span><span class="act-kind__label">'.h($label).'</span><strong class="act-kind__value">'.fa($counts[$table]).'</strong><small class="act-kind__hint">'.h($hint).'</small></div>';
         echo '</div></section>';
-        echo '<section class="panel-card"><header class="act-head"><h2>Streak چطور محاسبه می‌شود؟</h2></header><ul class="check-list act-rules"><li>هر روزی که دست‌کم یک کار واقعی ثبت کنی، برای آن روز شمرده می‌شود.</li><li>اگر یک روز کامل بی‌فعالیت بماند، شمارنده به صفر برمی‌گردد؛ روزهای قبلی حفظ می‌شوند.</li><li>فعالیت امروز که هنوز ثبت نشده، Streak دیروز را از بین نمی‌برد.</li></ul></section>';
+        echo '<dialog class="pp-modal act-help-dialog" id="act-streak-dialog" aria-labelledby="act-streak-title"><div class="pp-modal__panel">';
+        echo '<header class="pp-modal__head"><div class="act-help-dialog__title"><span class="act-help-dialog__icon" aria-hidden="true">'.panel_icon('flame',20).'</span><h2 id="act-streak-title">Streak چگونه محاسبه می‌شود؟</h2></div><button type="button" class="pp-chip-btn" data-act-help-close aria-label="بستن">'.panel_icon('close',20).'</button></header>';
+        echo '<div class="pp-modal__body"><ul class="check-list act-rules"><li>هر روزی که دست‌کم یک کار واقعی ثبت کنی، برای آن روز شمرده می‌شود.</li><li>اگر یک روز کامل بی‌فعالیت بماند، شمارنده به صفر برمی‌گردد؛ روزهای قبلی حفظ می‌شوند.</li><li>فعالیت امروز که هنوز ثبت نشده، Streak دیروز را از بین نمی‌برد.</li></ul><footer class="pp-modal__foot"><button type="button" class="pp-btn pp-btn--primary" data-act-help-close>متوجه شدم</button></footer></div>';
+        echo '</div></dialog>';
     } elseif ($sub==='challenges') {
         ws_challenges($me);
     } elseif ($sub==='settings') {
