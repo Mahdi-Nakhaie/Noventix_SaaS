@@ -25,9 +25,9 @@ function page_messages(int $userId): void {
     message_notice();
     // The panel owns the content region: without .panel-content the page sits
     // outside the canvas padding and under the panel's own background layer.
-    echo '<main class="panel-content messages-page"><header class="profile-hero"><div><span class="eyebrow">پیام‌ها</span><h1>گفت‌وگوهای من</h1><p class="muted">'.fa($unread).' پیام خوانده‌نشده · '.fa(count($requests)).' درخواست پیام</p></div><div class="profile-actions">'; linkto('learners','دیدن جامعه یادگیرندگان','btn btn-outline'); echo '</div></header>';
+    echo '<main class="panel-content messages-page"><header class="profile-hero"><div><h1>گفت‌وگوهای من</h1><p class="muted">'.fa($unread).' پیام خوانده‌نشده · '.fa(count($requests)).' درخواست پیام</p></div><div class="profile-actions">'; linkto('learners','دیدن جامعه یادگیرندگان','btn btn-outline'); echo '</div></header>';
     if ($requests) {
-        echo '<section class="profile-card"><span class="eyebrow">درخواست‌ها</span><h2>درخواست‌های پیام</h2><ul class="thread-list">';
+        echo '<section class="profile-card"><h2>درخواست‌های پیام</h2><ul class="thread-list">';
         foreach ($requests as $request) {
             $name=trim((string)$request['name'])!=='' ? (string)$request['name'] : 'عضو Noventix';
             echo '<li class="thread-item"><a href="'.h(url('member/'.$request['sender_id'])).'"><strong>'.h($name).'</strong><span class="muted">'.h(jdate((string)$request['created_at'])).'</span></a><span class="thread-actions">';
@@ -39,7 +39,7 @@ function page_messages(int $userId): void {
         }
         echo '</ul></section>';
     }
-    echo '<section class="profile-card"><span class="eyebrow">صندوق</span><h2>همهٔ گفت‌وگوها</h2>';
+    echo '<section class="profile-card"><h2>همهٔ گفت‌وگوها</h2>';
     if (!$inbox) {
         echo '<div class="empty-state"><p>هنوز گفت‌وگویی ندارید. از پروفایل اعضای جامعه می‌توانید پیام بفرستید.</p></div></section></main>';
         return;
@@ -57,7 +57,7 @@ function page_message_thread(int $userId,int $peer): bool {
     messages_mark_read($userId,$peer);
     $rows=array_reverse(messages_thread($userId,$peer));
     $name=trim((string)$member['name'])!=='' ? (string)$member['name'] : 'عضو Noventix';
-    echo '<main class="panel-content messages-page"><nav class="profile-crumb" aria-label="مسیر صفحه"><a href="'.h(url('messages')).'">پیام‌ها</a><span aria-current="page">'.h($name).'</span></nav><header class="profile-hero"><div class="profile-identity">'.profile_avatar_html((string)($member['profile_image'] ?? ''),$name,'profile-avatar profile-hero__avatar',56).'<div><span class="eyebrow">گفت‌وگو</span><h1>'.h($name).'</h1></div></div><div class="profile-actions">'; linkto('member/'.$peer,'دیدن پروفایل مهارتی','btn btn-outline'); echo '</div></header><section class="profile-card">';
+    echo '<main class="panel-content messages-page"><nav class="profile-crumb" aria-label="مسیر صفحه"><a href="'.h(url('messages')).'">پیام‌ها</a><span aria-current="page">'.h($name).'</span></nav><header class="profile-hero"><div class="profile-identity">'.profile_avatar_html((string)($member['profile_image'] ?? ''),$name,'profile-avatar profile-hero__avatar',56).'<div><h1>'.h($name).'</h1></div></div><div class="profile-actions">'; linkto('member/'.$peer,'دیدن پروفایل مهارتی','btn btn-outline'); echo '</div></header><section class="profile-card">';
     if (!$rows) echo '<div class="empty-state"><p>هنوز پیامی در این گفت‌وگو نیست.</p></div>';
     else {
         echo '<ol class="message-thread">';

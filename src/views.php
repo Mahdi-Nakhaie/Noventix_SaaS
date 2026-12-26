@@ -984,7 +984,7 @@ function panel(string $sub): void {
         panel_head('پلن مناسب مسیرت را انتخاب کن','');
         payment_checkout();
     } elseif ($sub==='learning' && $role!=='admin') {
-        echo '<div class="panel-heading"><h1>مسیر یادگیری من</h1><p>دوره‌هایی که برای یادگیری انتخاب کرده‌اید.</p></div><div class="panel-list">';
+        echo '<div class="panel-heading"><h1>مسیر یادگیری من</h1></div><div class="panel-list">';
         $rows=q('SELECT course_slug FROM enrollments WHERE user_id=? ORDER BY created_at DESC',[$me['id']])->fetchAll();
         if (!$rows) echo '<div class="empty-state">هنوز دوره‌ای اضافه نکرده‌اید. <a href="/courses">دوره‌ها را ببینید ←</a></div>';
         foreach ($rows as $row) {
@@ -997,7 +997,7 @@ function panel(string $sub): void {
         }
         echo '</div>';
     } elseif ($sub==='learning' && $role!=='admin') {
-        echo '<div class="panel-heading"><h1>مسیر یادگیری من</h1><p>دوره‌هایی که برای یادگیری انتخاب کرده‌اید.</p></div><div class="panel-list">';
+        echo '<div class="panel-heading"><h1>مسیر یادگیری من</h1></div><div class="panel-list">';
         $rows=q('SELECT course_slug FROM enrollments WHERE user_id=? ORDER BY created_at DESC',[$me['id']])->fetchAll();
         if (!$rows) echo '<div class="empty-state">هنوز دوره‌ای اضافه نکرده‌اید. <a href="/courses">دوره‌ها را ببینید ←</a></div>';
         foreach ($rows as $row) {
