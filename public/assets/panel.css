@@ -719,12 +719,14 @@ body.is-panel:not(.is-admin) .stat-card strong {
 
 /* The streak card carries a small help trigger: the popup it opens explains
    how the streak is counted, so the page itself stays free of long notes. */
-body.is-panel:not(.is-admin) .stat-card__label { display: inline-flex; align-items: center; gap: 0.35rem; }
+body.is-panel:not(.is-admin) .act-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+body.is-panel:not(.is-admin) .act-heading h1 { margin-block: 0; }
 body.is-panel:not(.is-admin) .act-help {
   display: inline-grid;
   place-items: center;
-  inline-size: 22px;
-  block-size: 22px;
+  flex: none;
+  inline-size: 30px;
+  block-size: 30px;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -7032,7 +7034,7 @@ body.is-panel:not(.is-admin) .pn-top-meta {
 .gm-card.is-in_progress .gm-card__status { background: var(--pn-brand-soft); color: var(--pn-brand); }
 
 .gm-card__title { margin: 0.15rem 0 0; font-size:var(--pn-text-title); font-weight:var(--font-weight-bold); line-height:var(--pn-lh-title); color: var(--pn-ink); }
-.gm-card__desc { margin: 0; font-size:var(--pn-text-small); line-height:var(--pn-lh-body); color: var(--pn-ink-2); }
+.gm-card__desc { margin: 0; font-size:var(--pn-text-body); line-height:var(--pn-lh-body); color: var(--pn-ink-2); }
 
 /* The criterion is a labelled block rather than an inline prefix: the label is
    always the same width, so every card's condition starts on the same line and
@@ -8252,7 +8254,7 @@ body.is-panel:not(.is-admin) .act-kind__hint {
 /* style.css sizes .check-list li itself, so raising the list alone would
    lose to it; the rule has to reach the item. */
 body.is-panel:not(.is-admin) .act-rules li {
-  font-size:var(--pn-text-small);
+  font-size:var(--pn-text-body);
   line-height:var(--line-height-body);
   color: var(--pn-ink-2);
 }
