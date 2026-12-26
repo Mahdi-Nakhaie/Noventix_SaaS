@@ -414,11 +414,11 @@ body.is-panel:not(.is-admin) .as-tool:hover { border-color: var(--nv-purple-line
 body.is-panel:not(.is-admin) .as-tool:focus-visible { outline: 2px solid var(--pn-brand); outline-offset: 2px; }
 body.is-panel:not(.is-admin) .as-tool:disabled { opacity: 0.5; cursor: not-allowed; }
 
-/* Rotate and reset share one row with the same width, whatever the label
-   length, so the pair reads as two equal controls. */
+/* Rotate and reset stack full width, one above the other, with the same
+   rhythm as the rest of the editor column. */
 body.is-panel:not(.is-admin) .as-editor__tools {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--nv-s2);
 }
 

@@ -70,6 +70,17 @@ function account_settings_page(array $me,string $role): void {
     echo '<button type="button" class="as-link as-link--button" data-account-password-open>'.panel_icon('lock',18).'<span>تغییر رمز عبور</span></button>';
     echo '</section>';
 
+    // --- Delete the account (learners only) ------------------------------
+    // The button opens a confirmation card first; only its "continue" opens
+    // the password + confirmation-phrase form that posts to account/delete.
+    // It follows the security card in the main column with the same gap.
+    if ($role==='student') {
+        echo '<section class="panel-card as-card as-card--danger" aria-labelledby="as-delete-title">';
+        echo '<header class="as-card__head"><h2 id="as-delete-title">حذف کامل حساب</h2><p>حساب، پروفایل مهارتی، پروژه‌ها، پیشرفت آموزشی، پست‌ها، پاسخ‌ها، پیام‌ها و اطلاعات وابستهٔ شما برای همیشه حذف می‌شوند. ابتدا اجراها و دانلودهای فعال میزکار را متوقف کنید. این کار برگشت‌پذیر نیست.</p></header>';
+        echo '<button type="button" class="pp-btn as-btn--danger-outline" data-account-delete-open>'.panel_icon('trash',18).'<span>حذف کامل حساب</span></button>';
+        echo '</section>';
+    }
+
     echo '</div>'; // main column
 
     echo '<div class="as-col as-col--side">';
@@ -120,17 +131,6 @@ function account_settings_page(array $me,string $role): void {
 
     echo '</div>'; // side column
 
-    // --- Delete the account (learners only) ------------------------------
-    // The button opens a confirmation card first; only its "continue" opens
-    // the password + confirmation-phrase form that posts to account/delete.
-    // It lives after both columns so on a narrow screen it is the last box.
-    if ($role==='student') {
-        echo '<section class="panel-card as-card as-card--danger" aria-labelledby="as-delete-title">';
-        echo '<header class="as-card__head"><h2 id="as-delete-title">حذف کامل حساب</h2><p>حساب، پروفایل مهارتی، پروژه‌ها، پیشرفت آموزشی، پست‌ها، پاسخ‌ها، پیام‌ها و اطلاعات وابستهٔ شما برای همیشه حذف می‌شوند. ابتدا اجراها و دانلودهای فعال میزکار را متوقف کنید. این کار برگشت‌پذیر نیست.</p></header>';
-        echo '<button type="button" class="pp-btn as-btn--danger-outline" data-account-delete-open>'.panel_icon('trash',18).'<span>حذف کامل حساب</span></button>';
-        echo '</section>';
-    }
-
     echo '</div>'; // .as-page
 
     account_edit_dialog($me,$displayName,$firstName,$lastName,$bio,$email);
@@ -151,14 +151,14 @@ function account_settings_page(array $me,string $role): void {
 function account_edit_dialog(array $me,string $displayName,string $firstName,string $lastName,string $bio,string $email=''): void {
     echo '<dialog class="pp-modal as-modal" id="account-edit-dialog" data-account-edit aria-labelledby="account-edit-title">';
     echo '<div class="pp-modal__panel">';
-    echo '<header class="pp-modal__head"><div><h2 id="account-edit-title">ویرایش حساب</h2><p>نام، ایمیل و معرفی کوتاه را به‌روز کن؛ شمارهٔ موبایل شناسهٔ ورود است و تغییر نمی‌کند.</p></div><button type="button" class="pp-chip-btn" data-account-close aria-label="بستن">'.panel_icon('close',20).'</button></header>';
+    echo '<header class="pp-modal__head"><div><h2 id="account-edit-title">ویرایش حساب</h2></div><button type="button" class="pp-chip-btn" data-account-close aria-label="بستن">'.panel_icon('close',20).'</button></header>';
     echo '<form class="pp-modal__body as-edit" action="'.h(url('profile/account')).'" method="post" data-account-form novalidate>';
     echo '<input type="hidden" name="csrf" value="'.h(csrf()).'"><input type="hidden" name="return_to" value="dashboard/settings">';
     echo '<div class="as-edit__row">';
     echo '<label class="pp-form-field"><span class="pp-field__label">نام</span><input class="nv-input" name="first_name" value="'.h($firstName).'" required minlength="2" maxlength="50" autocomplete="given-name"></label>';
     echo '<label class="pp-form-field"><span class="pp-field__label">نام خانوادگی</span><input class="nv-input" name="last_name" value="'.h($lastName).'" required minlength="2" maxlength="50" autocomplete="family-name"></label>';
     echo '</div>';
-    echo '<label class="pp-form-field"><span class="pp-field__label">ایمیل <small>(اختیاری)</small></span><input class="nv-input" type="email" dir="ltr" name="email" value="'.h($email).'" maxlength="254" autocomplete="email" placeholder="you@example.com"><span class="nv-field__hint">اختیاری است؛ اگر وارد کنی فقط برای ارتباط دربارهٔ حسابت استفاده می‌شود و برای ورود لازم نیست.</span></label>';
+    echo '<label class="pp-form-field"><span class="pp-field__label">ایمیل <small>(اختیاری)</small></span><input class="nv-input" type="email" dir="ltr" name="email" value="'.h($email).'" maxlength="254" autocomplete="email" placeholder="you@example.com"></label>';
     echo '<label class="pp-form-field"><span class="pp-field__label">معرفی کوتاه <small>(اختیاری)</small></span><textarea class="nv-textarea" name="bio" maxlength="600" rows="4" placeholder="دربارهٔ مسیر یادگیری، علاقه‌مندی‌ها و مهارت‌هایت بنویس...">'.h($bio).'</textarea><span class="nv-field__hint">حداکثر ۶۰۰ نویسه؛ این متن در پروفایل مهارتی تو نمایش داده می‌شود.</span></label>';
     echo '<p class="as-form__message" data-account-message role="alert" hidden></p>';
     echo '<footer class="pp-modal__foot"><button type="button" class="pp-btn pp-btn--ghost" data-account-close>انصراف</button><button type="submit" class="pp-btn pp-btn--primary" data-account-submit>ذخیرهٔ تغییرات</button></footer>';
@@ -199,7 +199,7 @@ function account_image_dialog(string $image=''): void {
         .($hasImage ? ' data-account-has-image="1" data-account-current-image="'.h($currentUrl).'"' : '')
         .' aria-labelledby="account-image-title">';
     echo '<div class="pp-modal__panel">';
-    echo '<header class="pp-modal__head"><div><h2 id="account-image-title">ویرایش تصویر پروفایل</h2><p>تصویر را داخل دایره جابه‌جا کن، بزرگ‌نمایی یا بچرخان؛ پیش‌نمایش نهایی کنار آن دیده می‌شود.</p></div><button type="button" class="pp-chip-btn" data-account-image-close aria-label="بستن">'.panel_icon('close',20).'</button></header>';
+    echo '<header class="pp-modal__head"><div><h2 id="account-image-title">ویرایش تصویر پروفایل</h2></div><button type="button" class="pp-chip-btn" data-account-image-close aria-label="بستن">'.panel_icon('close',20).'</button></header>';
     echo '<form class="pp-modal__body as-editor" action="'.h(url('profile/image')).'" method="post" data-account-image-form novalidate>';
     echo '<input type="hidden" name="csrf" value="'.h(csrf()).'"><input type="hidden" name="return_to" value="dashboard/settings">';
     echo '<input type="hidden" name="cropped_image" value="" data-account-image-cropped>';

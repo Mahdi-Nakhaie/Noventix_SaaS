@@ -454,8 +454,7 @@ function gamification_overview_page(int $userId): void {
     // Hero — one dark, dimensional surface: the learner's name, level, XP and
     // progress, the medal and the badge count.
     echo '<section class="gmv-hero" data-gmv-hero aria-labelledby="gmv-hero-title">';
-    echo '<div class="gmv-hero__copy"><span class="gmv-hero__eyebrow"><span class="gmv-hero__dot" aria-hidden="true"></span>قلمرو من</span>'
-        .'<h1 class="gmv-hero__title" id="gmv-hero-title">'.h($userName).'</h1></div>';
+    echo '<div class="gmv-hero__copy"><h1 class="gmv-hero__title" id="gmv-hero-title">'.h($userName).'</h1></div>';
     echo '<div class="gmv-hero__compose">';
     echo '<div class="gmv-hero__level"><span class="gmv-hero__level-label">سطح فعلی</span><div class="gmv-hero__level-row"><strong class="gmv-hero__level-num">'.fa((int)$level['level']).'</strong><span class="gmv-hero__xp">'.gamification_number((int)$summary['xp']).' <small lang="en" dir="ltr">XP</small></span></div>';
     if ($level['next']===null) {
@@ -468,8 +467,8 @@ function gamification_overview_page(int $userId): void {
     echo '<dl class="gmv-hero__facts">';
     echo '<div class="gmv-fact"><dt>مدال مهارت</dt><dd>';
     if ($currentRank!==null) {
-        if (($currentRank['artwork'] ?? null)!==null) echo '<img class="gmv-fact__art" src="'.h((string)$currentRank['artwork']).'" alt="" width="44" height="44" loading="lazy" decoding="async">';
-        echo '<span><strong>'.h((string)$currentRank['title']).'</strong></span>';
+        if (($currentRank['artwork'] ?? null)!==null) echo '<img class="gmv-fact__art" src="'.h((string)$currentRank['artwork']).'" alt="'.h('مدال '.(string)$currentRank['title']).'" width="72" height="72" loading="lazy" decoding="async">';
+        else echo '<span><strong>'.h((string)$currentRank['title']).'</strong></span>';
     } else {
         echo '<span><strong>بدون رتبه</strong><small>هنوز ثبت نشده</small></span>';
     }
@@ -479,7 +478,7 @@ function gamification_overview_page(int $userId): void {
 
     // مسیر رشد در یک نگاه — a connected four-node summary, not a second medal path.
     echo '<section class="gmr" data-gmv-reveal aria-labelledby="gmr-title">';
-    echo '<header class="gmr__head"><h2 id="gmr-title">مسیر رشد در یک نگاه</h2><p>جای فعلی تو روی مسیر: سطح، پیشرفت تجربه، رتبهٔ مهارت و نشان‌ها.</p></header>';
+    echo '<header class="gmr__head"><h2 id="gmr-title">مسیر رشد در یک نگاه</h2></header>';
     echo '<ol class="gmr__rail">';
     echo '<li class="gmr__node"><span class="gmr__icon" aria-hidden="true">'.panel_icon('trophy',22).'</span><span class="gmr__label">سطح فعلی</span><strong class="gmr__value">'.fa((int)$level['level']).'</strong><span class="gmr__hint">'.gamification_number((int)$summary['xp']).' XP</span></li>';
     echo '<li class="gmr__node"><span class="gmr__icon" aria-hidden="true">'.xp_gem(26).'</span><span class="gmr__label">پیشرفت تا سطح بعد</span><strong class="gmr__value">'.fa((int)$level['progress']).'٪</strong><span class="gmr__hint">'.h($levelHint).'</span></li>';
@@ -491,14 +490,14 @@ function gamification_overview_page(int $userId): void {
 
     // XP and level detail.
     echo '<article class="gmv-card gmv-card--xp" data-gmv-reveal aria-labelledby="gmv-xp-title">';
-    echo '<header class="gmv-card__head"><span class="gmv-card__icon" aria-hidden="true">'.xp_gem(26).'</span><div><h2 id="gmv-xp-title">سطح و تجربه</h2><p>XP از دفتر تراکنش‌های واقعی خوانده می‌شود و سطح با منحنی رسمی پلتفرم محاسبه شده است.</p></div></header>';
+    echo '<header class="gmv-card__head"><span class="gmv-card__icon" aria-hidden="true">'.xp_gem(26).'</span><div><h2 id="gmv-xp-title">سطح و تجربه</h2></div></header>';
     echo '<div class="gmv-bigs"><div class="gmv-big"><span>سطح فعلی</span><strong>'.fa((int)$level['level']).'</strong></div><div class="gmv-big"><span>مجموع XP</span><strong>'.gamification_number((int)$summary['xp']).'</strong></div></div>';
     if ($level['next']===null) {
         echo '<p class="gmv-empty-line">به بالاترین سطح رسیده‌ای.</p>';
     } else {
         echo '<div class="gmv-progress"><div class="gmv-progress__top"><strong>پیشرفت تا سطح '.fa((int)$level['level']+1).'</strong><span>'.gamification_number((int)$summary['remaining_xp']).' XP باقی مانده</span></div>'
             .'<div class="pn-bar" role="progressbar" aria-label="پیشرفت تا سطح بعدی" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'.(int)$level['progress'].'"><span data-gm-bar data-value="'.(int)$level['progress'].'"></span></div>'
-            .'<p>'.fa((int)$level['progress']).'٪ از مسیر طی شده؛ سطح '.fa((int)$level['level']+1).' از '.gamification_number((int)$level['next']).' XP آغاز می‌شود.</p></div>';
+            .'</div>';
     }
     echo '<div class="gmv-activity"><h3>آخرین فعالیت‌های XP</h3>';
     if (!$xpRecent['items']) {
@@ -517,24 +516,22 @@ function gamification_overview_page(int $userId): void {
 
     // Medal progression path — a large vertical path with seven connected stages.
     echo '<section class="gmp" data-gmv-reveal aria-labelledby="gmp-title">';
-    echo '<header class="gmp__head"><h2 id="gmp-title">مسیر رتبهٔ مهارت</h2></header>';
+    // The skill score is a compact box in the section heading row, aligned
+    // with the title on the left, not a large standalone panel.
+    echo '<header class="gmp__head"><h2 id="gmp-title">مسیر رتبهٔ مهارت</h2>';
+    if ($currentRank!==null) {
+        echo '<div class="gmp__score"><span class="gmp__status-label">امتیاز مهارت</span><strong class="gmp__score-num" data-gmp-score="'.h(number_format((float)$medal['score'],1,'.','')).'">'.gamification_score((float)$medal['score']).'</strong><small>از ۱۰۰</small></div>';
+    }
+    echo '</header>';
     if ($currentRank!==null) {
         $progress=is_array($medal['progress'] ?? null) ? $medal['progress'] : [];
         $nextRank=is_array($progress['next'] ?? null) ? $progress['next'] : null;
         $skill=$medal['skill'];
         if ($progress===[]) {
-            // The current medal itself is highlighted in the path below; the
-            // summary keeps only the score, never the medal artwork under the title.
-            echo '<div class="gmp__summary" data-gmp-summary>';
-            echo '<div class="gmp__status-head">';
-            echo '<div class="gmp__score"><span class="gmp__status-label">امتیاز مهارت</span><strong class="gmp__score-num" data-gmp-score="'.h(number_format((float)$medal['score'],1,'.','')).'">'.gamification_score((float)$medal['score']).'</strong><small>از ۱۰۰</small></div>';
-            echo '</div>';
-            echo '</div>';
+            // The current medal itself is highlighted in the path below and the
+            // score sits in the heading row; nothing else to summarise here.
         } else {
             echo '<div class="gmp__summary" data-gmp-summary>';
-            echo '<div class="gmp__status-head">';
-            echo '<div class="gmp__score"><span class="gmp__status-label">امتیاز مهارت</span><strong class="gmp__score-num" data-gmp-score="'.h(number_format((float)$medal['score'],1,'.','')).'">'.gamification_score((float)$medal['score']).'</strong><small>از ۱۰۰</small></div>';
-            echo '</div>';
             echo '<p class="gmp__explain">رتبه مهارتی شما بر اساس کیفیت پروژه‌ها، نتایج ارزیابی‌های فنی و عملکرد شما در چالش‌ها به‌صورت خودکار تعیین می‌شود.</p>';
             if ((int)$skill['evidence_count']===0) {
                 echo '<p class="gmp__awaiting" data-gmp-awaiting="1">هنوز شواهد تأییدشده‌ای ثبت نشده است؛ با تکمیل پروژه، قبولی در آزمون یا تکمیل مستقل چالش‌های دریچه، امتیاز مهارت محاسبه می‌شود.</p>';

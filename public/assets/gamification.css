@@ -30,8 +30,8 @@
   isolation: isolate;
   overflow: hidden;
   display: grid;
-  align-content: space-between;
-  gap: clamp(1.4rem, 2.6vw, 2.4rem);
+  align-content: start;
+  gap: var(--nv-s6);
   min-inline-size: 0;
   padding: clamp(1.5rem, 3.4vw, 3rem);
   border-radius: var(--gmv-radius);
@@ -731,7 +731,7 @@
    قلمرو من — hero composition, growth rail and the vertical medal path
    ========================================================================== */
 
-.gmv--realm .gmv-hero { min-height: clamp(320px, 38vw, 470px); }
+.gmv--realm .gmv-hero { align-content: start; gap: var(--nv-s6); }
 
 .gmv-hero__compose {
   position: relative;
@@ -791,7 +791,7 @@
 .gmv-fact dd > span { display: grid; gap: 0.05rem; min-inline-size: 0; }
 .gmv-fact dd strong { font-size:var(--text-h3-size); font-weight:var(--font-weight-bold); line-height:var(--line-height-h1); overflow-wrap: anywhere; }
 .gmv-fact dd small { font-size:var(--text-body-size); color: rgba(245, 242, 250, 0.65); }
-.gmv-fact__art { flex: none; inline-size: 44px; block-size: 44px; object-fit: contain; display: block; }
+.gmv-fact__art { flex: none; inline-size: 72px; block-size: 72px; object-fit: contain; display: block; }
 .gmv-fact__coin { flex: none; inline-size: 24px; block-size: 24px; object-fit: contain; display: block; }
 .gmv-fact__coins { display: flex !important; align-items: center; gap: 0.5rem; }
 
@@ -894,7 +894,7 @@
     var(--pn-surface);
 }
 
-.gmp__head { display: grid; gap: 0.4rem; min-inline-size: 0; }
+.gmp__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--nv-s3) var(--nv-s4); min-inline-size: 0; }
 
 .gmp__eyebrow {
   display: inline-flex;
@@ -959,9 +959,10 @@
 .gmp__status-label { font-size:var(--text-body-size); font-weight:var(--font-weight-bold); color: var(--pn-muted); }
 .gmp__current-title { font-size:var(--text-h3-size); font-weight:var(--font-weight-bold); color: var(--pn-ink); line-height:var(--line-height-h1); }
 .gmp__current-en { font-size:var(--text-body-size); color: var(--pn-ink-2); }
-.gmp__score { display: grid; justify-items: end; gap: 0.1rem; text-align: end; }
-.gmp__score-num { font-size:var(--text-display-size); font-weight:var(--font-weight-bold); line-height:var(--line-height-display); color: var(--nv-gold-strong, #8a6100); font-variant-numeric: tabular-nums; }
-.gmp__score small { font-size:var(--text-body-size); color: var(--pn-muted); }
+.gmp__score { display: flex; align-items: baseline; gap: 0.35rem; padding: 0.4rem 0.7rem; border-radius: 14px; border: 1px solid var(--pn-line); background: var(--pn-surface); font-size:var(--text-caption-size); color: var(--pn-muted); white-space: nowrap; }
+.gmp__score-num { font-size:var(--text-h5-size); font-weight:var(--font-weight-bold); line-height:var(--line-height-h5); color: var(--nv-gold-strong, #8a6100); font-variant-numeric: tabular-nums; }
+.gmp__score .gmp__status-label { font-size:var(--text-caption-size); font-weight:var(--font-weight-bold); }
+.gmp__score small { font-size:var(--text-caption-size); color: var(--pn-muted); }
 .gmp__explain { margin: 0; font-size:var(--text-body-lg-size); line-height:var(--line-height-body); color: var(--pn-ink-2); }
 .gmp__awaiting { margin: 0; padding: 0.7rem 0.9rem; border-radius: 14px; background: var(--pn-gold-soft); color: var(--pn-ink-2); font-size:var(--text-body-lg-size); line-height:var(--line-height-body); }
 .gmp__next { display: grid; gap: 0.5rem; min-inline-size: 0; }
@@ -978,10 +979,6 @@
 p.gmp__top { margin: 0; padding: 0.7rem 0.9rem; border-radius: 14px; background: var(--pn-brand-soft); font-size:var(--text-body-lg-size); font-weight:var(--font-weight-bold); color: var(--pn-ink); }
 .gmp__independence { margin: 0; font-size:var(--text-body-size); line-height:var(--line-height-body); color: var(--pn-muted); }
 .gmp__history-score { font-size:var(--text-body-size); color: var(--pn-muted); }
-
-@media (max-width: 560px) {
-  .gmp__score { justify-items: start; text-align: start; }
-}
 
 .gmp__path {
   list-style: none;
@@ -1009,11 +1006,11 @@ p.gmp__top { margin: 0; padding: 0.7rem 0.9rem; border-radius: 14px; background:
   display: flex;
   flex-direction: column;
   align-items: center;
-  inline-size: clamp(124px, 15vw, 180px);
+  inline-size: clamp(88px, 11vw, 124px);
 }
 
 .gmp__art {
-  inline-size: clamp(116px, 14vw, 168px);
+  inline-size: clamp(80px, 10vw, 112px);
   aspect-ratio: 1;
   display: grid;
   place-items: center;
@@ -1124,7 +1121,7 @@ p.gmp__top { margin: 0; padding: 0.7rem 0.9rem; border-radius: 14px; background:
 .gmp__stage.is-earned .gmp__art img { opacity: 0.94; }
 
 .gmp__stage.is-current .gmp__art {
-  inline-size: clamp(120px, 15vw, 176px);
+  inline-size: clamp(88px, 11vw, 120px);
 }
 
 .gmp__stage.is-current .gmp__art img { filter: drop-shadow(0 18px 30px rgba(106, 13, 173, 0.38)); }
@@ -1153,9 +1150,9 @@ p.gmp__top { margin: 0; padding: 0.7rem 0.9rem; border-radius: 14px; background:
 }
 
 @media (max-width: 430px) {
-  .gmp__medal { inline-size: 104px; }
-  .gmp__art { inline-size: 100px; }
-  .gmp__stage.is-current .gmp__art { inline-size: 112px; }
+  .gmp__medal { inline-size: 76px; }
+  .gmp__art { inline-size: 72px; }
+  .gmp__stage.is-current .gmp__art { inline-size: 80px; }
   .gmp__stage { gap: 0.6rem; }
   .gmp__status { font-size:var(--text-body-size); }
 }
