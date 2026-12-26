@@ -370,13 +370,13 @@ body.is-panel:not(.is-admin) .messages-page .profile-crumb {
 
 /* ---- Student panel trail -------------------------------------------------- */
 /* The trail opens the page content: it follows the sticky top bar and sits
-   above the first title or box, on the same 1280px measure and inline padding
+   above the first title or box, on the same container measure and page padding
    as .panel-content. It has no surface of its own. */
 .nx-trail--panel {
   width: 100%;
-  max-width: 1280px;
+  max-width: var(--nv-content-max);
   margin-inline: auto;
-  padding-inline: clamp(1.25rem, 2.6vw, 2.25rem);
+  padding-inline: var(--nv-space-page);
 }
 
 .nx-crumb--panel {
@@ -475,7 +475,7 @@ body.is-panel:not(.is-admin) .nx-trail--panel ~ .panel-content {
   .nx-crumb__home-icon {
     inline-size: 28px;
     block-size: 28px;
-    border-radius: 9px;
+    border-radius: 10px;
   }
 
   .nx-crumb__current {
@@ -489,7 +489,7 @@ body.is-panel:not(.is-admin) .nx-trail--panel ~ .panel-content {
   }
 
   .nx-trail--panel {
-    padding-inline: 1rem;
+    padding-inline: var(--nv-space-page);
   }
 
   .nx-crumb--panel {

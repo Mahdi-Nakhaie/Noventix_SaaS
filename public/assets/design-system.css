@@ -51,19 +51,51 @@
   --nv-s5:20px; --nv-s6:24px; --nv-s8:32px; --nv-s10:40px; --nv-s12:48px;
   --nv-s16:64px; --nv-s20:80px;
 
+  /* Spacing roles — the approved layout steps, built on the 4px base. They
+     carry the desktop values here; the mobile block at the end of the file
+     restates the approved mobile column. Components read these roles, so a
+     layout gap changes once instead of in every rule. */
+  --nv-space-page:32px; --nv-space-card:20px; --nv-space-panel:24px;
+  --nv-space-section:40px; --nv-space-component:16px;
+
   /* Radius — a hierarchy, not one value for everything */
   --nv-r-xs:4px; --nv-r-sm:6px; --nv-r-md:10px; --nv-r-lg:14px; --nv-r-xl:20px;
   --nv-r-2xl:24px; --nv-r-full:9999px;
 
-  /* Elevation */
+  /* Radius roles — the approved corner of each component family. The
+     primitives above stay for legacy rules; components read these names. */
+  --nv-radius-button:8px; --nv-radius-input:8px;
+  --nv-radius-card:12px; --nv-radius-card-lg:16px;
+  --nv-radius-dropdown:12px; --nv-radius-code:12px;
+  --nv-radius-modal:16px; --nv-radius-tooltip:6px; --nv-radius-badge:6px;
+  --nv-radius-avatar:50%;
+
+  /* Elevation — the approved shadow steps behind role names */
+  --nv-elevation-0:none;
+  --nv-elevation-1:var(--nv-shadow-sm);
+  --nv-elevation-2:var(--nv-shadow-md);
+  --nv-elevation-3:var(--nv-shadow-lg);
   --nv-shadow-sm:0 2px 8px rgba(40,18,62,.07);
   --nv-shadow-md:0 8px 24px rgba(40,18,62,.10);
   --nv-shadow-lg:0 16px 48px rgba(40,18,62,.14);
 
-  /* Layout */
+  /* Focus — one ring for every interactive surface */
+  --nv-focus-ring:2px solid var(--nv-primary);
+  --nv-focus-ring-offset:2px;
+
+  /* Overlay — the scrim behind dialogs */
+  --nv-overlay:rgba(11,10,16,.55);
+
+  /* Layout — the three approved containers and the page shell */
   --nv-sidebar:268px; --nv-sidebar-collapsed:88px;
-  --nv-topbar:68px; --nv-content-max:1280px;
+  --nv-topbar:68px;
+  --nv-container-sm:768px; --nv-container-md:1200px; --nv-container-lg:1440px;
+  --nv-content-max:var(--nv-container-md);
   --nv-text-measure:68ch; --nv-touch:44px;
+
+  /* Grid — approved 12-column desktop grid; the tablet and mobile steps are
+     declared with the spacing roles at the end of this section. */
+  --nv-grid-cols:12; --nv-grid-gap:24px; --nv-grid-row-gap:24px;
 
   /* Layers */
   --nv-z-base:0; --nv-z-sticky:10; --nv-z-topbar:20; --nv-z-sidebar:30;
@@ -143,13 +175,13 @@
 .nv-btn{
   display:inline-flex;align-items:center;justify-content:center;gap:var(--nv-s2);
   min-height:40px;padding:var(--nv-s3) var(--nv-s5);
-  border:1px solid transparent;border-radius:var(--nv-r-md);
+  border:1px solid transparent;border-radius:var(--nv-radius-button);
   font:inherit;font-size:var(--type-button-size);font-weight:var(--type-button-weight);
   text-decoration:none;text-align:center;cursor:pointer;
   transition:background-color var(--nv-t-fast) var(--nv-ease),border-color var(--nv-t-fast) var(--nv-ease),color var(--nv-t-fast) var(--nv-ease),box-shadow var(--nv-t-fast) var(--nv-ease),transform var(--nv-mo-hover) var(--nv-mo-ease);
   -webkit-tap-highlight-color:transparent;
 }
-.nv-btn:focus-visible{outline:2px solid var(--nv-primary);outline-offset:2px}
+.nv-btn:focus-visible{outline:var(--nv-focus-ring);outline-offset:var(--nv-focus-ring-offset)}
 @media(hover:hover){.nv-btn:hover:not(:disabled):not([aria-disabled="true"]){transform:translateY(-1px)}}
 .nv-btn:active:not(:disabled):not([aria-disabled="true"]){transform:translateY(1px) scale(.985)}
 .nv-btn:disabled,.nv-btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed;box-shadow:none}
@@ -171,7 +203,7 @@
 .nv-btn--gold{background:var(--nv-gold);color:var(--nv-gold-on)}
 .nv-btn--gold:hover:not(:disabled){background:var(--nv-gold-hover)}
 
-.nv-btn--icon{min-width:40px;padding:var(--nv-s2);border-radius:var(--nv-r-md)}
+.nv-btn--icon{min-width:40px;padding:var(--nv-s2);border-radius:var(--nv-radius-button)}
 
 .nv-btn--sm{min-height:32px;padding:var(--nv-s1) var(--nv-s3);font-size:var(--text-body-sm-size)}
 .nv-btn--lg{min-height:48px;padding:var(--nv-s3) var(--nv-s6);font-size:var(--nv-body-lg)}
@@ -183,15 +215,15 @@
    -------------------------------------------------------------------------- */
 .nv-card{
   display:flex;flex-direction:column;gap:var(--nv-s3);
-  padding:var(--nv-s5);border:1px solid var(--nv-border);border-radius:var(--nv-r-lg);
+  padding:var(--nv-space-card);border:1px solid var(--nv-border);border-radius:var(--nv-radius-card);
   background:var(--nv-surface-1);min-width:0;
 }
 .nv-card--tight{padding:var(--nv-s4)}
-.nv-card--raised{box-shadow:var(--nv-shadow-sm)}
+.nv-card--raised{box-shadow:var(--nv-elevation-1)}
 .nv-card--featured{border-color:var(--nv-gold-line);background:linear-gradient(180deg,var(--nv-gold-soft),var(--nv-surface-1) 72%)}
 .nv-card--interactive{transition:border-color var(--nv-t-fast) var(--nv-ease),box-shadow var(--nv-t-fast) var(--nv-ease),transform var(--nv-t-fast) var(--nv-ease)}
 a.nv-card--interactive:hover{/* only a card that really links gets this affordance */
-  border-color:var(--nv-purple-line);box-shadow:var(--nv-shadow-md);transform:translateY(-1px)}
+  border-color:var(--nv-purple-line);box-shadow:var(--nv-elevation-2);transform:translateY(-1px)}
 .nv-card--locked{border-style:dashed;border-color:var(--nv-border-strong);background:var(--nv-surface-2);color:var(--nv-text-2)}
 .nv-card__head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--nv-s3)}
 .nv-card__title{margin:0;font-size:var(--type-card-title-size);font-weight:var(--type-card-title-weight);line-height:var(--text-h5-lh)}
@@ -199,7 +231,7 @@ a.nv-card--interactive:hover{/* only a card that really links gets this affordan
 .nv-card__foot{display:flex;gap:var(--nv-s2);margin-block-start:auto;padding-block-start:var(--nv-s2)}
 
 /* A metric card states one number, its label and its source. */
-.nv-metric{display:grid;gap:var(--nv-s1);padding:var(--nv-s4) var(--nv-s5);border:1px solid var(--nv-border);border-radius:var(--nv-r-lg);background:var(--nv-surface-1);min-width:0}
+.nv-metric{display:grid;gap:var(--nv-s1);padding:var(--nv-s4) var(--nv-s5);border:1px solid var(--nv-border);border-radius:var(--nv-radius-card);background:var(--nv-surface-1);min-width:0}
 .nv-metric__label{font-size:var(--nv-caption);color:var(--nv-text-2)}
 .nv-metric__value{font-family:var(--nv-font-en);font-size:var(--text-h2-size);font-weight:var(--font-weight-bold);line-height:var(--line-height-display);color:var(--nv-text);font-variant-numeric:tabular-nums}
 .nv-metric__note{font-size:var(--nv-caption);color:var(--nv-text-muted);line-height:var(--line-height-body-sm)}
@@ -214,12 +246,14 @@ a.nv-card--interactive:hover{/* only a card that really links gets this affordan
 .nv-field__error{font-size:var(--type-helper-size);font-weight:var(--type-helper-weight);color:var(--nv-danger);line-height:var(--text-caption-lh)}
 .nv-input,.nv-select,.nv-textarea{
   width:100%;min-height:44px;padding:var(--nv-s3) var(--nv-s3);
-  border:1px solid var(--nv-border-strong);border-radius:var(--nv-r-sm);
+  border:1px solid var(--nv-border-strong);border-radius:var(--nv-radius-input);
   background:var(--nv-surface-1);color:var(--nv-text);
   font:inherit;font-size:var(--type-input-size);font-weight:var(--type-input-weight);line-height:var(--line-height-body-sm);
   transition:border-color var(--nv-t-fast) var(--nv-ease),box-shadow var(--nv-t-fast) var(--nv-ease);
 }
 .nv-textarea{min-height:120px;resize:vertical;line-height:var(--nv-lh-body)}
+/* A select is a dropdown: same box as an input, the dropdown corner. */
+.nv-select{border-radius:var(--nv-radius-dropdown)}
 .nv-input::placeholder,.nv-textarea::placeholder{color:var(--nv-text-muted)}
 .nv-input:hover:not(:disabled),.nv-select:hover:not(:disabled),.nv-textarea:hover:not(:disabled){border-color:var(--nv-slate)}
 .nv-input:focus,.nv-select:focus,.nv-textarea:focus{outline:none;border-color:var(--nv-primary);box-shadow:0 0 0 3px var(--nv-purple-soft)}
@@ -238,13 +272,13 @@ a.nv-card--interactive:hover{/* only a card that really links gets this affordan
 .nv-switch__track::after{content:'';position:absolute;inset-inline-start:3px;top:3px;width:18px;height:18px;border-radius:50%;background:var(--nv-surface-1);transition:transform var(--nv-t-fast) var(--nv-ease)}
 .nv-switch input:checked + .nv-switch__track{background:var(--nv-primary)}
 .nv-switch input:checked + .nv-switch__track::after{transform:translateX(-18px)}
-.nv-switch input:focus-visible + .nv-switch__track{outline:2px solid var(--nv-primary);outline-offset:2px}
+.nv-switch input:focus-visible + .nv-switch__track{outline:var(--nv-focus-ring);outline-offset:var(--nv-focus-ring-offset)}
 
 /* --------------------------------------------------------------------------
    8. Status: badges, alerts, empty, locked, loading
    A badge always pairs colour with a word, so meaning never rests on colour.
    -------------------------------------------------------------------------- */
-.nv-badge{display:inline-flex;align-items:center;gap:var(--nv-s1);padding:2px 10px;border:1px solid var(--nv-border);border-radius:var(--nv-r-full);background:var(--nv-surface-2);color:var(--nv-text-2);font-size:var(--type-badge-size);font-weight:var(--type-badge-weight);line-height:var(--line-height-body);white-space:nowrap}
+.nv-badge{display:inline-flex;align-items:center;gap:var(--nv-s1);padding:2px 10px;border:1px solid var(--nv-border);border-radius:var(--nv-radius-badge);background:var(--nv-surface-2);color:var(--nv-text-2);font-size:var(--type-badge-size);font-weight:var(--type-badge-weight);line-height:var(--line-height-body);white-space:nowrap}
 .nv-badge--brand{background:var(--nv-purple-soft);border-color:var(--nv-purple-line);color:var(--nv-purple-strong)}
 .nv-badge--gold{background:var(--nv-gold-soft);border-color:var(--nv-gold-line);color:var(--nv-gold-strong)}
 .nv-badge--success{background:var(--nv-success-soft);border-color:var(--nv-success-line);color:var(--nv-success)}
@@ -259,7 +293,7 @@ a.nv-card--interactive:hover{/* only a card that really links gets this affordan
 .nv-alert--danger{border-color:var(--nv-danger-line);border-inline-start-color:var(--nv-danger);background:var(--nv-danger-soft);color:var(--nv-danger)}
 .nv-alert--info{border-color:var(--nv-info-line);border-inline-start-color:var(--nv-info);background:var(--nv-info-soft);color:var(--nv-info)}
 
-.nv-empty{display:grid;justify-items:center;gap:var(--nv-s2);padding:var(--nv-s8) var(--nv-s5);border:1px dashed var(--nv-border-strong);border-radius:var(--nv-r-lg);background:var(--nv-surface-2);text-align:center}
+.nv-empty{display:grid;justify-items:center;gap:var(--nv-s2);padding:var(--nv-s8) var(--nv-s5);border:1px dashed var(--nv-border-strong);border-radius:var(--nv-radius-card-lg);background:var(--nv-surface-2);text-align:center}
 .nv-empty__title{margin:0;font-size:var(--nv-h4);font-weight:var(--font-weight-semibold);color:var(--nv-text)}
 .nv-empty__body{margin:0;max-width:56ch;font-size:var(--nv-body);line-height:var(--nv-lh-body);color:var(--nv-text-2)}
 
@@ -300,19 +334,19 @@ a.nv-card--interactive:hover{/* only a card that really links gets this affordan
 .nv-crumbs [aria-current="page"]{color:var(--nv-text);font-weight:var(--font-weight-semibold)}
 
 .nv-pagination{display:flex;align-items:center;gap:var(--nv-s1);flex-wrap:wrap}
-.nv-pagination a,.nv-pagination span{display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:36px;padding:0 var(--nv-s2);border:1px solid var(--nv-border);border-radius:var(--nv-r-sm);color:var(--nv-text-2);font-size:var(--nv-caption);text-decoration:none}
+.nv-pagination a,.nv-pagination span{display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:36px;padding:0 var(--nv-s2);border:1px solid var(--nv-border);border-radius:var(--nv-radius-button);color:var(--nv-text-2);font-size:var(--nv-caption);text-decoration:none}
 .nv-pagination a:hover{border-color:var(--nv-purple-line);background:var(--nv-purple-soft);color:var(--nv-purple-strong)}
 .nv-pagination [aria-current="page"]{background:var(--nv-primary);border-color:var(--nv-primary);color:#fff}
 
-.nv-table-wrap{overflow-x:auto;border:1px solid var(--nv-border);border-radius:var(--nv-r-lg);background:var(--nv-surface-1)}
+.nv-table-wrap{overflow-x:auto;border:1px solid var(--nv-border);border-radius:var(--nv-radius-card-lg);background:var(--nv-surface-1)}
 .nv-table{width:100%;border-collapse:collapse;font-size:var(--type-table-cell-size);font-weight:var(--type-table-cell-weight)}
 .nv-table th,.nv-table td{padding:var(--nv-s3) var(--nv-s4);text-align:start;border-block-end:1px solid var(--nv-border)}
 .nv-table th{background:var(--nv-surface-2);font-size:var(--type-table-head-size);font-weight:var(--type-table-head-weight);color:var(--nv-text-2)}
 .nv-table tbody tr:last-child td{border-block-end:0}
 .nv-table tbody tr:hover{background:var(--nv-surface-2)}
 
-.nv-modal{width:min(560px,calc(100vw - 2rem));padding:0;border:1px solid var(--nv-border-strong);border-radius:var(--nv-r-lg);background:var(--nv-surface-1);color:var(--nv-text);box-shadow:var(--nv-shadow-lg)}
-.nv-modal::backdrop{background:rgba(11,10,16,.55)}
+.nv-modal{width:min(560px,calc(100vw - 2rem));padding:0;border:1px solid var(--nv-border-strong);border-radius:var(--nv-radius-modal);background:var(--nv-surface-1);color:var(--nv-text);box-shadow:var(--nv-elevation-3)}
+.nv-modal::backdrop{background:var(--nv-overlay)}
 .nv-modal__head{display:flex;align-items:center;justify-content:space-between;gap:var(--nv-s3);padding:var(--nv-s4) var(--nv-s5);border-block-end:1px solid var(--nv-border)}
 .nv-modal__title{margin:0;font-size:var(--nv-h4);font-weight:var(--font-weight-semibold)}
 .nv-modal__body{padding:var(--nv-s5);display:grid;gap:var(--nv-s3);font-size:var(--nv-body);line-height:var(--nv-lh-body);color:var(--nv-text-2)}
@@ -321,7 +355,7 @@ a.nv-card--interactive:hover{/* only a card that really links gets this affordan
 .nv-tooltip{position:relative}
 /* The tip waits a short beat after the pointer settles, then fades and rises
    into place; leaving is immediate so it never trails the pointer. */
-.nv-tooltip>[role="tooltip"]{position:absolute;inset-block-end:calc(100% + 6px);inset-inline-start:0;z-index:var(--nv-z-toast);max-width:26ch;padding:var(--nv-s1) var(--nv-s2);border-radius:var(--nv-r-sm);background:var(--nv-text);color:var(--nv-surface-1);font-size:var(--type-tooltip-size);font-weight:var(--type-tooltip-weight);line-height:var(--text-caption-lh);opacity:0;visibility:hidden;transform:translateY(4px);transition:opacity var(--nv-mo-hover) var(--nv-mo-ease),transform var(--nv-mo-hover) var(--nv-mo-ease),visibility 0s linear var(--nv-mo-hover)}
+.nv-tooltip>[role="tooltip"]{position:absolute;inset-block-end:calc(100% + 6px);inset-inline-start:0;z-index:var(--nv-z-toast);max-width:26ch;padding:var(--nv-s1) var(--nv-s2);border-radius:var(--nv-radius-tooltip);background:var(--nv-text);color:var(--nv-surface-1);font-size:var(--type-tooltip-size);font-weight:var(--type-tooltip-weight);line-height:var(--text-caption-lh);opacity:0;visibility:hidden;transform:translateY(4px);transition:opacity var(--nv-mo-hover) var(--nv-mo-ease),transform var(--nv-mo-hover) var(--nv-mo-ease),visibility 0s linear var(--nv-mo-hover)}
 .nv-tooltip:hover>[role="tooltip"],.nv-tooltip:focus-within>[role="tooltip"]{opacity:1;visibility:visible;transform:none;transition-delay:140ms,140ms,140ms}
 
 /* --------------------------------------------------------------------------
@@ -334,8 +368,20 @@ a.nv-card--interactive:hover{/* only a card that really links gets this affordan
    12. Responsive and accessibility
    Breakpoints change the layout, not just element sizes.
    -------------------------------------------------------------------------- */
+/* Tablet — the approved 8-column grid with the 16px gutter and row gap. The
+   spacing roles keep their desktop values until the phone breakpoint. */
+@media(min-width:768px) and (max-width:1100px){
+  :root{--nv-grid-cols:8;--nv-grid-gap:16px;--nv-grid-row-gap:16px}
+}
+
+/* Mobile — the approved 4-column grid and compact spacing column. Every role
+   here is one of the approved values; no rule below invents a size. */
 @media(max-width:767.98px){
-  .nv-card{padding:var(--nv-s4)}
+  :root{
+    --nv-grid-cols:4;--nv-grid-gap:12px;--nv-grid-row-gap:16px;
+    --nv-space-page:16px;--nv-space-card:16px;--nv-space-panel:16px;
+    --nv-space-section:32px;--nv-space-component:12px;
+  }
 }
 
 @media(prefers-reduced-motion:reduce){
