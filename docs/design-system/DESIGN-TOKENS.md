@@ -1,5 +1,7 @@
 # Design Tokens
 
+> **یادداشت فارسی (به‌روزرسانی):** جدول‌های «Typography»، «Radius» و «Borders and elevation» در این سند قدیمی‌اند و با مبناهای مصوب و پیاده‌شده تعارض دارند. منبع رسمی مقدارها: فونت و مقیاس تایپ در `public/assets/typography.css` (مستند `TYPOGRAPHY-SYSTEM.md`)، شعاع/فاصله/ارتفاع/کانتینر/گرید در `public/assets/design-system.css`. خلاصهٔ فارسی معماری توکن در `docs/design-system/fa/06-TOKEN-ARCHITECTURE.md` است. رنگ‌های برند همین سند معتبرند.
+
 This document defines the canonical token layer. Tokens are starting standards; validate contrast and fit in context. If the repository already has a token implementation, map these values into it rather than creating a second system.
 
 ## Color tokens

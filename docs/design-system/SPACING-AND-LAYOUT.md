@@ -1,5 +1,7 @@
 # Spacing and Layout
 
+> **یادداشت فارسی (به‌روزرسانی):** جدول «Suggested page gutters» و برخی مقادیر بخش «Component internal spacing» در این سند قدیمی‌اند. مقدارهای مصوب و پیاده‌شده: پدینگ صفحه ۳۲px دسکتاپ / ۱۶px موبایل، پدینگ کارت ۲۰ / ۱۶، پدینگ پنل ۲۴ / ۱۶، گپ بخش ۴۰ / ۳۲، گپ جزء ۱۶ / ۱۲، کانتینرها ۷۶۸ / ۱۲۰۰ / ۱۴۴۰ و گرید ۱۲/۸/۴ ستون (گپ ۲۴/۱۶/۱۲). منبع رسمی: `public/assets/design-system.css`؛ مستند فارسی: `docs/design-system/fa/04-RESPONSIVE-LAYOUT.md` و `05-SURFACE-BORDER-ELEVATION.md`.
+
 ## Base spacing scale
 
 Use a 4px base unit. Values are preferred steps, not a license to add arbitrary offsets.

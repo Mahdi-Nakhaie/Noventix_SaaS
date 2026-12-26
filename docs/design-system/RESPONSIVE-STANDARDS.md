@@ -1,5 +1,7 @@
 # Responsive Standards
 
+> **یادداشت فارسی (به‌روزرسانی):** شکست‌خط‌های گرید در این سند «نقطه شروع» بودند. گرید مصوب و پیاده‌شده: دسکتاپ ۱۲ ستون (گپ ۲۴px)، تبلت `768–1100px` هشت ستون (گپ ۱۶)، موبایل `≤767.98px` چهار ستون (گپ ۱۲، گپ ردیف ۱۶). توکن‌ها `--nv-grid-cols/gap/row-gap` در `public/assets/design-system.css`؛ مستند فارسی: `docs/design-system/fa/04-RESPONSIVE-LAYOUT.md`.
+
 ## Breakpoint guidance
 
 Use existing project breakpoints if established. Otherwise use these as starting points:
