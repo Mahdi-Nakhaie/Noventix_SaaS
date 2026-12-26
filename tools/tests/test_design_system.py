@@ -196,6 +196,65 @@ def main():
     spanning = [state for state in states if state in clean_ds]
     check(len(spanning) >= 4, 'interaction states defined: %s' % ', '.join(spanning))
 
+    print('\nlayout and radius roles')
+    compact_ds = re.sub(r'\s+', '', clean_ds)
+    # Approved radius table, read through the role names the components use.
+    radius_roles = {'nv-radius-button': '8px', 'nv-radius-input': '8px', 'nv-radius-card': '12px',
+                    'nv-radius-card-lg': '16px', 'nv-radius-dropdown': '12px', 'nv-radius-code': '12px',
+                    'nv-radius-modal': '16px', 'nv-radius-tooltip': '6px', 'nv-radius-badge': '6px',
+                    'nv-radius-avatar': '50%'}
+    for name, expected in radius_roles.items():
+        check(token_value(clean_ds, name) == expected, '%s resolves to %s' % (name, expected))
+    # Approved spacing column.
+    spacing_roles = {'nv-space-page': '32px', 'nv-space-card': '20px', 'nv-space-panel': '24px',
+                     'nv-space-section': '40px', 'nv-space-component': '16px'}
+    for name, expected in spacing_roles.items():
+        check(token_value(clean_ds, name) == expected, '%s is %s' % (name, expected))
+    # Approved containers and grid.
+    for name, expected in {'nv-container-sm': '768px', 'nv-container-md': '1200px', 'nv-container-lg': '1440px'}.items():
+        check(token_value(clean_ds, name) == expected, '%s is %s' % (name, expected))
+    check(token_value(clean_ds, 'nv-content-max') == '1200px',
+          'the page content uses the approved 1200px container')
+    check(token_value(clean_ds, 'nv-grid-cols') == '12' and token_value(clean_ds, 'nv-grid-gap') == '24px'
+          and token_value(clean_ds, 'nv-grid-row-gap') == '24px', 'desktop grid is 12 columns on 24px gaps')
+    check('--nv-grid-cols:8;--nv-grid-gap:16px;--nv-grid-row-gap:16px' in compact_ds,
+          'tablet grid is 8 columns on 16px gaps')
+    check('--nv-grid-cols:4;--nv-grid-gap:12px;--nv-grid-row-gap:16px' in compact_ds,
+          'mobile grid is 4 columns on 12px column / 16px row gaps')
+    check('--nv-space-page:16px;--nv-space-card:16px;--nv-space-panel:16px' in compact_ds
+          and '--nv-space-section:32px;--nv-space-component:12px' in compact_ds,
+          'mobile spacing column matches the approved compact values')
+    # Primitives read the roles instead of repeating literals.
+    primitives = {'.nv-btn{': 'nv-radius-button', '.nv-card{': 'nv-radius-card',
+                  '.nv-input,.nv-select,.nv-textarea{': 'nv-radius-input',
+                  '.nv-tooltip>[role="tooltip"]{': 'nv-radius-tooltip',
+                  '.nv-badge{': 'nv-radius-badge', '.nv-modal{': 'nv-radius-modal'}
+    for selector, role in primitives.items():
+        check(re.search(re.escape(selector) + r'[^}]*border-radius:var\(--' + re.escape(role) + r'\)', compact_ds) is not None,
+              '%s reads var(--%s)' % (selector[:-1], role))
+    check(re.search(r'\.nv-card\{[^}]*padding:var\(--nv-space-card\)', compact_ds) is not None,
+          '.nv-card padding reads the card spacing role')
+    # Panel cards resolve both legacy names to the approved card role.
+    compact_panel = re.sub(r'\s+', '', panel)
+    check('--pn-radius:var(--nv-radius-card);' in compact_panel
+          and '--pn-radius-sm:var(--nv-radius-card);' in compact_panel,
+          'panel card radius aliases resolve to the approved card role')
+    # The panel page frame uses the container, page padding and section gap roles.
+    check(re.search(r'\.panel-content\{[^}]*max-width:var\(--nv-content-max\)', compact_panel) is not None,
+          '.panel-content caps its width on the content container role')
+    check(re.search(r'\.panel-content\{[^}]*padding:var\(--nv-space-page\)', compact_panel) is not None,
+          '.panel-content page padding reads the page role')
+    check(re.search(r'\.panel-content\{[^}]*gap:var\(--nv-space-section\)', compact_panel) is not None,
+          '.panel-content section gap reads the section role')
+    # The KPI rows share one auto-fit grid and keep the odd-card span on phones only.
+    check(re.search(r'\.stat-grid[^{]*\{[^}]*grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,240px\),1fr\)\)',
+                    compact_panel) is not None,
+          'the KPI grid picks its columns from the available width (240px track minimum)')
+    odd_at = compact_panel.find('.stat-card:last-child:nth-child(odd)')
+    check(odd_at > 0 and compact_panel.rfind('@media', 0, odd_at) > 0
+          and 'max-width:767.98px' in compact_panel[compact_panel.rfind('@media', 0, odd_at):odd_at],
+          'the odd last card spans the row inside the phone breakpoint only')
+
     print('\napproved typography scale')
     scale = {'display': ('2.25rem', '1.3'), 'h1': ('2rem', '1.4'), 'h2': ('1.625rem', '1.45'),
              'h3': ('1.375rem', '1.5'), 'h4': ('1.25rem', '1.5'), 'h5': ('1.125rem', '1.55'),

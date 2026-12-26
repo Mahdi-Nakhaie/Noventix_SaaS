@@ -183,13 +183,23 @@ $rules = array_merge(
 $panel = 'body.is-panel:not(.is-admin)';
 $widths = [320, 375, 430, 768, 1024, 1366, 1440];
 
-// The panel's own measurements, from the same tokens the stylesheet uses.
+// The panel's own measurements, from the same tokens the stylesheet uses:
+// the approved 1200px container and the two approved page paddings (32px on
+// desktop, 16px below the 768px phone breakpoint).
 $sidebar = 268.0;
 function content_width(int $width): float {
     global $sidebar;
     $inline = $width > 1180 ? $width - $sidebar : (float)$width;
-    $padding = $width <= 640 ? 16.0 : min(36.0, max(20.0, 0.026 * $width));
-    return min(1280.0, $inline) - 2 * $padding;
+    $padding = $width < 768 ? 16.0 : 32.0;
+    return min(1200.0, $inline) - 2 * $padding;
+}
+
+// How many equal tracks an `auto-fit` grid with this minimum can place in the
+// available width: the browser fits as many `min` tracks plus gaps as it can,
+// and never goes below one column.
+function auto_fit_columns(float $available, float $minimum, float $gap): int {
+    if ($available < $minimum) return 1;
+    return (int)floor(($available + $gap) / ($minimum + $gap));
 }
 
 echo "the grid is painted by the page body, not by a section\n";
@@ -207,6 +217,82 @@ echo "the grid is painted by the page body, not by a section\n";
     ok(!preg_match('~z-index:\s*-\d~', $css), 'no layer is pushed behind the page with a negative z-index');
     ok(!preg_match('~\.pn-projects[^{]*::(before|after)[^{]*\{[^}]*position:\s*fixed~s', $css), 'no fixed pseudo-element is used as a background');
     ok((effective_any($rules, [$panel, 'body.is-panel'], 'overflow-x', 1366) ?? '') === 'clip', 'the page clips sideways overflow at the body');
+}
+
+echo "\nthe page sits on the approved container and padding\n";
+{
+    $max = resolve($rules, effective($rules, $panel.' .panel-content', 'max-width', 1366), 1366);
+    ok($max === '1200px', 'the page content is capped at the approved 1200px container');
+    foreach ([1440, 1366, 1024, 768] as $width) {
+        $pad = resolve($rules, effective($rules, $panel.' .panel-content', 'padding', $width), $width);
+        ok($pad === '32px', "{$width}px: the page keeps the approved 32px padding");
+        $gap = resolve($rules, effective($rules, $panel.' .panel-content', 'gap', $width), $width);
+        ok($gap === '40px', "{$width}px: sections keep the approved 40px gap");
+    }
+    foreach ([430, 375, 320] as $width) {
+        $pad = resolve($rules, effective($rules, $panel.' .panel-content', 'padding', $width), $width);
+        ok($pad === '16px', "{$width}px: a phone uses the approved 16px page padding");
+        $gap = resolve($rules, effective($rules, $panel.' .panel-content', 'gap', $width), $width);
+        ok($gap === '32px', "{$width}px: a phone uses the approved 32px section gap");
+    }
+}
+
+echo "\nthe compact figure rows share one responsive KPI grid\n";
+{
+    // Every small figure row (dashboard stats, progress figures, activity kinds,
+    // summary and panel facts) reads the same auto-fit rule: the track minimum
+    // decides the column count from the available width, so the same markup
+    // gives four on desktop, three or two on a tablet, two on a phone and one
+    // on the narrowest screens without a breakpoint per component.
+    $kpi = [
+        $panel.' .stat-grid',
+        $panel.' .gm-figures',
+        $panel.' .act-kinds',
+        $panel.' .gm-summary__facts',
+        $panel.' .gm-panel__facts',
+    ];
+    $expected = [320 => 1, 375 => 2, 430 => 2, 768 => 2, 1024 => 3, 1366 => 4, 1440 => 4];
+    foreach ($kpi as $selector) {
+        $desktop = effective($rules, $selector, 'grid-template-columns', 1366) ?? '';
+        ok(str_contains($desktop, 'auto-fit') && str_contains($desktop, 'min(100%, 240px)'),
+            "{$selector}: desktop tracks use the 240px KPI minimum");
+        $phone = effective($rules, $selector, 'grid-template-columns', 375) ?? '';
+        ok(str_contains($phone, 'auto-fit') && str_contains($phone, 'min(100%, 160px)'),
+            "{$selector}: a phone halves the track minimum to 160px");
+        ok(effective($rules, $selector, 'gap', 1366) === 'var(--nv-grid-row-gap) var(--nv-grid-gap)',
+            "{$selector}: gaps come from the approved grid tokens");
+        foreach ($widths as $width) {
+            $columns = effective($rules, $selector, 'grid-template-columns', $width) ?? '';
+            if (!preg_match('~min\(100%, (\d+)px\)~', $columns, $m)) {
+                ok(false, "{$width}px: {$selector} declares a clamped track minimum");
+                continue;
+            }
+            $gap = (float)px(resolve($rules, 'var(--nv-grid-gap)', $width) ?? '0px');
+            $count = auto_fit_columns(content_width($width), (float)$m[1], $gap);
+            ok($count === $expected[$width],
+                "{$width}px: {$selector} lays out {$expected[$width]} column(s) (got {$count})");
+        }
+    }
+}
+
+echo "\nan odd last card takes the full row only where two columns meet\n";
+{
+    // On a wider screen an odd card is simply one of the filled tracks; only
+    // the two-column phone row would otherwise leave a half-empty gap, so the
+    // spanning rule lives inside the phone breakpoint.
+    $odd = [
+        $panel.' .stat-card:last-child:nth-child(odd)',
+        $panel.' .gm-figure:last-child:nth-child(odd)',
+        $panel.' .act-kind:last-child:nth-child(odd)',
+        $panel.' .gm-summary__facts div:last-child:nth-child(odd)',
+        $panel.' .gm-panel__facts div:last-child:nth-child(odd)',
+    ];
+    foreach ($odd as $selector) {
+        ok(effective($rules, $selector, 'grid-column', 1366) === null,
+            "{$selector}: desktop keeps the last odd card as one track");
+        ok(effective($rules, $selector, 'grid-column', 375) === '1 / -1',
+            "{$selector}: a phone lets the odd last card span the row");
+    }
 }
 
 echo "\nthe hero arranges its three regions at every width\n";
