@@ -83,7 +83,7 @@ function support_center_page(array $u): void {
 
     echo '<main class="panel-content nv-sup" data-sup-root>';
     echo '<header class="sup-hero">';
-    echo '<div class="sup-hero__copy"><span class="sup-eyebrow">'.panel_icon('lifebuoy',16).'پشتیبانی حساب</span><h1>مرکز پشتیبانی</h1></div>';
+    echo '<div class="sup-hero__copy"><h1>مرکز پشتیبانی</h1></div>';
     echo '<div class="sup-hero__side">';
     echo '<div class="sup-total" data-sup-total><span>'.fa($counts===null ? '—' : $counts['total']).'</span><small>تیکت ثبت‌شده</small></div>';
     echo '<a class="btn btn-primary sup-new-btn" href="'.h(url('dashboard/support/new')).'">'.panel_icon('plus',18).'<span>تیکت جدید</span></a>';
@@ -115,7 +115,7 @@ function support_center_page(array $u): void {
     echo '<label class="sup-field sup-field--inline sup-field--sort"><span>مرتب‌سازی</span><select name="sort" class="nv-select" data-sup-autosubmit>';
     foreach (['activity'=>'آخرین فعالیت','created'=>'تاریخ ثبت','status'=>'وضعیت'] as $code=>$label) echo '<option value="'.h($code).'"'.($sort===$code?' selected':'').'>'.h($label).'</option>';
     echo '</select></label></div>';
-    echo '<div class="sup-toolbar__meta"><span>'.fa($list['total']).' نتیجه</span>';
+    echo '<div class="sup-toolbar__meta">';
     if ($status!=='' || $sort!=='activity') echo '<a class="sup-reset" href="'.h(url('dashboard/support')).'">بازنشانی</a>';
     echo '<noscript><button class="btn btn-small btn-outline" type="submit">اعمال</button></noscript>';
     echo '</div></form>';
@@ -132,7 +132,7 @@ function support_center_page(array $u): void {
     foreach ($list['items'] as $ticket) {
         $href=support_url((string)$ticket['public_id']);
         echo '<tr class="sup-row" data-href="'.h($href).'">';
-        echo '<td dir="ltr"><bdi class="sup-id">'.h($ticket['public_id']).'</bdi></td>';
+        echo '<td><bdi class="sup-id" dir="ltr">'.h($ticket['public_id']).'</bdi></td>';
         echo '<td><a class="sup-title" href="'.h($href).'">'.h($ticket['subject']).'</a></td>';
         echo '<td>'.support_category_chip((string)$ticket['category'],(string)$ticket['category_label']).'</td>';
         echo '<td><time datetime="'.h(support_iso((string)$ticket['created_at'])).'">'.h(support_datetime((string)$ticket['created_at'])).'</time></td>';
@@ -182,7 +182,7 @@ function support_new_page(array $u): void {
 
     echo '<main class="panel-content nv-sup sup-new" data-sup-new>';
     echo '<nav class="sup-crumb" aria-label="مسیر صفحه"><a href="'.h(url('dashboard/support')).'">'.panel_icon('chevron',15).'مرکز پشتیبانی</a><span aria-current="page">تیکت جدید</span></nav>';
-    echo '<header class="sup-hero sup-hero--compact"><div class="sup-hero__copy"><span class="sup-eyebrow">تیکت جدید</span><h1>ثبت درخواست پشتیبانی</h1><p>هرچه دقیق‌تر بنویسید، پاسخ سریع‌تر و دقیق‌تر می‌رسد.</p></div></header>';
+    echo '<header class="sup-hero sup-hero--compact"><div class="sup-hero__copy"><h1>ثبت درخواست پشتیبانی</h1><p>هرچه دقیق‌تر بنویسید، پاسخ سریع‌تر و دقیق‌تر می‌رسد.</p></div></header>';
 
     echo '<div class="sup-new__layout">';
     echo '<form class="sup-form" method="post" action="'.h(url('tickets/create')).'" data-sup-ticket-form novalidate enctype="multipart/form-data">';

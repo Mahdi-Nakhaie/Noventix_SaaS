@@ -381,6 +381,8 @@ body.is-panel:not(.is-admin) .panel-top {
    crumb gives back width instead of pushing the row past its own edge. */
 .pn-crumb__short { display: none; }
 
+body.is-panel:not(.is-admin) .pn-crumb { display: none; }
+
 .pn-top-actions {
   margin-inline-start: auto;
   display: flex;
@@ -6921,7 +6923,7 @@ body.is-panel:not(.is-admin) .pn-top-meta {
 
 .gm-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 285px), 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--nv-space-component);
   min-width: 0;
 }
@@ -7034,7 +7036,7 @@ body.is-panel:not(.is-admin) .pn-top-meta {
 .gm-card.is-in_progress .gm-card__status { background: var(--pn-brand-soft); color: var(--pn-brand); }
 
 .gm-card__title { margin: 0.15rem 0 0; font-size:var(--pn-text-title); font-weight:var(--font-weight-bold); line-height:var(--pn-lh-title); color: var(--pn-ink); }
-.gm-card__desc { margin: 0; font-size:var(--pn-text-body); line-height:var(--pn-lh-body); color: var(--pn-ink-2); }
+.gm-card__desc { margin: 0; font-size:var(--text-body-lg-size); line-height:var(--pn-lh-body); color: var(--pn-ink-2); }
 
 /* The criterion is a labelled block rather than an inline prefix: the label is
    always the same width, so every card's condition starts on the same line and
