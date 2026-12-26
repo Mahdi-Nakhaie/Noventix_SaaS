@@ -731,7 +731,7 @@
    قلمرو من — hero composition, growth rail and the vertical medal path
    ========================================================================== */
 
-.gmv--realm .gmv-hero { align-content: start; gap: var(--nv-s6); }
+.gmv--realm .gmv-hero { align-content: start; gap: var(--nv-s6); min-height: 0; }
 
 .gmv-hero__compose {
   position: relative;
@@ -993,13 +993,16 @@ p.gmp__top { margin: 0; padding: 0.7rem 0.9rem; border-radius: 14px; background:
    the left and the copy column on the right, as the design requires, while
    the copy text itself is RTL Persian. */
 .gmp__stage {
+  --gmp-art-size: clamp(80px, 10vw, 112px);
   display: flex;
-  align-items: stretch;
+  align-items: flex-start;
   gap: clamp(0.9rem, 2.2vw, 1.8rem);
   direction: ltr;
   padding-block: 0.45rem;
   min-inline-size: 0;
 }
+
+.gmp__stage.is-current { --gmp-art-size: clamp(88px, 11vw, 120px); }
 
 .gmp__medal {
   flex: none;
@@ -1010,7 +1013,7 @@ p.gmp__top { margin: 0; padding: 0.7rem 0.9rem; border-radius: 14px; background:
 }
 
 .gmp__art {
-  inline-size: clamp(80px, 10vw, 112px);
+  inline-size: var(--gmp-art-size);
   aspect-ratio: 1;
   display: grid;
   place-items: center;
@@ -1064,12 +1067,13 @@ p.gmp__top { margin: 0; padding: 0.7rem 0.9rem; border-radius: 14px; background:
 .gmp__copy {
   flex: 1 1 auto;
   min-inline-size: 0;
+  min-block-size: var(--gmp-art-size);
   direction: rtl;
   text-align: right;
   display: grid;
   align-content: center;
-  gap: 0.45rem;
-  padding-block: 0.35rem;
+  gap: 0.3rem;
+  padding-block: 0;
 }
 
 .gmp__top { display: flex; align-items: center; gap: 0.65rem; min-inline-size: 0; margin: 0; padding: 0; background: transparent; border-radius: 0; }
@@ -1092,15 +1096,15 @@ p.gmp__top { margin: 0; padding: 0.7rem 0.9rem; border-radius: 14px; background:
 
 .gmp__name {
   margin: 0;
-  font-size:var(--text-h1-size);
+  font-size:var(--text-h2-size);
   font-weight:var(--font-weight-bold);
-  line-height:var(--line-height-h2);
+  line-height:var(--line-height-h3);
   color: var(--pn-ink);
   background: transparent;
   overflow-wrap: anywhere;
 }
 
-.gmp__en { font-size:var(--text-body-lg-size); font-weight:var(--font-weight-semibold); letter-spacing:var(--letter-spacing-normal); color: var(--pn-muted); }
+.gmp__en { font-size:var(--text-body-size); font-weight:var(--font-weight-semibold); letter-spacing:var(--letter-spacing-normal); color: var(--pn-muted); }
 
 .gmp__status {
   display: inline-flex;
@@ -1110,7 +1114,7 @@ p.gmp__top { margin: 0; padding: 0.7rem 0.9rem; border-radius: 14px; background:
   inline-size: fit-content;
   padding: 0;
   background: transparent;
-  font-size:var(--text-body-lg-size);
+  font-size:var(--text-body-size);
   font-weight:var(--font-weight-bold);
   color: var(--pn-muted);
 }
@@ -1119,10 +1123,6 @@ p.gmp__top { margin: 0; padding: 0.7rem 0.9rem; border-radius: 14px; background:
 .gmp__stage.is-locked .gmp__order { background: var(--pn-line-soft); color: var(--pn-ink-2); }
 .gmp__stage.is-earned .gmp__status { color: var(--nv-gold-strong, #8a6100); }
 .gmp__stage.is-earned .gmp__art img { opacity: 0.94; }
-
-.gmp__stage.is-current .gmp__art {
-  inline-size: clamp(88px, 11vw, 120px);
-}
 
 .gmp__stage.is-current .gmp__art img { filter: drop-shadow(0 18px 30px rgba(106, 13, 173, 0.38)); }
 
@@ -1151,9 +1151,8 @@ p.gmp__top { margin: 0; padding: 0.7rem 0.9rem; border-radius: 14px; background:
 
 @media (max-width: 430px) {
   .gmp__medal { inline-size: 76px; }
-  .gmp__art { inline-size: 72px; }
-  .gmp__stage.is-current .gmp__art { inline-size: 80px; }
-  .gmp__stage { gap: 0.6rem; }
+  .gmp__stage { --gmp-art-size: 72px; gap: 0.6rem; }
+  .gmp__stage.is-current { --gmp-art-size: 80px; }
   .gmp__status { font-size:var(--text-body-size); }
 }
 
