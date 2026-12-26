@@ -90,3 +90,28 @@
   .ds-type-row { grid-template-columns: minmax(0, 1fr); gap: var(--nv-s1); }
   .ds-type-pair { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Card & grid specimen: the same auto-fit rule the panel's KPI rows read, so
+   the specimen shows the approved behaviour instead of a drawn imitation. */
+.ds-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: var(--nv-grid-row-gap) var(--nv-grid-gap);
+}
+.ds-radius-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nv-s3);
+  margin-block-start: var(--nv-s4);
+}
+.ds-radius-chip {
+  padding: var(--nv-s2) var(--nv-s3);
+  border: 1px solid var(--nv-border);
+  background: var(--nv-surface-2);
+  color: var(--nv-text-2);
+  font-size: var(--text-caption-size);
+}
+@media (max-width: 767.98px) {
+  .ds-kpi-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); }
+}

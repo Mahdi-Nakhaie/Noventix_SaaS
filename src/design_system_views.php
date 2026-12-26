@@ -187,6 +187,31 @@ function ds_showcase(): void {
         .'<div class="nv-ring" style="--value:35" role="img" aria-label="پیشرفت ۳۵ درصد"><span class="nv-ring__inner"><span class="nv-ring__value">۳۵٪</span><span class="nv-ring__label">پیشرفت</span></span></div>'
         .'</div></section>';
 
+    ds_section('ds-layout', 'کارت و گرید', 'چیدمان کارت‌های شاخص از عرض واقعی ستون‌ها پیروی می‌کند: حداقل‌عرض هر کارت ۲۴۰px است (در موبایل ۱۶۰px) و auto-fit تعداد ستون را خودش تعیین می‌کند — چهار ستون روی دسکتاپ، دو یا سه روی تبلت، دو روی موبایل و یک ستون در باریک‌ترین صفحه. کارت فرد فقط در همان موبایل دوستونی سراسر ردیف را می‌گیرد.');
+    echo '<div class="ds-kpi-grid">'
+        .'<div class="nv-metric"><span class="nv-metric__label">کارت شاخص ۱</span><span class="nv-metric__value">۱۲</span><span class="nv-metric__note">چهار ستون روی دسکتاپ</span></div>'
+        .'<div class="nv-metric"><span class="nv-metric__label">کارت شاخص ۲</span><span class="nv-metric__value">۳۴</span><span class="nv-metric__note">دو ستون روی موبایل</span></div>'
+        .'<div class="nv-metric"><span class="nv-metric__label">کارت شاخص ۳</span><span class="nv-metric__value">۵۶</span><span class="nv-metric__note">حداقل‌عرض ۲۴۰px</span></div>'
+        .'<div class="nv-metric"><span class="nv-metric__label">کارت شاخص ۴</span><span class="nv-metric__value">۷۸</span><span class="nv-metric__note">گپ از توکن گرید</span></div>'
+        .'</div>'
+        .'<div class="ds-radius-row" aria-label="شعاع‌های مصوب">'
+        .'<span class="ds-radius-chip" style="border-radius:var(--nv-radius-button)">دکمه ۸</span>'
+        .'<span class="ds-radius-chip" style="border-radius:var(--nv-radius-card)">کارت ۱۲</span>'
+        .'<span class="ds-radius-chip" style="border-radius:var(--nv-radius-card-lg)">کارت بزرگ ۱۶</span>'
+        .'<span class="ds-radius-chip" style="border-radius:var(--nv-radius-dropdown)">منو ۱۲</span>'
+        .'<span class="ds-radius-chip" style="border-radius:var(--nv-radius-tooltip)">راهنما ۶</span>'
+        .'<span class="ds-radius-chip" style="border-radius:var(--nv-radius-avatar)">آواتار</span>'
+        .'</div>'
+        .'<div class="nv-table-wrap" style="margin-block-start:var(--nv-s4)"><table class="nv-table"><caption class="nv-sr-only">نقش‌های فاصله و چیدمان</caption>'
+        .'<thead><tr><th scope="col">نقش</th><th scope="col">دسکتاپ</th><th scope="col">موبایل</th><th scope="col">توکن</th></tr></thead><tbody>'
+        .'<tr><td>فاصلهٔ صفحه</td><td class="nv-num">۳۲px</td><td class="nv-num">۱۶px</td><td dir="ltr"><code>--nv-space-page</code></td></tr>'
+        .'<tr><td>فاصلهٔ کارت</td><td class="nv-num">۲۰px</td><td class="nv-num">۱۶px</td><td dir="ltr"><code>--nv-space-card</code></td></tr>'
+        .'<tr><td>فاصلهٔ پنل</td><td class="nv-num">۲۴px</td><td class="nv-num">۱۶px</td><td dir="ltr"><code>--nv-space-panel</code></td></tr>'
+        .'<tr><td>فاصلهٔ بخش</td><td class="nv-num">۴۰px</td><td class="nv-num">۳۲px</td><td dir="ltr"><code>--nv-space-section</code></td></tr>'
+        .'<tr><td>فاصلهٔ جزء</td><td class="nv-num">۱۶px</td><td class="nv-num">۱۲px</td><td dir="ltr"><code>--nv-space-component</code></td></tr>'
+        .'<tr><td>گپ گرید</td><td class="nv-num">۲۴px / ۲۴px</td><td class="nv-num">۱۲px / ۱۶px</td><td dir="ltr"><code>--nv-grid-gap</code> / <code>--nv-grid-row-gap</code></td></tr>'
+        .'</tbody></table></div></section>';
+
     ds_section('ds-nav', 'ناوبری و چیدمان', 'زبانه، مسیر صفحه، صفحه‌بندی، جدول و ابزارهای کمکی.');
     echo '<div class="nv-tabs" role="tablist"><button class="nv-tab" role="tab" aria-selected="true">خلاصه</button><button class="nv-tab" role="tab" aria-selected="false">جزئیات</button><button class="nv-tab" role="tab" aria-selected="false">تاریخچه</button></div>'
         .'<nav class="nv-crumbs" aria-label="مسیر" style="margin-block:var(--nv-s3)"><a href="/dashboard">پنل</a><span aria-hidden="true">/</span><a href="/dashboard/workspace">میزکار</a><span aria-hidden="true">/</span><span aria-current="page">پروژهٔ نمونه</span></nav>'
