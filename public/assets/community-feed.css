@@ -51,9 +51,9 @@
 .cf-header h1 {
   margin: 0;
   color: var(--ink);
-  font-size: clamp(1.75rem, 3.4vw, 2.5rem);
-  line-height: 1.35;
-  letter-spacing: -0.015em;
+  font-size:var(--text-display-size);
+  line-height:var(--line-height-h1);
+  letter-spacing:var(--letter-spacing-normal);
 }
 
 .cf-header__actions {
@@ -71,8 +71,8 @@
   border: 1.5px solid transparent;
   border-radius: 12px;
   font: inherit;
-  font-size: 0.95rem;
-  font-weight: 800;
+  font-size:var(--text-body-lg-size);
+  font-weight:var(--font-weight-bold);
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
@@ -126,8 +126,8 @@
   border-radius: 9px;
   background: var(--cf-surface);
   color: var(--ink-2);
-  font-size: 1rem;
-  font-weight: 800;
+  font-size:var(--text-body-lg-size);
+  font-weight:var(--font-weight-bold);
   text-decoration: none;
   white-space: nowrap;
   overflow: hidden;
@@ -165,8 +165,8 @@
   border-radius: 9px;
   background: rgba(255, 255, 255, 0.85);
   color: var(--ink-2);
-  font-size: 0.9rem;
-  font-weight: 700;
+  font-size:var(--text-body-size);
+  font-weight:var(--font-weight-bold);
   text-decoration: none;
   transition: border-color var(--cf-duration) var(--cf-ease), color var(--cf-duration) var(--cf-ease), background-color var(--cf-duration) var(--cf-ease);
 }
@@ -184,8 +184,8 @@
   border-radius: 999px;
   background: rgba(40, 18, 62, 0.06);
   color: var(--muted);
-  font-size: 0.78rem;
-  font-weight: 800;
+  font-size:var(--text-caption-size);
+  font-weight:var(--font-weight-bold);
   font-variant-numeric: tabular-nums;
 }
 
@@ -219,8 +219,8 @@
   overflow: hidden;
   background: linear-gradient(145deg, #8b2fd8, var(--brand) 60%, #4e087f);
   color: #ffffff;
-  font-size: 1.3rem;
-  font-weight: 800;
+  font-size:var(--text-h4-size);
+  font-weight:var(--font-weight-bold);
   text-decoration: none;
   box-shadow: 0 0 0 3px #ffffff, 0 0 0 4px rgba(106, 13, 173, 0.16), 0 12px 24px -16px rgba(106, 13, 173, 0.7);
   transition: transform var(--cf-duration) var(--cf-ease), box-shadow var(--cf-duration) var(--cf-ease);
@@ -280,13 +280,13 @@
   align-items: center;
   gap: 0.4rem 0.6rem;
   margin-block-end: 0.55rem;
-  font-size: 0.94rem;
+  font-size:var(--text-body-lg-size);
 }
 
 .cf-post__author {
   color: var(--ink);
-  font-weight: 800;
-  font-size: 1.06rem;
+  font-weight:var(--font-weight-bold);
+  font-size:var(--text-body-lg-size);
   text-decoration: none;
 }
 
@@ -298,24 +298,24 @@
   border-radius: 999px;
   background: var(--brand-soft);
   color: var(--brand-2);
-  font-size: 0.76rem;
-  font-weight: 800;
+  font-size:var(--text-caption-size);
+  font-weight:var(--font-weight-bold);
   white-space: nowrap;
 }
 
 .cf-post__date {
   margin-inline-start: auto;
   color: var(--muted);
-  font-size: 0.86rem;
-  font-weight: 600;
+  font-size:var(--text-body-size);
+  font-weight:var(--font-weight-semibold);
   white-space: nowrap;
 }
 
 .cf-post__title {
   margin: 0 0 0.45rem;
-  font-size: clamp(1.18rem, 2vw, 1.38rem);
-  line-height: 1.6;
-  letter-spacing: -0.01em;
+  font-size:var(--text-h3-size);
+  line-height:var(--line-height-h6);
+  letter-spacing:var(--letter-spacing-normal);
 }
 
 .cf-post__title a {
@@ -330,8 +330,8 @@
 .cf-post__body {
   margin: 0;
   color: var(--ink-2);
-  font-size: clamp(1rem, 1.15vw, 1.07rem);
-  line-height: 2.05;
+  font-size:var(--text-h5-size);
+  line-height:var(--line-height-body);
   white-space: pre-line;
   text-wrap: pretty;
 }
@@ -352,8 +352,8 @@
   min-block-size: 28px;
   padding: 0.1rem 0.65rem;
   border-radius: 999px;
-  font-size: 0.8rem;
-  font-weight: 800;
+  font-size:var(--text-body-sm-size);
+  font-weight:var(--font-weight-bold);
   white-space: nowrap;
 }
 
@@ -399,8 +399,8 @@
   background: transparent;
   color: var(--ink-2);
   font: inherit;
-  font-size: 0.92rem;
-  font-weight: 700;
+  font-size:var(--text-body-size);
+  font-weight:var(--font-weight-bold);
   text-decoration: none;
   cursor: pointer;
   transition: background-color var(--cf-duration) var(--cf-ease), color var(--cf-duration) var(--cf-ease), border-color var(--cf-duration) var(--cf-ease);
@@ -427,8 +427,8 @@
 
 .cf-post__open {
   color: var(--brand);
-  font-size: 0.9rem;
-  font-weight: 800;
+  font-size:var(--text-body-size);
+  font-weight:var(--font-weight-bold);
   text-decoration: none;
   white-space: nowrap;
 }
@@ -458,21 +458,21 @@
   border: 1px solid var(--brand-line);
   background: var(--brand-soft);
   color: var(--brand);
-  font-size: 1.3rem;
+  font-size:var(--text-h4-size);
 }
 
 .cf-state h2 {
   margin: 0 0 0.5rem;
-  font-size: clamp(1.1rem, 2vw, 1.3rem);
-  line-height: 1.6;
+  font-size:var(--text-h4-size);
+  line-height:var(--line-height-h6);
 }
 
 .cf-state p {
   margin: 0 auto 1.1rem;
   max-inline-size: 46ch;
   color: var(--ink-2);
-  font-size: 1rem;
-  line-height: 1.95;
+  font-size:var(--text-body-lg-size);
+  line-height:var(--line-height-body);
 }
 
 .cf-state__actions {
@@ -492,19 +492,19 @@
   border-radius: 12px;
   background: var(--brand);
   color: #ffffff;
-  font-weight: 800;
+  font-weight:var(--font-weight-bold);
   text-decoration: none;
   transition: background-color var(--cf-duration) var(--cf-ease);
 }
 
 .cf-state__btn:hover { background: var(--brand-2); }
 
-.cf-state__link { color: var(--brand); font-weight: 800; text-decoration: none; }
+.cf-state__link { color: var(--brand); font-weight:var(--font-weight-bold); text-decoration: none; }
 .cf-state__link:hover { text-decoration: underline; }
 
 .cf-state--end { padding-block: 1.4rem; border-style: solid; }
-.cf-state--end h2 { font-size: 1.02rem; }
-.cf-state--end p { margin-block-end: 0.9rem; font-size: 0.94rem; }
+.cf-state--end h2 { font-size:var(--text-h6-size); }
+.cf-state--end p { margin-block-end: 0.9rem; font-size:var(--text-body-lg-size); }
 
 /* ---- Load more ---------------------------------------------------------- */
 .cf-more {
@@ -529,8 +529,8 @@
   margin: 0;
   min-block-size: 1.5rem;
   color: var(--muted);
-  font-size: 0.9rem;
-  font-weight: 600;
+  font-size:var(--text-body-size);
+  font-weight:var(--font-weight-semibold);
 }
 
 .cf-more__status.is-error { color: #a3231f; }
@@ -543,8 +543,8 @@
   background: #ffffff;
   color: var(--brand-2);
   font: inherit;
-  font-size: 0.9rem;
-  font-weight: 800;
+  font-size:var(--text-body-size);
+  font-weight:var(--font-weight-bold);
   cursor: pointer;
 }
 
@@ -609,11 +609,11 @@
     min-inline-size: 8.5rem;
     min-block-size: 46px;
     padding: 0.5rem 1rem;
-    font-size: 0.94rem;
+    font-size:var(--text-body-lg-size);
     border-radius: 9px;
   }
   .cf-filters { gap: 0.45rem; }
-  .cf-chip { min-block-size: 44px; padding: 0.45rem 1rem; font-size: 0.92rem; }
+  .cf-chip { min-block-size: 44px; padding: 0.45rem 1rem; font-size:var(--text-body-size); }
 
   /* The avatar moves inside the card, beside the author's name: the bubble
      takes the full width, and the initial stays legible at a smaller size. */
@@ -626,7 +626,7 @@
     inline-size: 34px;
     block-size: 34px;
     margin: 0;
-    font-size: 0.88rem;
+    font-size:var(--text-body-size);
     box-shadow: none;
   }
   .cf-post__avatar:hover, .cf-post__avatar:focus-visible { transform: none; box-shadow: none; }
@@ -635,7 +635,7 @@
   .cf-post__meta { align-items: center; }
   .cf-post__date { margin-inline-start: 0; }
   .cf-post__actions { gap: 0.35rem 0.45rem; margin-block-start: 0.8rem; }
-  .cf-action { padding: 0.35rem 0.6rem; font-size: 0.9rem; }
+  .cf-action { padding: 0.35rem 0.6rem; font-size:var(--text-body-size); }
 
   /* On a phone the row becomes three lines: the counts, then the relationship
      and the report side by side, then the full-post link as one wide button. */
@@ -663,8 +663,8 @@
     padding: 0.7rem 1rem;
     border: 1px solid var(--cf-border);
     border-radius: 10px;
-    font-size: 0.95rem;
-    font-weight: 800;
+    font-size:var(--text-body-lg-size);
+    font-weight:var(--font-weight-bold);
     text-align: center;
     display: flex;
     align-items: center;
@@ -717,9 +717,9 @@
   border-radius: 999px;
   background: rgba(106, 13, 173, 0.08);
   color: #4b0a7a;
-  font-size: 0.72rem;
-  font-weight: 700;
-  line-height: 1.9;
+  font-size:var(--text-caption-size);
+  font-weight:var(--font-weight-bold);
+  line-height:var(--line-height-body);
 }
 
 .cf-post.is-admin .cf-post__bubble { border-color: rgba(106, 13, 173, 0.26); }

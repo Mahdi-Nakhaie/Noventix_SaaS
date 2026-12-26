@@ -8,8 +8,26 @@ declare(strict_types=1);
 
 function ds_swatch(string $name, string $token, string $hex): void {
     echo '<div class="nv-metric"><span class="nv-metric__label">'.h($name).'</span>'
-        .'<span class="nv-metric__value" style="font-size:.9rem" dir="ltr">'.h($hex).'</span>'
+        .'<span class="nv-metric__value" style="font-size:var(--text-body-size)" dir="ltr">'.h($hex).'</span>'
         .'<span class="nv-metric__note" dir="ltr">var('.h($token).')</span></div>';
+}
+
+/* One weight of Estedad, rendered through the weight helper class so the
+   specimen reads the same token the product reads. */
+function ds_weight_row(string $name, string $weight, string $class): void {
+    echo '<div class="ds-type-row">'
+        .'<span class="ds-type-row__label" dir="ltr">'.h($name.' '.$weight).'</span>'
+        .'<p class="nv-type-h4 '.h($class).'">نوونتیکس؛ تایپوگرافی فارسی و English 123</p>'
+        .'<span class="nv-type-caption" dir="ltr">var(--font-weight-'.h(strtolower($name)).')</span>'
+        .'</div>';
+}
+
+/* One scale level: sample rendered with its own semantic class, spec beside it. */
+function ds_scale_row(string $label, string $class, string $desktop, string $weight, string $lh, string $mobile): void {
+    echo '<tr><th scope="row" dir="ltr">'.h($label).'</th>'
+        .'<td><span class="'.h($class).'">'.h($label).' — نمونهٔ متن</span></td>'
+        .'<td dir="ltr">'.h($desktop).'</td><td dir="ltr">'.h($weight).'</td>'
+        .'<td dir="ltr">'.h($lh).'</td><td dir="ltr">'.h($mobile).'</td></tr>';
 }
 
 function ds_section(string $id, string $title, string $lead): void {
@@ -50,6 +68,69 @@ function ds_showcase(): void {
         .'<p class="nv-type-caption" style="margin:0">توضیح کوچک یا فراداده</p>'
         .'<p class="nv-type-code" style="margin:0">python -c "print(21 * 2)"</p>'
         .'<p class="nv-type-body" style="margin:0" dir="ltr"><code>noventix.ir/dashboard/workspace</code> یک شناسهٔ LTR در متن فارسی است.</p>'
+        .'</div></section>';
+
+    ds_section('ds-type-fonts', 'وزن‌های فونت Estedad', 'پنج وزن مصوب و فایل واقعی هر کدام؛ هر نمونه با کلاس وزن خودش رندر می‌شود تا با محصول یکی باشد.');
+    foreach ([['Regular', '400', 'nv-weight-regular'], ['Medium', '500', 'nv-weight-medium'],
+              ['SemiBold', '600', 'nv-weight-semibold'], ['Bold', '700', 'nv-weight-bold'],
+              ['Black', '900', 'nv-weight-black']] as [$name, $weight, $class]) {
+        ds_weight_row($name, $weight, $class);
+    }
+    echo '<p class="nv-field__hint">هر پنج وزن از فایل واقعی خودشان در typography.css اعلام شده‌اند و وزن مصنوعی ساخته نمی‌شود. وزن Black (۹۰۰) فقط برای عناوین نمایشی و تأکید ویژه به کار می‌رود و جای ۶۰۰ یا ۷۰۰ را نمی‌گیرد.</p></section>';
+
+    ds_section('ds-type-scale', 'مقیاس تایپوگرافی', 'مقیاس مصوب دسکتاپ و موبایل؛ هر ردیف با کلاس معنایی همان سطح رندر می‌شود. ارتفاع خط و وزن موبایل مطابق دسکتاپ می‌ماند.');
+    echo '<div class="nv-table-wrap"><table class="nv-table"><caption class="nv-sr-only">مقیاس تایپوگرافی</caption><thead><tr>'
+        .'<th scope="col">سطح</th><th scope="col">نمونه</th><th scope="col">دسکتاپ</th><th scope="col">وزن</th><th scope="col">ارتفاع خط</th><th scope="col">موبایل</th>'
+        .'</tr></thead><tbody>';
+    foreach ([
+        ['Display', 'nv-type-display', '36px / 2.25rem', '700', '1.3', '32px'],
+        ['H1', 'nv-type-h1', '32px / 2rem', '700', '1.4', '28px'],
+        ['H2', 'nv-type-h2', '26px / 1.625rem', '700', '1.45', '24px'],
+        ['H3', 'nv-type-h3', '22px / 1.375rem', '600', '1.5', '21px'],
+        ['H4', 'nv-type-h4', '20px / 1.25rem', '600', '1.5', '19px'],
+        ['H5', 'nv-type-h5', '18px / 1.125rem', '600', '1.55', '17px'],
+        ['H6', 'nv-type-h6', '16px / 1rem', '600', '1.6', '15px'],
+        ['Body Large', 'nv-type-body-lg', '16px / 1rem', '400', '1.8', '16px'],
+        ['Body', 'nv-type-body', '14px / 0.875rem', '400', '1.8', '14px'],
+        ['Body Small', 'nv-type-body-sm', '13px / 0.8125rem', '400', '1.7', '13px'],
+        ['Caption', 'nv-type-caption', '12px / 0.75rem', '400', '1.6', '12px'],
+        ['Overline', 'nv-type-overline', '11px / 0.6875rem', '600', '1.5', '11px'],
+    ] as [$label, $class, $desktop, $weight, $lh, $mobile]) {
+        ds_scale_row($label, $class, $desktop, $weight, $lh, $mobile);
+    }
+    echo '</tbody></table></div><div class="ds-type-pair">'
+        .'<div class="ds-type-frame"><span class="ds-type-frame__label">دسکتاپ</span>'
+        .'<p class="nv-type-h2">عنوان بخش در دسکتاپ</p><p class="nv-type-body">متن بدنه در عرض دسکتاپ با ارتفاع خط 1.8 خوانده می‌شود.</p></div>'
+        .'<div class="ds-type-frame" data-type-scale="mobile"><span class="ds-type-frame__label">موبایل</span>'
+        .'<p class="nv-type-h2">عنوان بخش در موبایل</p><p class="nv-type-body">اندازه‌های تیترها کوچک‌تر می‌شوند و وزن و ارتفاع خط ثابت می‌مانند.</p></div>'
+        .'</div></section>';
+
+    ds_section('ds-type-components', 'تایپوگرافی اجزا', 'هر جزء همان کلاس واقعی محصول را دارد؛ اندازه و وزن از توکن‌های جزء می‌آید.');
+    echo '<div class="nv-stack">'
+        .'<div class="nv-row"><button type="button" class="nv-btn nv-btn--primary">دکمهٔ اصلی ۱۴/۶۰۰</button>'
+        .'<button type="button" class="nv-btn nv-btn--secondary nv-btn--sm">دکمهٔ کوچک</button>'
+        .'<span class="nv-badge nv-badge--brand">نشان ۱۲/۶۰۰</span>'
+        .'<span class="nv-tooltip"><button type="button" class="nv-btn nv-btn--ghost nv-btn--sm" aria-describedby="ds-type-tip">راهنمای شناور</button><span role="tooltip" id="ds-type-tip">متن راهنما ۱۲/۴۰۰</span></span></div>'
+        .'<div class="nv-grid-auto">'
+        .'<div class="nv-card nv-card--tight"><p class="nv-card__title">عنوان کارت ۱۸/۶۰۰</p><p class="nv-card__body">متن کارت با اندازهٔ Body و ارتفاع خط 1.8؛ عنوان و متن از یک سلسله‌مراتب می‌آیند.</p></div>'
+        .'<div class="nv-field"><label class="nv-field__label" for="ds-type-input">برچسب فیلد ۱۳/۵۰۰</label>'
+        .'<input class="nv-input" id="ds-type-input" value="متن ورودی ۱۴/۴۰۰" aria-describedby="ds-type-help">'
+        .'<span class="nv-field__hint" id="ds-type-help">متن راهنما ۱۲/۴۰۰</span></div>'
+        .'</div>'
+        .'<div class="nv-tabs" role="tablist"><button class="nv-tab" role="tab" aria-selected="true">ناوبری ۱۴/۵۰۰</button><button class="nv-tab" role="tab" aria-selected="false">بخش دوم</button></div>'
+        .'<div class="nv-table-wrap"><table class="nv-table"><caption class="nv-sr-only">نمونهٔ سرستون و سلول</caption>'
+        .'<thead><tr><th scope="col">سرستون جدول ۱۳/۶۰۰</th><th scope="col">مقدار</th></tr></thead>'
+        .'<tbody><tr><td>سلول جدول ۱۴/۴۰۰</td><td class="nv-num">۲۴</td></tr></tbody></table></div>'
+        .'</div></section>';
+
+    ds_section('ds-type-language', 'نمونه‌های زبانی', 'فارسی، انگلیسی، متن ترکیبی، ارقام و علائم؛ جهت متن فقط جایی عوض می‌شود که محتوا LTR است.');
+    echo '<div class="nv-stack">'
+        .'<p class="nv-type-body" style="margin:0">متن فارسی: حروف به‌درستی به هم متصل می‌شوند و فاصلهٔ حروف صفر است تا اتصال نشکند.</p>'
+        .'<p class="nv-type-body" dir="ltr" style="margin:0;text-align:start">English sample: The quick brown fox jumps over the lazy dog, 0123456789.</p>'
+        .'<p class="nv-type-body" style="margin:0">ترکیب فارسی و English در یک جمله با <code class="nv-type-code">noventix.ir</code> و <bdi dir="ltr">v1.2.3</bdi> بدون به‌هم‌ریختگی جهت.</p>'
+        .'<p class="nv-type-body" style="margin:0">ارقام فارسی: ۱۲۳۴۵۶۷۸۹۰ — ارقام لاتین: <span dir="ltr">0123456789</span></p>'
+        .'<p class="nv-type-body" style="margin:0">علائم نگارشی: «نقل‌قول»، پرسش؟ علامت تعجب! ویرگول، نقطه‌ویرگول؛ دو نقطه: پرانتز (نمونه).</p>'
+        .'<p class="nv-type-overline" dir="ltr" style="margin:0">OVERLINE LABEL 11/600</p>'
         .'</div></section>';
 
     ds_section('ds-buttons', 'دکمه‌ها', 'پنج گونه، سه اندازه، و حالت‌های تعاملی؛ در هر ناحیه فقط یک دکمهٔ اصلی.');

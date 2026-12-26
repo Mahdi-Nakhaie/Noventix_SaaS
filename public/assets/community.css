@@ -54,8 +54,8 @@
   border-radius: 999px;
   background: var(--brand-soft);
   color: var(--brand-2);
-  font-size: 0.9rem;
-  font-weight: 700;
+  font-size:var(--text-body-size);
+  font-weight:var(--font-weight-bold);
 }
 
 .cm-eyebrow__dot {
@@ -67,13 +67,13 @@
 }
 
 .cm-hero .lp-hero__title {
-  font-size: clamp(2.05rem, 4.4vw, 3.45rem);
-  line-height: 1.32;
+  font-size:var(--text-display-size);
+  line-height:var(--line-height-display);
 }
 
 .cm-hero .lp-hero__lede {
   max-inline-size: 42ch;
-  font-size: clamp(1rem, 1.45vw, 1.12rem);
+  font-size:var(--text-h5-size);
 }
 
 .cm-hero__visual { align-self: center; }
@@ -101,7 +101,7 @@
 
 .cm-purpose__intro { min-inline-size: 0; }
 
-.cm-purpose__intro .lp__title { font-size: clamp(1.7rem, 3.4vw, 2.6rem); }
+.cm-purpose__intro .lp__title { font-size:var(--text-display-size); }
 
 .cm-link {
   display: inline-flex;
@@ -111,8 +111,8 @@
   padding-block-end: 0.25rem;
   border-block-end: 1px solid var(--brand-line);
   color: var(--brand);
-  font-size: 1rem;
-  font-weight: 800;
+  font-size:var(--text-body-lg-size);
+  font-weight:var(--font-weight-bold);
   text-decoration: none;
   transition: color 200ms ease, border-color 200ms ease;
 }
@@ -150,8 +150,8 @@
   border: 1px solid var(--brand-line);
   background: var(--brand-soft);
   color: var(--brand);
-  font-size: 0.95rem;
-  font-weight: 800;
+  font-size:var(--text-body-lg-size);
+  font-weight:var(--font-weight-bold);
   transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease;
 }
 
@@ -163,16 +163,16 @@
 
 .cm-purpose__item h3 {
   margin: 0 0 0.3rem;
-  font-size: 1.12rem;
-  line-height: 1.7;
+  font-size:var(--text-h5-size);
+  line-height:var(--line-height-body-sm);
   color: var(--ink);
 }
 
 .cm-purpose__item p {
   margin: 0;
   color: var(--ink-2);
-  font-size: 0.98rem;
-  line-height: 1.95;
+  font-size:var(--text-body-lg-size);
+  line-height:var(--line-height-body);
   text-wrap: pretty;
 }
 
@@ -236,16 +236,16 @@
 
 .cm-feature h3 {
   margin: 0;
-  font-size: 1.16rem;
-  line-height: 1.65;
+  font-size:var(--text-h5-size);
+  line-height:var(--line-height-h6);
   color: var(--ink);
 }
 
 .cm-feature p {
   margin: 0;
   color: var(--ink-2);
-  font-size: 0.98rem;
-  line-height: 1.95;
+  font-size:var(--text-body-lg-size);
+  line-height:var(--line-height-body);
   text-wrap: pretty;
 }
 
@@ -304,8 +304,8 @@
   border: 2px solid var(--brand-line);
   background: #ffffff;
   color: var(--brand);
-  font-size: 1rem;
-  font-weight: 800;
+  font-size:var(--text-body-lg-size);
+  font-weight:var(--font-weight-bold);
   box-shadow: 0 10px 22px -16px rgba(40, 18, 62, 0.55);
   transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease;
 }
@@ -318,16 +318,16 @@
 
 .cm-timeline__item h3 {
   margin: 0 0 0.3rem;
-  font-size: 1.16rem;
-  line-height: 1.65;
+  font-size:var(--text-h5-size);
+  line-height:var(--line-height-h6);
   color: var(--ink);
 }
 
 .cm-timeline__item p {
   margin: 0;
   color: var(--ink-2);
-  font-size: 1rem;
-  line-height: 1.95;
+  font-size:var(--text-body-lg-size);
+  line-height:var(--line-height-body);
   text-wrap: pretty;
 }
 
@@ -350,15 +350,15 @@
 
 @media (max-width: 640px) {
   .cm-hero { padding-block: 1.6rem 2.2rem; }
-  .cm-hero .lp-hero__title { font-size: 1.78rem; }
-  .cm-hero .lp-hero__lede { font-size: 0.98rem; }
+  .cm-hero .lp-hero__title { font-size:var(--text-h2-size); }
+  .cm-hero .lp-hero__lede { font-size:var(--text-h6-size); }
   .cm-hero .lp-hero__actions .lp__btn { flex: 1 1 100%; }
   .cm-hero .lp-scene.scene-ready { opacity: 0.22; }
   .cm-features__grid { grid-template-columns: minmax(0, 1fr); }
   .cm-purpose__item { grid-template-columns: 36px minmax(0, 1fr); gap: 0.8rem; }
-  .cm-purpose__num { inline-size: 34px; block-size: 34px; border-radius: 10px; font-size: 0.85rem; }
+  .cm-purpose__num { inline-size: 34px; block-size: 34px; border-radius: 10px; font-size:var(--text-body-size); }
   .cm-timeline__item { grid-template-columns: 40px minmax(0, 1fr); gap: 0.85rem; }
-  .cm-timeline__num { inline-size: 40px; block-size: 40px; font-size: 0.9rem; }
+  .cm-timeline__num { inline-size: 40px; block-size: 40px; font-size:var(--text-body-size); }
   .cm-timeline::before { inset-inline-start: 19px; }
 }
 

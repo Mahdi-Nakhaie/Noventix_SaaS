@@ -129,7 +129,11 @@ async function test(name, fn) {
     assert.ok(code, 'a code specimen exists');
     // The rule lives in the stylesheet, so every code specimen is covered
     // without each one repeating dir="ltr"; the markup may also set it.
-    const css = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'assets', 'design-system.css'), 'utf8');
+    // The semantic levels live in typography.css, which loads with every page;
+    // component rules stay in design-system.css. Read both as the browser does.
+    const css = ['design-system.css', 'typography.css']
+      .map(name => fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'assets', name), 'utf8'))
+      .join('\n');
     const rule = /\.nv-type-code\{[^}]*direction:ltr/.test(css);
     assert.ok(rule || code.getAttribute('dir') === 'ltr', 'code is explicitly LTR');
     assert.ok(/\.nv-input--ltr\{[^}]*direction:ltr/.test(css), 'LTR inputs are explicit too');

@@ -43,16 +43,16 @@ body.is-panel:not(.is-admin) .as-card__head--row h2 { margin: 0; }
 
 body.is-panel:not(.is-admin) .as-card__head h2 {
   margin: 2px 0 0;
-  font-size: 1.15rem;
-  line-height: 1.55;
+  font-size:var(--text-h5-size);
+  line-height:var(--line-height-h5);
 }
 
 body.is-panel:not(.is-admin) .as-card__head p {
   margin: var(--nv-s1) 0 0;
   max-inline-size: 60ch;
   color: var(--pn-muted);
-  font-size: 0.92rem;
-  line-height: 1.75;
+  font-size:var(--text-body-size);
+  line-height:var(--line-height-body-sm);
 }
 
 body.is-panel:not(.is-admin) .as-card__actions { margin-block-start: var(--nv-s4); }
@@ -61,10 +61,10 @@ body.is-panel:not(.is-admin) .as-card__actions { margin-block-start: var(--nv-s4
 body.is-panel:not(.is-admin) .as-card .pp-btn {
   min-block-size: 48px;
   padding: 0.7rem 1.5rem;
-  font-size: 0.95rem;
+  font-size:var(--text-body-lg-size);
 }
 
-body.is-panel:not(.is-admin) .as-card .pp-btn--sm { min-block-size: 44px; padding: 0.55rem 1.15rem; font-size: 0.9rem; }
+body.is-panel:not(.is-admin) .as-card .pp-btn--sm { min-block-size: 44px; padding: 0.55rem 1.15rem; font-size:var(--text-body-size); }
 
 /* --- Profile image card --------------------------------------------------- */
 /* The current picture sits on the right, the edit action on the left. */
@@ -82,7 +82,7 @@ body.is-panel:not(.is-admin) .as-photo__action { display: flex; }
 body.is-panel:not(.is-admin) .as-avatar {
   inline-size: 96px;
   block-size: 96px;
-  font-size: 2.25rem;
+  font-size:var(--text-display-size);
 }
 
 /* Facts: a compact definition list. The stacked variant is the "اشتراک من"
@@ -117,14 +117,14 @@ body.is-panel:not(.is-admin) .as-facts--stack > div:first-child { padding-block-
 
 body.is-panel:not(.is-admin) .as-facts dt {
   color: var(--pn-muted);
-  font-size: 0.9rem;
+  font-size:var(--text-body-size);
 }
 
 body.is-panel:not(.is-admin) .as-facts dd {
   margin: 2px 0 0;
   color: var(--pn-ink);
-  font-size: 0.98rem;
-  font-weight: 600;
+  font-size:var(--text-body-lg-size);
+  font-weight:var(--font-weight-semibold);
   overflow-wrap: anywhere;
 }
 
@@ -152,14 +152,14 @@ body.is-panel:not(.is-admin) .as-field {
 
 body.is-panel:not(.is-admin) .as-field > span {
   color: var(--pn-ink);
-  font-size: 0.95rem;
-  font-weight: 600;
+  font-size:var(--text-body-lg-size);
+  font-weight:var(--font-weight-semibold);
 }
 
 body.is-panel:not(.is-admin) .as-field > small {
   color: var(--pn-muted);
-  font-size: 0.9rem;
-  line-height: 1.7;
+  font-size:var(--text-body-size);
+  line-height:var(--line-height-body-sm);
 }
 
 body.is-panel:not(.is-admin) .as-form__message {
@@ -169,8 +169,8 @@ body.is-panel:not(.is-admin) .as-form__message {
   border: 1px solid var(--nv-info-line);
   background: var(--nv-info-soft);
   color: var(--nv-info);
-  font-size: 0.9rem;
-  line-height: 1.7;
+  font-size:var(--text-body-size);
+  line-height:var(--line-height-body-sm);
 }
 
 body.is-panel:not(.is-admin) .as-form__message[hidden] { display: none; }
@@ -191,8 +191,8 @@ body.is-panel:not(.is-admin) .as-link {
   border-radius: var(--nv-r-md);
   background: var(--nv-surface-2);
   color: var(--pn-ink);
-  font-size: 0.95rem;
-  font-weight: 600;
+  font-size:var(--text-body-lg-size);
+  font-weight:var(--font-weight-semibold);
   text-decoration: none;
   transition: border-color var(--pn-mo-hover) var(--pn-mo-ease), background-color var(--pn-mo-hover) var(--pn-mo-ease), color var(--pn-mo-hover) var(--pn-mo-ease);
 }
@@ -200,7 +200,7 @@ body.is-panel:not(.is-admin) .as-link {
 body.is-panel:not(.is-admin) .as-link::after {
   content: "←";
   color: var(--pn-muted);
-  font-weight: 400;
+  font-weight:var(--font-weight-regular);
   transition: transform var(--pn-mo-hover) var(--pn-mo-ease), color var(--pn-mo-hover) var(--pn-mo-ease);
 }
 
@@ -231,8 +231,8 @@ body.is-panel:not(.is-admin) .as-link--button:hover svg { color: inherit; }
 body.is-panel:not(.is-admin) .as-note {
   margin: var(--nv-s3) 0 0;
   color: var(--pn-muted);
-  font-size: 0.9rem;
-  line-height: 1.8;
+  font-size:var(--text-body-size);
+  line-height:var(--line-height-body);
 }
 
 /* --- Danger card (delete the account) ------------------------------------ */
@@ -287,8 +287,8 @@ body.is-panel:not(.is-admin) .as-editor__pick {
 body.is-panel:not(.is-admin) .as-editor__pick:hover { border-color: var(--pn-brand); }
 body.is-panel:not(.is-admin) .as-editor__pick svg { flex: none; color: var(--pn-brand); }
 body.is-panel:not(.is-admin) .as-editor__pick span { display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; }
-body.is-panel:not(.is-admin) .as-editor__pick strong { font-size: 1rem; font-weight: 700; }
-body.is-panel:not(.is-admin) .as-editor__pick small { color: var(--pn-muted); font-size: 0.9rem; line-height: 1.7; }
+body.is-panel:not(.is-admin) .as-editor__pick strong { font-size:var(--text-body-lg-size); font-weight:var(--font-weight-bold); }
+body.is-panel:not(.is-admin) .as-editor__pick small { color: var(--pn-muted); font-size:var(--text-body-size); line-height:var(--line-height-body-sm); }
 
 body.is-panel:not(.is-admin) .as-editor__pick:focus-within { outline: 2px solid var(--pn-brand); outline-offset: 2px; }
 
@@ -367,7 +367,7 @@ body.is-panel:not(.is-admin) .as-editor__preview {
   background: var(--nv-surface-2);
 }
 
-body.is-panel:not(.is-admin) .as-editor__preview span { color: var(--pn-muted); font-size: 0.9rem; }
+body.is-panel:not(.is-admin) .as-editor__preview span { color: var(--pn-muted); font-size:var(--text-body-size); }
 
 body.is-panel:not(.is-admin) .as-editor__preview canvas {
   inline-size: 96px;
@@ -380,7 +380,7 @@ body.is-panel:not(.is-admin) .as-editor__preview canvas {
 body.is-panel:not(.is-admin) .as-editor__controls { display: flex; flex-direction: column; gap: var(--nv-s3); }
 
 body.is-panel:not(.is-admin) .as-zoom { display: flex; flex-direction: column; gap: 6px; }
-body.is-panel:not(.is-admin) .as-zoom > label { color: var(--pn-ink); font-size: 0.9rem; font-weight: 600; }
+body.is-panel:not(.is-admin) .as-zoom > label { color: var(--pn-ink); font-size:var(--text-body-size); font-weight:var(--font-weight-semibold); }
 
 body.is-panel:not(.is-admin) .as-zoom__row { display: flex; align-items: center; gap: var(--nv-s2); }
 
@@ -403,9 +403,9 @@ body.is-panel:not(.is-admin) .as-tool {
   border-radius: var(--nv-r-md);
   background: var(--nv-surface-1);
   color: var(--pn-ink);
-  font-size: 1.25rem;
-  font-weight: 700;
-  line-height: 1;
+  font-size:var(--text-h4-size);
+  font-weight:var(--font-weight-bold);
+  line-height:1;
   cursor: pointer;
   transition: border-color var(--pn-mo-hover) var(--pn-mo-ease), background-color var(--pn-mo-hover) var(--pn-mo-ease), color var(--pn-mo-hover) var(--pn-mo-ease);
 }
@@ -428,7 +428,7 @@ body.is-panel:not(.is-admin) .as-editor__tools .pp-btn {
   min-block-size: 44px;
   padding-inline: 0.5rem;
   gap: 6px;
-  font-size: 0.9375rem;
+  font-size:var(--text-body-lg-size);
   white-space: nowrap;
 }
 
@@ -464,7 +464,7 @@ body.is-panel:not(.is-admin) .as-visually-hidden {
 @media (max-width: 720px) {
   body.is-panel:not(.is-admin) .as-card { padding: var(--nv-s4); }
 
-  body.is-panel:not(.is-admin) .as-avatar { inline-size: 76px; block-size: 76px; font-size: 1.75rem; }
+  body.is-panel:not(.is-admin) .as-avatar { inline-size: 76px; block-size: 76px; font-size:var(--text-h2-size); }
 
   body.is-panel:not(.is-admin) .as-photo { flex-wrap: nowrap; align-items: flex-start; }
   body.is-panel:not(.is-admin) .as-photo__action { flex: 1 1 auto; min-inline-size: 0; }

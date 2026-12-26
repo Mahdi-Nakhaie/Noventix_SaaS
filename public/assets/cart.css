@@ -75,9 +75,9 @@ main.cart-page.lp {
 
 .cart-page .cart-card-heading :is(h1, h2) {
   margin: 0;
-  font-size: clamp(1.3rem, 2vw, 1.6rem);
-  font-weight: 800;
-  letter-spacing: -0.01em;
+  font-size:var(--text-h2-size);
+  font-weight:var(--font-weight-bold);
+  letter-spacing:var(--letter-spacing-normal);
 }
 
 /* Emptying the basket reads as a real button: a visible edge, a soft danger
@@ -95,9 +95,9 @@ main.cart-page.lp {
   background: linear-gradient(180deg, #fff, #fff2f3);
   color: #a4283b;
   font-family: inherit;
-  font-size: 0.82rem;
-  font-weight: 800;
-  line-height: 1;
+  font-size:var(--text-body-sm-size);
+  font-weight:var(--font-weight-bold);
+  line-height:1;
   cursor: pointer;
   box-shadow:
     0 12px 22px -16px rgba(192, 47, 69, 0.6),
@@ -230,7 +230,7 @@ main.cart-page.lp {
 
 .cart-page .cart-course__glyph {
   background: radial-gradient(circle at 50% 42%, rgba(168, 85, 247, 0.18), transparent 66%);
-  font-size: 2.4rem;
+  font-size:var(--text-display-size);
 }
 
 .cart-page .cart-course__body {
@@ -239,9 +239,9 @@ main.cart-page.lp {
 }
 
 .cart-page .cart-course h3 {
-  font-size: 1.08rem;
-  font-weight: 800;
-  line-height: 1.8;
+  font-size:var(--text-h5-size);
+  font-weight:var(--font-weight-bold);
+  line-height:var(--line-height-body);
   transition: transform 340ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -260,8 +260,8 @@ main.cart-page.lp {
 /* The description is the reason to buy, so it reads larger than a card note. */
 .cart-page .cart-course p {
   color: var(--ink-2);
-  font-size: 0.95rem;
-  line-height: 2;
+  font-size:var(--text-body-lg-size);
+  line-height:var(--line-height-body);
 }
 
 .cart-page .cart-course__foot {
@@ -272,8 +272,8 @@ main.cart-page.lp {
 
 .cart-page .cart-course__foot strong {
   color: var(--brand-2);
-  font-size: 1.1rem;
-  font-weight: 900;
+  font-size:var(--text-h5-size);
+  font-weight:var(--font-weight-black);
   transform-origin: right center;
   transition:
     color 240ms var(--lp-ease),
@@ -332,8 +332,8 @@ main.cart-page.lp {
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.07);
   color: #e6dcf0;
-  font-size: 0.68rem;
-  font-weight: 700;
+  font-size:var(--text-overline-size);
+  font-weight:var(--font-weight-bold);
 }
 
 .cart-page .summary-secure::before {
@@ -347,9 +347,9 @@ main.cart-page.lp {
 
 .cart-page .cart-summary h2 {
   margin: 1.05rem 0 1.15rem;
-  font-size: 1.45rem;
-  font-weight: 800;
-  letter-spacing: -0.01em;
+  font-size:var(--text-h3-size);
+  font-weight:var(--font-weight-bold);
+  letter-spacing:var(--letter-spacing-normal);
 }
 
 .cart-page .summary-lines {
@@ -362,7 +362,7 @@ main.cart-page.lp {
 }
 
 .cart-page .summary-lines strong {
-  font-weight: 700;
+  font-weight:var(--font-weight-bold);
 }
 
 .cart-page .summary-total {
@@ -376,9 +376,9 @@ main.cart-page.lp {
 
 .cart-page .summary-total strong {
   color: #fff;
-  font-size: 1.35rem;
-  font-weight: 900;
-  letter-spacing: -0.01em;
+  font-size:var(--text-h3-size);
+  font-weight:var(--font-weight-black);
+  letter-spacing:var(--letter-spacing-normal);
 }
 
 .cart-page .cart-checkout {
@@ -387,8 +387,8 @@ main.cart-page.lp {
   border-radius: 14px;
   background: linear-gradient(135deg, #fff, #f2e4ff);
   color: var(--brand-2);
-  font-size: 1rem;
-  font-weight: 900;
+  font-size:var(--text-body-lg-size);
+  font-weight:var(--font-weight-black);
   box-shadow:
     0 18px 32px -18px rgba(0, 0, 0, 0.75),
     0 0 0 1px rgba(255, 255, 255, 0.5) inset;
@@ -421,7 +421,7 @@ main.cart-page.lp {
 
 .cart-page .summary-note {
   color: #b8abc4;
-  font-size: 0.72rem;
+  font-size:var(--text-caption-size);
 }
 
 /* --------------------------------------------------------------------------
@@ -438,12 +438,12 @@ main.cart-page.lp {
 }
 
 .cart-page .cart-recommendations .cart-card-heading h2 {
-  font-size: clamp(1.5rem, 3vw, 2.15rem);
+  font-size:var(--text-display-size);
 }
 
 .cart-page .cart-scroll-hint {
   color: var(--lp-text-muted);
-  font-size: 0.76rem;
+  font-size:var(--text-caption-size);
 }
 
 /* The recommendation cards are the courses page's own `.cc` cards, in its own
@@ -499,7 +499,7 @@ main.cart-page.lp {
   box-shadow:
     0 22px 38px -20px rgba(106, 13, 173, 0.75),
     0 0 0 6px rgba(106, 13, 173, 0.08);
-  font-size: 2rem;
+  font-size:var(--text-h1-size);
   transform: rotate(-4deg);
 }
 
@@ -509,16 +509,16 @@ main.cart-page.lp {
 
 .cart-page .cart-empty h1 {
   margin: 0.4rem 0 0.65rem;
-  font-size: clamp(1.5rem, 3.2vw, 2.1rem);
-  font-weight: 800;
-  letter-spacing: -0.01em;
+  font-size:var(--text-h1-size);
+  font-weight:var(--font-weight-bold);
+  letter-spacing:var(--letter-spacing-normal);
 }
 
 .cart-page .cart-empty p {
   max-width: 44ch;
   color: var(--lp-text-muted);
-  font-size: 0.95rem;
-  line-height: 2;
+  font-size:var(--text-body-lg-size);
+  line-height:var(--line-height-body);
 }
 
 .cart-page .cart-empty-actions {
@@ -561,7 +561,7 @@ main.cart-page.lp {
     width: 100%;
   }
   .cart-page .cart-course p {
-    font-size: 0.92rem;
+    font-size:var(--text-body-size);
   }
 }
 

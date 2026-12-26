@@ -34,8 +34,8 @@ body .site-header .brand img {
 }
 
 body .site-header .brand-name {
-  font-size: 1.4rem;
-  line-height: 1.5;
+  font-size:var(--text-h3-size);
+  line-height:var(--line-height-h3);
 }
 
 body .site-header .header-actions {
@@ -63,7 +63,7 @@ body .site-header .cart-button {
 
 body .site-header .cart-button span {
   white-space: nowrap;
-  line-height: 1.6;
+  line-height:var(--line-height-h6);
 }
 
 body .site-header .cart-button svg {
@@ -93,9 +93,9 @@ body .site-header .main-nav a {
   justify-content: center;
   min-height: 48px;
   padding: var(--space-2) clamp(5px, .55vw, 11px);
-  font-size: clamp(.78rem, 1.98vw - 11.4px, 1.12rem);
-  font-weight: 700;
-  line-height: 1.7;
+  font-size:var(--text-h5-size);
+  font-weight:var(--font-weight-bold);
+  line-height:var(--line-height-body-sm);
   white-space: nowrap;
   border-radius: var(--r-sm);
   text-align: center;
@@ -129,7 +129,7 @@ body .site-header :is(a, button):focus-visible {
   }
 
   body .site-header .brand-name {
-    font-size: 1.15rem;
+    font-size:var(--text-h5-size);
   }
 
   body .site-header .cart-button {
@@ -179,7 +179,7 @@ body .site-header :is(a, button):focus-visible {
     align-items: center;
     min-height: 48px;
     padding-inline: var(--space-4);
-    font-size: 1rem;
+    font-size:var(--text-h6-size);
     text-align: center;
   }
 }
@@ -191,6 +191,6 @@ body .site-header :is(a, button):focus-visible {
   }
 
   body .site-header .brand-name {
-    font-size: 1.25rem;
+    font-size:var(--text-h4-size);
   }
 }

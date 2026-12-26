@@ -1387,6 +1387,7 @@ def render_page(route):
         + (f'<link rel="canonical" href="{h(canonical)}"><meta property="og:url" content="{h(canonical)}">' if indexable else '')
         + json_ld
         + f'<link rel="icon" type="image/png" href="{h(asset("favicon.png"))}">'
+        f'<link rel="stylesheet" href="{h(asset("typography.css"))}">'
         f'<link rel="stylesheet" href="{h(asset("style.css"))}">'
         + seed_script()
         + (f'<script src="{h(asset("three.min.js"))}" defer></script><script src="{h(asset("three-scene.js"))}" defer></script>' if route["path"] == "" else "")
@@ -1570,6 +1571,9 @@ def main():
     for item in assets_src.iterdir():
         if item.is_file() and item.name not in ('workspace.js', 'workspace.css'):
             shutil.copy2(item, assets_dst / item.name)
+    fonts_src = assets_src / "fonts"
+    if fonts_src.is_dir():
+        shutil.copytree(fonts_src, assets_dst / "fonts", dirs_exist_ok=True)
     for name, data in static_assets.items():
         (assets_dst / name).write_bytes(data)
     glossary_routes = [route for route in routes if route["view"] in ("glossary", "glossary-entry")]

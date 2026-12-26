@@ -20,23 +20,7 @@
    weights the interface actually uses are declared, so a page downloads what
    it draws.
    -------------------------------------------------------------------------- */
-@font-face{font-family:'Estedad';src:url(Estedad-Thin.ttf) format('truetype');font-weight:100;font-style:normal;font-display:swap}
-@font-face{font-family:'Estedad';src:url(Estedad-ExtraLight.ttf) format('truetype');font-weight:200;font-style:normal;font-display:swap}
-@font-face{font-family:'Estedad';src:url(Estedad-Light.ttf) format('truetype');font-weight:300;font-style:normal;font-display:swap}
-@font-face{font-family:'Estedad';src:url(Estedad-Regular.ttf) format('truetype');font-weight:400;font-style:normal;font-display:swap}
-@font-face{font-family:'Estedad';src:url(Estedad-SemiBold.ttf) format('truetype');font-weight:600;font-style:normal;font-display:swap}
-@font-face{font-family:'Estedad';src:url(Estedad-Bold.ttf) format('truetype');font-weight:700;font-style:normal;font-display:swap}
-@font-face{font-family:'Estedad';src:url(Estedad-ExtraBold.ttf) format('truetype');font-weight:800;font-style:normal;font-display:swap}
-@font-face{font-family:'Vazirmatn';src:url(fonts/vazirmatn-Regular.ttf) format('truetype');font-weight:400;font-style:normal;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF,U+200C-200D,U+2010-2015,U+00AB,U+00BB}
-@font-face{font-family:'Vazirmatn';src:url(fonts/vazirmatn-Medium.ttf) format('truetype');font-weight:500;font-style:normal;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF,U+200C-200D,U+2010-2015,U+00AB,U+00BB}
-@font-face{font-family:'Vazirmatn';src:url(fonts/vazirmatn-SemiBold.ttf) format('truetype');font-weight:600;font-style:normal;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF,U+200C-200D,U+2010-2015,U+00AB,U+00BB}
-@font-face{font-family:'Vazirmatn';src:url(fonts/vazirmatn-Bold.ttf) format('truetype');font-weight:700;font-style:normal;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF,U+200C-200D,U+2010-2015,U+00AB,U+00BB}
-@font-face{font-family:'Inter';src:url(fonts/inter-400.woff2) format('woff2');font-weight:400;font-style:normal;font-display:swap}
-@font-face{font-family:'Inter';src:url(fonts/inter-500.woff2) format('woff2');font-weight:500;font-style:normal;font-display:swap}
-@font-face{font-family:'Inter';src:url(fonts/inter-600.woff2) format('woff2');font-weight:600;font-style:normal;font-display:swap}
-@font-face{font-family:'Inter';src:url(fonts/inter-700.woff2) format('woff2');font-weight:700;font-style:normal;font-display:swap}
-@font-face{font-family:'JetBrains Mono';src:url(fonts/jetbrains-mono-400.woff2) format('woff2');font-weight:400;font-style:normal;font-display:swap}
-@font-face{font-family:'JetBrains Mono';src:url(fonts/jetbrains-mono-500.woff2) format('woff2');font-weight:500;font-style:normal;font-display:swap}
+/* @font-face declarations live in typography.css (loaded before this file). */
 
 /* --------------------------------------------------------------------------
    2. Colour.
@@ -58,15 +42,9 @@
   --nv-danger:#B42318;  --nv-danger-soft:#FDECEA;  --nv-danger-line:#F3C4BF;
   --nv-info:#2B6CB0;    --nv-info-soft:#E8F0FA;    --nv-info-line:#C3D8EF;
 
-  /* Type */
-  --nv-font-fa:'Estedad','Vazirmatn','Inter',system-ui,sans-serif;
-  --nv-font-en:'Estedad','Inter','Vazirmatn',system-ui,sans-serif;
-  --nv-font-code:'JetBrains Mono',ui-monospace,SFMono-Regular,Consolas,monospace;
-
-  /* Scale — desktop. Line heights are generous because Persian needs them. */
-  --nv-display:2.25rem; --nv-h1:1.875rem; --nv-h2:1.5rem; --nv-h3:1.25rem; --nv-h4:1rem;
-  --nv-body-lg:1rem; --nv-body:0.875rem; --nv-caption:0.75rem; --nv-label:0.8125rem; --nv-code:0.8125rem;
-  --nv-lh-tight:1.4; --nv-lh-body:1.85; --nv-lh-caption:1.6;
+  /* Type: the typography tokens (--nv-font-*, --nv-display…, --nv-body…) are
+     defined in typography.css and only aliased there; this file never holds a
+     second copy of the type scale. */
 
   /* Space — 4pt grid */
   --nv-s0:0; --nv-s1:4px; --nv-s2:8px; --nv-s3:12px; --nv-s4:16px;
@@ -138,19 +116,10 @@
 }
 
 /* --------------------------------------------------------------------------
-   3. Typography primitives.
-   Persian and Latin share one family stack; the browser picks per glyph. The
-   `lang`/`dir` attributes do the rest, so no rule needs to guess.
+   3. Typography helpers.
+   The semantic levels (.nv-type-display … .nv-type-code) are defined once in
+   typography.css; this file only carries layout helpers that pair with them.
    -------------------------------------------------------------------------- */
-.nv-type-display{font-size:var(--nv-display);font-weight:700;line-height:var(--nv-lh-tight)}
-.nv-type-h1{font-size:var(--nv-h1);font-weight:700;line-height:var(--nv-lh-tight)}
-.nv-type-h2{font-size:var(--nv-h2);font-weight:700;line-height:1.45}
-.nv-type-h3{font-size:var(--nv-h3);font-weight:600;line-height:1.5}
-.nv-type-h4{font-size:var(--nv-h4);font-weight:600;line-height:1.55}
-.nv-type-body{font-size:var(--nv-body);line-height:var(--nv-lh-body)}
-.nv-type-caption{font-size:var(--nv-caption);line-height:var(--nv-lh-caption);color:var(--nv-text-2)}
-.nv-type-label{font-size:var(--nv-label);font-weight:500;line-height:1.5}
-.nv-type-code{font-family:var(--nv-font-code);font-size:var(--nv-code);line-height:1.6;direction:ltr;text-align:start;unicode-bidi:isolate}
 .nv-measure{max-width:var(--nv-text-measure)}
 
 /* Latin text, code, URLs and identifiers read left to right without ever
@@ -175,7 +144,7 @@
   display:inline-flex;align-items:center;justify-content:center;gap:var(--nv-s2);
   min-height:40px;padding:var(--nv-s3) var(--nv-s5);
   border:1px solid transparent;border-radius:var(--nv-r-md);
-  font:inherit;font-size:var(--nv-body);font-weight:600;
+  font:inherit;font-size:var(--type-button-size);font-weight:var(--type-button-weight);
   text-decoration:none;text-align:center;cursor:pointer;
   transition:background-color var(--nv-t-fast) var(--nv-ease),border-color var(--nv-t-fast) var(--nv-ease),color var(--nv-t-fast) var(--nv-ease),box-shadow var(--nv-t-fast) var(--nv-ease),transform var(--nv-mo-hover) var(--nv-mo-ease);
   -webkit-tap-highlight-color:transparent;
@@ -204,7 +173,7 @@
 
 .nv-btn--icon{min-width:40px;padding:var(--nv-s2);border-radius:var(--nv-r-md)}
 
-.nv-btn--sm{min-height:32px;padding:var(--nv-s1) var(--nv-s3);font-size:0.8125rem}
+.nv-btn--sm{min-height:32px;padding:var(--nv-s1) var(--nv-s3);font-size:var(--text-body-sm-size)}
 .nv-btn--lg{min-height:48px;padding:var(--nv-s3) var(--nv-s6);font-size:var(--nv-body-lg)}
 /* Touch targets never fall below 44px on a coarse pointer, whatever the size token says. */
 @media(pointer:coarse){.nv-btn{min-height:44px}}
@@ -225,29 +194,29 @@ a.nv-card--interactive:hover{/* only a card that really links gets this affordan
   border-color:var(--nv-purple-line);box-shadow:var(--nv-shadow-md);transform:translateY(-1px)}
 .nv-card--locked{border-style:dashed;border-color:var(--nv-border-strong);background:var(--nv-surface-2);color:var(--nv-text-2)}
 .nv-card__head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--nv-s3)}
-.nv-card__title{margin:0;font-size:var(--nv-h4);font-weight:600;line-height:1.55}
+.nv-card__title{margin:0;font-size:var(--type-card-title-size);font-weight:var(--type-card-title-weight);line-height:var(--text-h5-lh)}
 .nv-card__body{margin:0;color:var(--nv-text-2);font-size:var(--nv-body);line-height:var(--nv-lh-body);max-width:var(--nv-text-measure)}
 .nv-card__foot{display:flex;gap:var(--nv-s2);margin-block-start:auto;padding-block-start:var(--nv-s2)}
 
 /* A metric card states one number, its label and its source. */
 .nv-metric{display:grid;gap:var(--nv-s1);padding:var(--nv-s4) var(--nv-s5);border:1px solid var(--nv-border);border-radius:var(--nv-r-lg);background:var(--nv-surface-1);min-width:0}
 .nv-metric__label{font-size:var(--nv-caption);color:var(--nv-text-2)}
-.nv-metric__value{font-family:var(--nv-font-en);font-size:1.6rem;font-weight:700;line-height:1.25;color:var(--nv-text);font-variant-numeric:tabular-nums}
-.nv-metric__note{font-size:var(--nv-caption);color:var(--nv-text-muted);line-height:1.7}
+.nv-metric__value{font-family:var(--nv-font-en);font-size:var(--text-h2-size);font-weight:var(--font-weight-bold);line-height:var(--line-height-display);color:var(--nv-text);font-variant-numeric:tabular-nums}
+.nv-metric__note{font-size:var(--nv-caption);color:var(--nv-text-muted);line-height:var(--line-height-body-sm)}
 
 /* --------------------------------------------------------------------------
    7. Form controls
    A label is always visible; a placeholder never replaces it.
    -------------------------------------------------------------------------- */
 .nv-field{display:grid;gap:var(--nv-s2);min-width:0}
-.nv-field__label{font-size:var(--nv-label);font-weight:500;color:var(--nv-text)}
-.nv-field__hint{font-size:var(--nv-caption);color:var(--nv-text-muted);line-height:1.7}
-.nv-field__error{font-size:var(--nv-caption);color:var(--nv-danger);line-height:1.7}
+.nv-field__label{font-size:var(--type-input-label-size);font-weight:var(--type-input-label-weight);color:var(--nv-text)}
+.nv-field__hint{font-size:var(--type-helper-size);font-weight:var(--type-helper-weight);color:var(--nv-text-muted);line-height:var(--text-caption-lh)}
+.nv-field__error{font-size:var(--type-helper-size);font-weight:var(--type-helper-weight);color:var(--nv-danger);line-height:var(--text-caption-lh)}
 .nv-input,.nv-select,.nv-textarea{
   width:100%;min-height:44px;padding:var(--nv-s3) var(--nv-s3);
   border:1px solid var(--nv-border-strong);border-radius:var(--nv-r-sm);
   background:var(--nv-surface-1);color:var(--nv-text);
-  font:inherit;font-size:var(--nv-body);line-height:1.7;
+  font:inherit;font-size:var(--type-input-size);font-weight:var(--type-input-weight);line-height:var(--line-height-body-sm);
   transition:border-color var(--nv-t-fast) var(--nv-ease),box-shadow var(--nv-t-fast) var(--nv-ease);
 }
 .nv-textarea{min-height:120px;resize:vertical;line-height:var(--nv-lh-body)}
@@ -275,7 +244,7 @@ a.nv-card--interactive:hover{/* only a card that really links gets this affordan
    8. Status: badges, alerts, empty, locked, loading
    A badge always pairs colour with a word, so meaning never rests on colour.
    -------------------------------------------------------------------------- */
-.nv-badge{display:inline-flex;align-items:center;gap:var(--nv-s1);padding:2px 10px;border:1px solid var(--nv-border);border-radius:var(--nv-r-full);background:var(--nv-surface-2);color:var(--nv-text-2);font-size:var(--nv-caption);font-weight:600;line-height:1.9;white-space:nowrap}
+.nv-badge{display:inline-flex;align-items:center;gap:var(--nv-s1);padding:2px 10px;border:1px solid var(--nv-border);border-radius:var(--nv-r-full);background:var(--nv-surface-2);color:var(--nv-text-2);font-size:var(--type-badge-size);font-weight:var(--type-badge-weight);line-height:var(--line-height-body);white-space:nowrap}
 .nv-badge--brand{background:var(--nv-purple-soft);border-color:var(--nv-purple-line);color:var(--nv-purple-strong)}
 .nv-badge--gold{background:var(--nv-gold-soft);border-color:var(--nv-gold-line);color:var(--nv-gold-strong)}
 .nv-badge--success{background:var(--nv-success-soft);border-color:var(--nv-success-line);color:var(--nv-success)}
@@ -291,7 +260,7 @@ a.nv-card--interactive:hover{/* only a card that really links gets this affordan
 .nv-alert--info{border-color:var(--nv-info-line);border-inline-start-color:var(--nv-info);background:var(--nv-info-soft);color:var(--nv-info)}
 
 .nv-empty{display:grid;justify-items:center;gap:var(--nv-s2);padding:var(--nv-s8) var(--nv-s5);border:1px dashed var(--nv-border-strong);border-radius:var(--nv-r-lg);background:var(--nv-surface-2);text-align:center}
-.nv-empty__title{margin:0;font-size:var(--nv-h4);font-weight:600;color:var(--nv-text)}
+.nv-empty__title{margin:0;font-size:var(--nv-h4);font-weight:var(--font-weight-semibold);color:var(--nv-text)}
 .nv-empty__body{margin:0;max-width:56ch;font-size:var(--nv-body);line-height:var(--nv-lh-body);color:var(--nv-text-2)}
 
 .nv-skeleton{display:block;border-radius:var(--nv-r-sm);background:linear-gradient(90deg,var(--nv-surface-2),var(--nv-surface-3),var(--nv-surface-2));background-size:200% 100%;animation:nv-shimmer 1.4s linear infinite}
@@ -314,21 +283,21 @@ a.nv-card--interactive:hover{/* only a card that really links gets this affordan
   background:conic-gradient(var(--nv-primary) calc(var(--value) * 1%),var(--nv-surface-3) 0);position:relative}
 .nv-ring::before{content:'';position:absolute;inset:9px;border-radius:50%;background:var(--nv-surface-1)}
 .nv-ring__inner{position:relative;display:grid;justify-items:center;gap:2px;text-align:center}
-.nv-ring__value{font-family:var(--nv-font-en);font-size:1.35rem;font-weight:700;line-height:1.2;color:var(--nv-text)}
+.nv-ring__value{font-family:var(--nv-font-en);font-size:var(--text-h3-size);font-weight:var(--font-weight-bold);line-height:var(--line-height-display);color:var(--nv-text)}
 .nv-ring__label{font-size:var(--nv-caption);color:var(--nv-text-2)}
 
 /* --------------------------------------------------------------------------
    10. Tabs, breadcrumbs, pagination, tables, tooltip, modal
    -------------------------------------------------------------------------- */
 .nv-tabs{display:flex;gap:var(--nv-s1);border-block-end:1px solid var(--nv-border);overflow-x:auto;scrollbar-width:thin}
-.nv-tab{display:inline-flex;align-items:center;gap:var(--nv-s2);min-height:var(--nv-touch);padding:var(--nv-s2) var(--nv-s3);border:0;border-block-end:2px solid transparent;background:transparent;color:var(--nv-text-2);font:inherit;font-size:var(--nv-body);cursor:pointer;white-space:nowrap}
+.nv-tab{display:inline-flex;align-items:center;gap:var(--nv-s2);min-height:var(--nv-touch);padding:var(--nv-s2) var(--nv-s3);border:0;border-block-end:2px solid transparent;background:transparent;color:var(--nv-text-2);font:inherit;font-size:var(--type-nav-size);font-weight:var(--type-nav-weight);cursor:pointer;white-space:nowrap}
 .nv-tab:hover{color:var(--nv-text)}
-.nv-tab[aria-selected="true"]{color:var(--nv-purple-strong);border-block-end-color:var(--nv-primary);font-weight:600}
+.nv-tab[aria-selected="true"]{color:var(--nv-purple-strong);border-block-end-color:var(--nv-primary);font-weight:var(--font-weight-semibold)}
 
 .nv-crumbs{display:flex;align-items:center;gap:var(--nv-s2);flex-wrap:wrap;font-size:var(--nv-caption);color:var(--nv-text-muted)}
 .nv-crumbs a{color:var(--nv-text-2);text-decoration:none}
 .nv-crumbs a:hover{color:var(--nv-primary);text-decoration:underline}
-.nv-crumbs [aria-current="page"]{color:var(--nv-text);font-weight:600}
+.nv-crumbs [aria-current="page"]{color:var(--nv-text);font-weight:var(--font-weight-semibold)}
 
 .nv-pagination{display:flex;align-items:center;gap:var(--nv-s1);flex-wrap:wrap}
 .nv-pagination a,.nv-pagination span{display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:36px;padding:0 var(--nv-s2);border:1px solid var(--nv-border);border-radius:var(--nv-r-sm);color:var(--nv-text-2);font-size:var(--nv-caption);text-decoration:none}
@@ -336,23 +305,23 @@ a.nv-card--interactive:hover{/* only a card that really links gets this affordan
 .nv-pagination [aria-current="page"]{background:var(--nv-primary);border-color:var(--nv-primary);color:#fff}
 
 .nv-table-wrap{overflow-x:auto;border:1px solid var(--nv-border);border-radius:var(--nv-r-lg);background:var(--nv-surface-1)}
-.nv-table{width:100%;border-collapse:collapse;font-size:var(--nv-body)}
+.nv-table{width:100%;border-collapse:collapse;font-size:var(--type-table-cell-size);font-weight:var(--type-table-cell-weight)}
 .nv-table th,.nv-table td{padding:var(--nv-s3) var(--nv-s4);text-align:start;border-block-end:1px solid var(--nv-border)}
-.nv-table th{background:var(--nv-surface-2);font-size:var(--nv-caption);font-weight:600;color:var(--nv-text-2)}
+.nv-table th{background:var(--nv-surface-2);font-size:var(--type-table-head-size);font-weight:var(--type-table-head-weight);color:var(--nv-text-2)}
 .nv-table tbody tr:last-child td{border-block-end:0}
 .nv-table tbody tr:hover{background:var(--nv-surface-2)}
 
 .nv-modal{width:min(560px,calc(100vw - 2rem));padding:0;border:1px solid var(--nv-border-strong);border-radius:var(--nv-r-lg);background:var(--nv-surface-1);color:var(--nv-text);box-shadow:var(--nv-shadow-lg)}
 .nv-modal::backdrop{background:rgba(11,10,16,.55)}
 .nv-modal__head{display:flex;align-items:center;justify-content:space-between;gap:var(--nv-s3);padding:var(--nv-s4) var(--nv-s5);border-block-end:1px solid var(--nv-border)}
-.nv-modal__title{margin:0;font-size:var(--nv-h4);font-weight:600}
+.nv-modal__title{margin:0;font-size:var(--nv-h4);font-weight:var(--font-weight-semibold)}
 .nv-modal__body{padding:var(--nv-s5);display:grid;gap:var(--nv-s3);font-size:var(--nv-body);line-height:var(--nv-lh-body);color:var(--nv-text-2)}
 .nv-modal__foot{display:flex;justify-content:flex-end;gap:var(--nv-s2);padding:var(--nv-s3) var(--nv-s5) var(--nv-s4)}
 
 .nv-tooltip{position:relative}
 /* The tip waits a short beat after the pointer settles, then fades and rises
    into place; leaving is immediate so it never trails the pointer. */
-.nv-tooltip>[role="tooltip"]{position:absolute;inset-block-end:calc(100% + 6px);inset-inline-start:0;z-index:var(--nv-z-toast);max-width:26ch;padding:var(--nv-s1) var(--nv-s2);border-radius:var(--nv-r-sm);background:var(--nv-text);color:var(--nv-surface-1);font-size:var(--nv-caption);line-height:1.7;opacity:0;visibility:hidden;transform:translateY(4px);transition:opacity var(--nv-mo-hover) var(--nv-mo-ease),transform var(--nv-mo-hover) var(--nv-mo-ease),visibility 0s linear var(--nv-mo-hover)}
+.nv-tooltip>[role="tooltip"]{position:absolute;inset-block-end:calc(100% + 6px);inset-inline-start:0;z-index:var(--nv-z-toast);max-width:26ch;padding:var(--nv-s1) var(--nv-s2);border-radius:var(--nv-r-sm);background:var(--nv-text);color:var(--nv-surface-1);font-size:var(--type-tooltip-size);font-weight:var(--type-tooltip-weight);line-height:var(--text-caption-lh);opacity:0;visibility:hidden;transform:translateY(4px);transition:opacity var(--nv-mo-hover) var(--nv-mo-ease),transform var(--nv-mo-hover) var(--nv-mo-ease),visibility 0s linear var(--nv-mo-hover)}
 .nv-tooltip:hover>[role="tooltip"],.nv-tooltip:focus-within>[role="tooltip"]{opacity:1;visibility:visible;transform:none;transition-delay:140ms,140ms,140ms}
 
 /* --------------------------------------------------------------------------
@@ -366,7 +335,6 @@ a.nv-card--interactive:hover{/* only a card that really links gets this affordan
    Breakpoints change the layout, not just element sizes.
    -------------------------------------------------------------------------- */
 @media(max-width:767.98px){
-  :root{--nv-display:1.75rem;--nv-h1:1.5rem;--nv-h2:1.25rem;--nv-h3:1.125rem;--nv-body-lg:.9375rem}
   .nv-card{padding:var(--nv-s4)}
 }
 

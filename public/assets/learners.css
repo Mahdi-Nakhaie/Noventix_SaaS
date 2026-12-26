@@ -130,17 +130,17 @@
 .lv-hero h1 {
   margin: 0 0 0.8rem;
   color: #ffffff;
-  font-size: clamp(1.85rem, 3.6vw, 2.9rem);
-  line-height: 1.45;
-  letter-spacing: -0.015em;
+  font-size:var(--text-display-size);
+  line-height:var(--line-height-h2);
+  letter-spacing:var(--letter-spacing-normal);
 }
 
 .lv-hero__lead {
   margin: 0 0 1.2rem;
   max-inline-size: 40rem;
   color: rgba(238, 229, 250, 0.82);
-  font-size: clamp(1rem, 1.4vw, 1.08rem);
-  line-height: 2;
+  font-size:var(--text-h5-size);
+  line-height:var(--line-height-body);
 }
 
 .lv-hero__meta {
@@ -152,8 +152,8 @@
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.07);
   color: rgba(232, 220, 248, 0.9);
-  font-size: 0.875rem;
-  font-weight: 600;
+  font-size:var(--text-body-size);
+  font-weight:var(--font-weight-semibold);
 }
 
 /* ---- Search -------------------------------------------------------------
@@ -212,8 +212,8 @@
   background: transparent;
   color: var(--lv-ink);
   font-family: inherit;
-  font-size: 1.0625rem;
-  font-weight: 500;
+  font-size:var(--text-body-lg-size);
+  font-weight:var(--font-weight-medium);
 }
 
 .lv-search input::placeholder {
@@ -232,8 +232,8 @@
   background: linear-gradient(135deg, #7c1fd1, var(--brand));
   color: #fff;
   font-family: inherit;
-  font-size: 1.0625rem;
-  font-weight: 800;
+  font-size:var(--text-body-lg-size);
+  font-weight:var(--font-weight-bold);
   cursor: pointer;
   box-shadow: 0 14px 28px -16px rgba(106, 13, 173, 0.9);
   transition: transform var(--lv-duration) var(--lv-ease), box-shadow var(--lv-duration) var(--lv-ease), filter var(--lv-duration) var(--lv-ease);
@@ -322,8 +322,8 @@
   border-radius: 50%;
   background: linear-gradient(145deg, #8b2fd8, var(--brand) 60%, #4e087f);
   color: #fff;
-  font-size: 1.5rem;
-  font-weight: 800;
+  font-size:var(--text-h2-size);
+  font-weight:var(--font-weight-bold);
   box-shadow:
     0 0 0 4px #fff,
     0 0 0 5px rgba(106, 13, 173, 0.18),
@@ -354,9 +354,9 @@
 
 .lv-card__name {
   color: var(--lv-ink);
-  font-size: 1.1rem;
-  font-weight: 800;
-  line-height: 1.6;
+  font-size:var(--text-h5-size);
+  font-weight:var(--font-weight-bold);
+  line-height:var(--line-height-h6);
 }
 
 /* The level badge sits inside the box, exactly on the left (inline-end) side
@@ -395,16 +395,16 @@
 
 .lv-card__stat strong {
   color: var(--brand-2);
-  font-size: 1.05rem;
-  font-weight: 800;
-  line-height: 1.4;
+  font-size:var(--text-body-lg-size);
+  font-weight:var(--font-weight-bold);
+  line-height:var(--line-height-h1);
 }
 
 .lv-card__stat small {
   color: var(--muted);
-  font-size: 0.75rem;
-  font-weight: 600;
-  line-height: 1.6;
+  font-size:var(--text-caption-size);
+  font-weight:var(--font-weight-semibold);
+  line-height:var(--line-height-h6);
 }
 
 /* The whole card is the link to the member's skill profile, so no separate
@@ -438,8 +438,8 @@
   border-radius: 14px;
   background: var(--lv-surface);
   color: var(--ink-2);
-  font-size: 1rem;
-  font-weight: 700;
+  font-size:var(--text-body-lg-size);
+  font-weight:var(--font-weight-bold);
   transition: background var(--lv-duration) var(--lv-ease), color var(--lv-duration) var(--lv-ease), border-color var(--lv-duration) var(--lv-ease);
 }
 
@@ -467,7 +467,7 @@
   min-inline-size: 1.5rem;
   text-align: center;
   color: var(--line-2);
-  font-weight: 800;
+  font-weight:var(--font-weight-bold);
 }
 
 .lv-empty {
@@ -492,12 +492,12 @@
   .lv-hero { padding: 1.4rem 1.2rem 2.6rem; }
   .lv-hero__scene,
   .lv-hero__glow { display: none; }
-  .lv-hero h1 { font-size: 1.6rem; }
-  .lv-hero__lead { font-size: 0.98rem; }
+  .lv-hero h1 { font-size:var(--text-h2-size); }
+  .lv-hero__lead { font-size:var(--text-h6-size); }
   .lv-search__field { padding-inline: 0.6rem; }
-  .lv-search input { font-size: 1rem; }
+  .lv-search input { font-size:var(--text-body-lg-size); }
   .lv-pager__num,
-  .lv-pager__step { min-inline-size: 44px; min-block-size: 44px; font-size: 0.9375rem; }
+  .lv-pager__step { min-inline-size: 44px; min-block-size: 44px; font-size:var(--text-body-lg-size); }
 }
 
 /* Motion is decoration here: with it off, every card simply sits still. */

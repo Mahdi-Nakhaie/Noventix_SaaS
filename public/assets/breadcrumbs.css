@@ -39,8 +39,8 @@
   list-style: none;
   min-width: 0;
   max-inline-size: 100%;
-  font-size: 0.875rem;
-  line-height: 1.8;
+  font-size:var(--text-body-size);
+  line-height:var(--line-height-body);
 }
 
 .nx-crumb__item {
@@ -69,7 +69,7 @@
   padding: 0.26rem 0.4rem;
   border: 0;
   color: var(--ink-2);
-  font-weight: 700;
+  font-weight:var(--font-weight-bold);
   text-decoration: none;
   white-space: nowrap;
   overflow: hidden;
@@ -125,8 +125,8 @@
 
 .nx-crumb__home-text {
   color: var(--ink);
-  font-size: 0.875rem;
-  font-weight: 800;
+  font-size:var(--text-body-size);
+  font-weight:var(--font-weight-bold);
 }
 
 /* Current page: the one bright label on the trail. */
@@ -144,7 +144,7 @@
   border: 0;
   background: transparent;
   color: var(--brand-2);
-  font-weight: 800;
+  font-weight:var(--font-weight-bold);
 }
 
 .nx-crumb__mark {
@@ -211,9 +211,9 @@ main:has(.nx-trail--inline) .cq-crumb {
   padding: 0;
   list-style: none;
   color: var(--muted);
-  font-size: 0.84rem;
-  font-weight: 600;
-  line-height: 1.8;
+  font-size:var(--text-body-sm-size);
+  font-weight:var(--font-weight-semibold);
+  line-height:var(--line-height-body);
 }
 
 .adm-breadcrumb li {
@@ -249,7 +249,7 @@ main:has(.nx-trail--inline) .cq-crumb {
   border: 0;
   background: transparent;
   color: var(--ink-2);
-  font-weight: 700;
+  font-weight:var(--font-weight-bold);
   text-decoration: none;
   transition: color 0.18s ease;
 }
@@ -282,7 +282,7 @@ main:has(.nx-trail--inline) .cq-crumb {
   flex: none;
   inline-size: 13px;
   block-size: 13px;
-  font-size: 0;
+  font-size:0;
   color: #a98cc4;
   background: currentColor;
   -webkit-mask: var(--nx-crumb-chevron) center / contain no-repeat;
@@ -314,7 +314,7 @@ main:has(.nx-trail--inline) .cq-crumb {
   border: 0;
   background: transparent;
   color: var(--brand-2);
-  font-weight: 800;
+  font-weight:var(--font-weight-bold);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -322,7 +322,7 @@ main:has(.nx-trail--inline) .cq-crumb {
 
 /* Messages: the trail links back to the inbox with a chevron between the two. */
 body.is-panel:not(.is-admin) .messages-page .profile-crumb {
-  font-size: 1rem;
+  font-size:var(--text-body-lg-size);
 }
 
 .profile-crumb a::after {
@@ -365,7 +365,7 @@ body.is-panel:not(.is-admin) .messages-page .profile-crumb {
 .adm-breadcrumb ol {
   flex-wrap: nowrap;
   overflow: hidden;
-  font-size: 0.78rem;
+  font-size:var(--text-caption-size);
 }
 
 /* ---- Student panel trail -------------------------------------------------- */
@@ -382,11 +382,11 @@ body.is-panel:not(.is-admin) .messages-page .profile-crumb {
 .nx-crumb--panel {
   min-height: 0;
   padding-block: 0.85rem 0;
-  font-size: 0.875rem;
+  font-size:var(--text-body-size);
 }
 
 .nx-crumb--panel .nx-crumb__list {
-  font-size: 0.875rem;
+  font-size:var(--text-body-size);
 }
 
 /* ---- Inline public trail ------------------------------------------------- */
@@ -404,12 +404,12 @@ body.is-panel:not(.is-admin) .messages-page .profile-crumb {
 }
 
 .nx-trail--inline .nx-crumb__list {
-  font-size: 0.9375rem;
+  font-size:var(--text-body-lg-size);
 }
 
 .nx-trail--inline .nx-crumb__home-text,
 .nx-trail--inline .nx-crumb__link {
-  font-size: 0.9375rem;
+  font-size:var(--text-body-lg-size);
 }
 
 /* On a dark hero (the glossary) the trail flips to the hero's own light inks
@@ -443,7 +443,7 @@ body.is-panel:not(.is-admin) .nx-trail--panel ~ .panel-content {
 
   .nx-crumb__list {
     gap: 0.15rem;
-    font-size: 0.8125rem;
+    font-size:var(--text-body-sm-size);
   }
 
   .nx-crumb__sep {
@@ -500,12 +500,12 @@ body.is-panel:not(.is-admin) .nx-trail--panel ~ .panel-content {
   .nx-crumb__list,
   .nx-trail--inline .nx-crumb__list,
   .nx-crumb--panel .nx-crumb__list {
-    font-size: 0.875rem;
+    font-size:var(--text-body-size);
   }
 
   .nx-trail--inline .nx-crumb__home-text,
   .nx-trail--inline .nx-crumb__link {
-    font-size: 0.875rem;
+    font-size:var(--text-body-size);
   }
 
   .nx-trail--inline {

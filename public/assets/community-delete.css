@@ -100,8 +100,8 @@
 
 .cp-dialog--delete h2 {
   margin: 0;
-  font-size: clamp(1.15rem, 3.8vw, 1.38rem);
-  line-height: 1.7;
+  font-size:var(--text-h3-size);
+  line-height:var(--line-height-body-sm);
   color: var(--ink, #171321);
   animation: cp-del-rise 380ms cubic-bezier(0.22, 0.61, 0.36, 1) 90ms both;
 }
@@ -109,8 +109,8 @@
 .cp-dialog--delete .cp-dialog__note {
   margin: 0;
   color: var(--muted, #708090);
-  font-size: 0.95rem;
-  line-height: 1.9;
+  font-size:var(--text-body-lg-size);
+  line-height:var(--line-height-body);
   animation: cp-del-rise 380ms cubic-bezier(0.22, 0.61, 0.36, 1) 150ms both;
 }
 
@@ -129,9 +129,9 @@
 .cp-dialog--delete .cp-dialog__error {
   margin: 0;
   color: #a3231f;
-  font-size: 0.86rem;
-  font-weight: 700;
-  line-height: 1.8;
+  font-size:var(--text-body-size);
+  font-weight:var(--font-weight-bold);
+  line-height:var(--line-height-body);
 }
 
 .cp-dialog--delete .cp-dialog__error:empty { display: none; }
@@ -162,8 +162,8 @@
   border: 1.5px solid transparent;
   border-radius: 13px;
   font: inherit;
-  font-size: 1.02rem;
-  font-weight: 800;
+  font-size:var(--text-body-lg-size);
+  font-weight:var(--font-weight-bold);
   white-space: nowrap;
   cursor: pointer;
   transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
@@ -252,8 +252,8 @@
   background: #ffffff;
   box-shadow: 0 20px 44px -24px rgba(26, 15, 43, 0.55);
   color: var(--ink, #171321);
-  font-size: 0.92rem;
-  font-weight: 700;
+  font-size:var(--text-body-size);
+  font-weight:var(--font-weight-bold);
   text-align: center;
   animation: cp-del-toast-in 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }

@@ -82,7 +82,7 @@ function route(): void {
     if ($path==='dashboard/design-system') {
         require_admin();
         head_page('سیستم طراحی','بازبینی زندهٔ اجزای رابط',true);
-        echo '<link rel="stylesheet" href="/assets/design-system-demo.css?v=1"><script src="/assets/design-system.js?v=1" defer></script>';
+        echo '<link rel="stylesheet" href="/assets/design-system-demo.css?v=2"><script src="/assets/design-system.js?v=1" defer></script>';
         notice();
         echo '<main class="panel-content nv-ds" data-ds-page><nav class="nv-ds__outline" data-ds-outline aria-label="فهرست بخش‌ها"></nav><div class="nv-stack">';
         ds_showcase();

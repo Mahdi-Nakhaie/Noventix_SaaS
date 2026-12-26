@@ -19,6 +19,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ASSETS = os.path.join(ROOT, 'public', 'assets')
 DS = os.path.join(ASSETS, 'design-system.css')
+TYPO = os.path.join(ASSETS, 'typography.css')
 PANEL = os.path.join(ASSETS, 'panel.css')
 ADMIN = os.path.join(ASSETS, 'admin.css')
 VIEWS = os.path.join(ROOT, 'src', 'views.php')
@@ -53,9 +54,23 @@ def strip_comments(css):
     return re.sub(r'/\*.*?\*/', '', css, flags=re.S)
 
 
+def token_value(css, name, depth=0):
+    """Resolve a custom property, following var() aliases to its literal value."""
+    match = re.search(r'--%s\s*:\s*([^;}]+)[;}]' % re.escape(name), css)
+    if not match or depth > 10:
+        return None
+    value = match.group(1).strip()
+    alias = re.fullmatch(r'var\(\s*--([a-z0-9-]+)\s*\)', value)
+    if alias:
+        return token_value(css, alias.group(1), depth + 1)
+    return value
+
+
 def main():
     ds = read(DS)
     clean_ds = strip_comments(ds)
+    typo = read(TYPO)
+    clean_typo = strip_comments(typo)
     panel = strip_comments(read(PANEL))
     admin = strip_comments(read(ADMIN)) if os.path.exists(ADMIN) else ''
     views = read(VIEWS)
@@ -64,6 +79,11 @@ def main():
     check(os.path.exists(DS), 'design-system.css exists')
     defined = set(re.findall(r'(--nv-[a-z0-9-]+)\s*:', clean_ds))
     check(len(defined) > 80, 'defines a substantial token set (%d tokens)' % len(defined))
+    type_tokens = set(re.findall(r'(--(?:font-family|font-weight|letter-spacing)-[a-z0-9-]+|--(?:text|type|line-height)-[a-z0-9-]+)\s*:', clean_typo))
+    check(len(type_tokens) >= 60, 'typography.css defines the approved type tokens (%d)' % len(type_tokens))
+    # typography.css is loaded on every page, so the legacy --nv-* aliases it
+    # declares are as defined as the ones in design-system.css.
+    typo_tokens = set(re.findall(r'(--nv-[a-z0-9-]+)\s*:', clean_typo))
 
     print('\nbrand colours')
     for hexv, name in BRAND.items():
@@ -74,9 +94,9 @@ def main():
 
     print('\nevery consumed token is defined')
     missing = set()
-    for source, label in ((panel, 'panel.css'), (clean_ds, 'design-system.css')):
+    for source, label in ((panel, 'panel.css'), (clean_ds, 'design-system.css'), (clean_typo, 'typography.css')):
         for token in set(re.findall(r'var\(\s*(--nv-[a-z0-9-]+)', source)):
-            if token not in defined:
+            if token not in defined and token not in type_tokens and token not in typo_tokens:
                 missing.add((label, token))
     for label, token in sorted(missing):
         bad('%s uses undefined %s' % (label, token))
@@ -121,19 +141,22 @@ def main():
           ('' if not page_brand else ': ' + ', '.join(sorted(page_brand))))
 
     print('\nfonts')
-    fonts = re.findall(r'@font-face\{[^}]*url\(([^)]+)\)', clean_ds)
+    fonts = re.findall(r'@font-face\{[^}]*url\(([^)]+)\)', clean_typo)
     check(bool(fonts), 'font faces are declared (%d)' % len(fonts))
     for path in fonts:
         full = os.path.join(ASSETS, path.strip('\'"'))
         check(os.path.exists(full), 'font file present: %s' % path)
 
     print('\ncustom typeface')
-    check(re.search(r"@font-face\{font-family:'Estedad'", clean_ds) is not None,
-          'Estedad font faces are declared in the design system')
-    check(re.search(r"--nv-font-fa:\s*'Estedad'", clean_ds) is not None,
-          'Estedad is first in the panel UI font stack')
-    check(re.search(r"--nv-font-en:\s*'Estedad'", clean_ds) is not None,
+    check(re.search(r"@font-face\{font-family:'Estedad'", clean_typo) is not None,
+          'Estedad font faces are declared in the typography system')
+    check(re.search(r"--font-family-base:\s*'Estedad'", clean_typo) is not None,
+          'Estedad is first in the base font stack')
+    check(re.search(r"--font-family-latin:\s*'Estedad'", clean_typo) is not None,
           'Estedad carries Latin text and numerals too')
+    estedad_faces = re.findall(r"@font-face\{font-family:'Estedad';src:url\(Estedad-[A-Za-z]+\.ttf\)[^}]*font-weight:(\d{3});", clean_typo)
+    check(sorted(estedad_faces) == ['400', '500', '600', '700', '900'],
+          'all five real Estedad weights have a face (%s)' % ', '.join(estedad_faces))
     check(re.search(r'font-family:\s*var\(--nv-font-fa\)', panel) is not None,
           'the panel paints its body with the custom typeface token')
 
@@ -145,6 +168,11 @@ def main():
     check('nv-sr-only' in clean_ds, 'a screen-reader-only utility exists')
 
     print('\nwiring')
+    check('typography.css' in views, 'views.php loads the typography system')
+    typo_pos = views.find('typography.css')
+    style_pos = views.find('style.css?v=')
+    if typo_pos >= 0 and style_pos >= 0:
+        check(typo_pos < style_pos, 'typography.css loads before style.css')
     check('design-system.css' in views, 'views.php loads the design system')
     ds_pos = views.find('design-system.css')
     panel_pos = views.find('panel.css?v=')
@@ -167,6 +195,45 @@ def main():
     states = ['hover', 'focus-visible', 'disabled', 'aria-busy', 'aria-invalid']
     spanning = [state for state in states if state in clean_ds]
     check(len(spanning) >= 4, 'interaction states defined: %s' % ', '.join(spanning))
+
+    print('\napproved typography scale')
+    scale = {'display': ('2.25rem', '1.3'), 'h1': ('2rem', '1.4'), 'h2': ('1.625rem', '1.45'),
+             'h3': ('1.375rem', '1.5'), 'h4': ('1.25rem', '1.5'), 'h5': ('1.125rem', '1.55'),
+             'h6': ('1rem', '1.6'), 'body-lg': ('1rem', '1.8'), 'body': ('0.875rem', '1.8'),
+             'body-sm': ('0.8125rem', '1.7'), 'caption': ('0.75rem', '1.6'),
+             'overline': ('0.6875rem', '1.5')}
+    for level, (size, lh) in scale.items():
+        check(re.search(r'--text-%s-size:\s*%s\s*;' % (level, re.escape(size)), clean_typo) is not None,
+              '%s size is %s' % (level, size))
+        check(token_value(clean_typo, 'line-height-%s' % level) == lh,
+              '%s line height is %s' % (level, lh))
+    mobile = {'display': '2rem', 'h1': '1.75rem', 'h2': '1.5rem', 'h3': '1.3125rem',
+              'h4': '1.1875rem', 'h5': '1.0625rem', 'h6': '0.9375rem'}
+    for level, size in mobile.items():
+        check(re.search(r'--type-mobile-%s:\s*%s\s*;' % (level, re.escape(size)), clean_typo) is not None,
+              'mobile %s size is %s' % (level, size))
+    weights = {'regular': '400', 'medium': '500', 'semibold': '600', 'bold': '700', 'black': '900'}
+    for name, val in weights.items():
+        check(re.search(r'--font-weight-%s:\s*%s\s*;' % (name, val), clean_typo) is not None,
+              'weight %s is %s' % (name, val))
+    check('font-synthesis:none' in clean_typo, 'no synthetic weights or slopes')
+    # Every font-weight used by a product sheet comes from a token.
+    literal_weights = []
+    for path in sorted(os.listdir(ASSETS)):
+        if not path.endswith('.css') or path in ('typography.css',):
+            continue
+        src = strip_comments(read(os.path.join(ASSETS, path)))
+        for num in re.findall(r'font-weight\s*:\s*(\d{3})', src):
+            if num not in weights.values():
+                literal_weights.append((path, num))
+    check(not literal_weights, 'no sheet uses a weight outside 400/500/600/700/900%s' %
+          ('' if not literal_weights else ': ' + str(literal_weights[:5])))
+    # Persian text carries no tracking by default.
+    check('--letter-spacing-normal:0' in clean_typo, 'default letter spacing is zero for Persian joins')
+    # The showcase renders the real tokens.
+    showcase = read(os.path.join(ROOT, 'src', 'design_system_views.php'))
+    for name in ('ds-type-fonts', 'ds-type-scale', 'ds-type-components', 'ds-type-language'):
+        check(name in showcase, 'typography showcase section %s exists' % name)
 
     print('\n----------------------------------------')
     print('%d passed, %d failed' % (passed, failed))

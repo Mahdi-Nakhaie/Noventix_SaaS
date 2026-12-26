@@ -133,10 +133,14 @@ function effective_any(array $rules, array $selectors, string $prop, int $width)
 
 // A declaration may name one of the panel's own scale tokens; the value that
 // matters is the one the token resolves to on the same page, at the same width.
-function resolve(array $rules, ?string $value, int $width): ?string {
+function resolve(array $rules, ?string $value, int $width, int $depth = 0): ?string {
     if ($value === null) return null;
+    if ($depth > 8) return null;
     if (preg_match('~^var\((--[a-z0-9-]+)\)$~', trim($value), $m)) {
-        return effective_any($rules, ['body.is-panel:not(.is-admin)'], $m[1], $width);
+        // Tokens live on :root (the typography system) or on the panel scope;
+        // the later sheet wins, which is the order the pages load them in.
+        $next = effective_any($rules, [':root', 'body.is-panel:not(.is-admin)'], $m[1], $width);
+        return resolve($rules, $next, $width, $depth + 1);
     }
     return $value;
 }
@@ -170,6 +174,7 @@ function px(string $value): ?float {
 }
 
 $rules = array_merge(
+    css_scan((string)file_get_contents(ROOT.'/public/assets/typography.css')),
     css_scan((string)file_get_contents(ROOT.'/public/assets/style.css')),
     css_scan((string)file_get_contents(ROOT.'/public/assets/design-system.css')),
     css_scan((string)file_get_contents(ROOT.'/public/assets/panel.css'))
@@ -295,8 +300,10 @@ foreach ($widths as $width) {
     ok((float)($pad[1] ?? 0) >= 2.6, "{$width}px: the text clears the leading icon");
     ok((effective($rules, $panel.' .pn-command__search-icon', 'inset-inline-start', $width) ?? '') === '0.9rem',
         "{$width}px: the icon is anchored to the inline start in RTL");
+    // Input Text is 14px in the approved scale, so the field follows the token
+    // at every width instead of keeping the old ramp's 16–18px box.
     $font = size_of($rules, $panel.' .pn-command__search input', $width);
-    ok($width <= 760 ? $font >= 16.0 : true, "{$width}px: a phone-sized field keeps text at 16px or more so focus cannot zoom");
+    ok($font >= 14.0, "{$width}px: the search field reads at the approved input size (".round($font).'px)');
     $row = effective($rules, $panel.' .pn-challenge-filters.is-library', 'grid-template-columns', $width) ?? '';
     if ($width > 1080) ok(substr_count($row, 'minmax') === 3 && str_contains($row, 'auto'), "{$width}px: search, two selects and the sheet trigger share one row");
     elseif ($width > 760) ok(str_contains($row, 'repeat(2'), "{$width}px: the row becomes search plus two selects");
@@ -313,6 +320,8 @@ echo "\nthe type scale is applied, not just declared\n";
     // The floor is 14px on a surface, 13px in the chrome around it.
     $floor = size_of($rules, 'body.is-panel:not(.is-admin) .pn-projects .pn-status', 1366);
     ok($floor >= 13.9, 'the smallest state plate is at least 14px ('.round($floor, 1).'px)');
+    // The chrome around a surface sits on Caption (12px), the smallest step of
+    // the approved scale; nothing in the panel is allowed to fall under it.
     $chrome = [
         '.pn-brand__text small'                                 => 'the brand line',
         'body.is-panel:not(.is-admin) .pn-nav__label'           => 'a sidebar group name',
@@ -320,7 +329,7 @@ echo "\nthe type scale is applied, not just declared\n";
     ];
     foreach ($chrome as $selector => $label) {
         $size = size_of($rules, $selector, 1366);
-        ok($size >= 13.0, $label.' is at least 13px ('.round($size, 1).'px)');
+        ok($size >= 12.0, $label.' is at least Caption 12px ('.round($size, 1).'px)');
     }
     // No hand-written size may quietly undercut the scale: every literal in the
     // sheet is either part of the scale or a heading above it.
@@ -329,28 +338,31 @@ echo "\nthe type scale is applied, not just declared\n";
     ok($under === [], 'no literal size falls under the 13px floor ('.implode(', ', $under).')');
 }
 
-echo "\nevery affected section is readable at every width\n";
+echo "\nevery affected section follows the approved scale at every width\n";
+// Minimums are the mobile step of each approved role (Display 32, H2 24,
+// Card Title 16, Body 14, Body Small 13, Button 14), so a rule can never fall
+// back to a smaller, undocumented size at any width.
 $readable = [
-    '.pn-projects__intro h1'        => [20.0, 'the page title'],
-    '.pn-projects__intro p'         => [16.0, 'the page lead'],
-    '.pn-projects__head h2'         => [20.0, 'a section heading'],
-    '.pn-projects__kpis dt'         => [14.0, 'a figure label'],
-    '.pn-projects__kpis dd'         => [24.0, 'a figure value'],
-    '.pn-project h3'                => [20.0, 'a project title'],
-    '.pn-project__desc'             => [16.0, 'a project description'],
-    '.pn-project__meta dt'          => [13.9, 'a metadata label'],
-    '.pn-project__meta dd'          => [14.9, 'a metadata value'],
-    '.pn-project__foot .pn-btn'     => [16.0, 'a card action'],
-    '.pn-project__topic'            => [13.9, 'a card topic'],
-    '.pn-category__main h3'         => [17.0, 'a category name'],
-    '.pn-category__main p'          => [16.0, 'a category description'],
-    '.pn-trash__title'              => [17.0, 'the recycle bin title'],
-    '.pn-trash__note'               => [14.9, 'the recycle bin warning'],
-    '.pn-challenge__title'          => [20.0, 'a library card title'],
-    '.pn-challenge__desc'           => [16.0, 'a library card description'],
-    '.pn-challenge__foot .pn-btn'   => [16.0, 'a library card action'],
-    '.pn-projects__lead'            => [16.0, 'the library lead'],
-    '.pn-command__search input'     => [16.0, 'the search field'],
+    '.pn-projects__intro h1'        => [32.0, 'the page title (Display)'],
+    '.pn-projects__intro p'         => [16.0, 'the page lead (Body Large)'],
+    '.pn-projects__head h2'         => [24.0, 'a section heading (H2)'],
+    '.pn-projects__kpis dt'         => [13.0, 'a figure label (Body Small)'],
+    '.pn-projects__kpis dd'         => [28.0, 'a figure value (H1)'],
+    '.pn-project h3'                => [16.0, 'a project title (Card Title)'],
+    '.pn-project__desc'             => [14.0, 'a project description (Body)'],
+    '.pn-project__meta dt'          => [13.0, 'a metadata label (Body Small)'],
+    '.pn-project__meta dd'          => [13.0, 'a metadata value (Body Small)'],
+    '.pn-project__foot .pn-btn'     => [14.0, 'a card action (Button)'],
+    '.pn-project__topic'            => [12.0, 'a card topic (Caption)'],
+    '.pn-category__main h3'         => [16.0, 'a category name (H6)'],
+    '.pn-category__main p'          => [14.0, 'a category description (Body)'],
+    '.pn-trash__title'              => [16.0, 'the recycle bin title (H6)'],
+    '.pn-trash__note'               => [13.0, 'the recycle bin warning (Body Small)'],
+    '.pn-challenge__title'          => [16.0, 'a library card title (Card Title)'],
+    '.pn-challenge__desc'           => [14.0, 'a library card description (Body)'],
+    '.pn-challenge__foot .pn-btn'   => [14.0, 'a library card action (Button)'],
+    '.pn-projects__lead'            => [14.0, 'the library lead (Body)'],
+    '.pn-command__search input'     => [14.0, 'the search field (Input Text)'],
 ];
 foreach ($widths as $width) {
     $small = [];
@@ -544,7 +556,7 @@ foreach ($widths as $width) {
     ok(str_contains($actions, 'auto') || $actions === '', "{$width}px: and the buttons keep their own width", $actions);
     // The brief under them is prose, so it has to be readable and bounded.
     $brief = size_of($rules, $panel.' .pp-head__brief', $width);
-    ok($brief >= 17.0, "{$width}px: the brief reads at body size (".round($brief).'px)');
+    ok($brief >= 16.0, "{$width}px: the brief reads at Body Large (".round($brief).'px)');
     $measure = effective($rules, $panel.' .pp-head__brief', 'max-inline-size', $width) ?? '';
     ok(str_contains($measure, 'ch'), "{$width}px: and stops short of a full-screen measure", $measure);
     // The title is stated in rem on purpose: the design system lowers its
@@ -580,22 +592,24 @@ foreach ($widths as $width) {
     ok(str_contains($width_value, '100vw'), "{$width}px: the calendar can never be wider than the screen", $width_value);
 }
 
-echo "\nthe screen's text is larger than the screen it replaced\n";
+echo "\nthe screen's text follows the approved scale\n";
 {
     foreach ([320, 768, 1440] as $width) {
+        // Floors are the mobile step of each approved role; the screen no
+        // longer carries a private ramp larger than Body.
         $floors = [
-            '.pp-task__title'   => [20.0, 'a task title'],
-            '.pp-note__title input' => [19.0, 'a note title'],
-            '.pp-note__body textarea' => [18.0, 'note text'],
-            '.pp-task__desc'    => [19.0, 'a task description'],
-            '.pp-field__label'  => [20.0, 'a field label'],
-            '.pp-card__head h2' => [24.0, 'a card heading'],
-            '.pp-task__meta'    => [17.0, 'task metadata'],
-            '.pp-save-state'    => [16.0, 'the save indicator'],
-            '.pp-tag'           => [17.0, 'a tag chip'],
-            '.pp-card__head p'  => [19.0, 'a card lead'],
-            '.pp-meta__row dd'  => [18.0, 'a metadata value'],
-            '.pp-meta__row dt'  => [17.0, 'a metadata label'],
+            '.pp-task__title'   => [15.0, 'a task title (H6)'],
+            '.pp-note__title input' => [15.0, 'a note title (H6)'],
+            '.pp-note__body textarea' => [14.0, 'note text (Body)'],
+            '.pp-task__desc'    => [14.0, 'a task description (Body)'],
+            '.pp-field__label'  => [13.0, 'a field label (Input Label)'],
+            '.pp-card__head h2' => [16.0, 'a card heading (Card Title)'],
+            '.pp-task__meta'    => [12.0, 'task metadata (Caption)'],
+            '.pp-save-state'    => [12.0, 'the save indicator (Caption)'],
+            '.pp-tag'           => [12.0, 'a tag chip (Badge)'],
+            '.pp-card__head p'  => [14.0, 'a card lead (Body)'],
+            '.pp-meta__row dd'  => [14.0, 'a metadata value (Body)'],
+            '.pp-meta__row dt'  => [13.0, 'a metadata label (Body Small)'],
         ];
         $small = [];
         foreach ($floors as $selector => [$min, $label]) {
@@ -639,7 +653,7 @@ echo "\nno browser default can reach the screen, with or without the script\n";
     $arrow = effective($rules, $shared, 'background-image', 1366) ?? '';
     ok(str_contains($arrow, 'svg'), 'and carries the system chevron instead', substr($arrow, 0, 40));
     $selectText = size_of($rules, $shared, 1366);
-    ok($selectText >= 19.0, 'a select reads at field size ('.round($selectText).'px)');
+    ok($selectText >= 14.0, 'a select reads at the input size ('.round($selectText).'px)');
     $selectHeight = px(effective($rules, $shared, 'min-height', 1366) ?? '') ?? 0.0;
     ok($selectHeight >= 52.0, 'and keeps a field-height box ('.round($selectHeight).'px)');
     // The search field is one surface: the input inside it draws nothing.

@@ -32,7 +32,7 @@ body.nv-admin{
 }
 .nv-admin__logo{
   display:inline-flex;align-items:center;gap:.65rem;
-  color:#fff;text-decoration:none;font-weight:800;font-size:1.22rem;letter-spacing:.01em;
+  color:#fff;text-decoration:none;font-weight:var(--font-weight-bold);font-size:var(--text-h4-size);letter-spacing:var(--letter-spacing-normal);
   min-height:44px;
 }
 .nv-admin__logo img{
@@ -41,7 +41,7 @@ body.nv-admin{
 }
 .nv-admin__logo:focus-visible{outline:3px solid rgba(255,255,255,.6);outline-offset:4px;border-radius:10px}
 .nv-admin__brand-tag{
-  font-size:.75rem;font-weight:700;color:#E9DDF5;
+  font-size:var(--text-caption-size);font-weight:var(--font-weight-bold);color:#E9DDF5;
   border:1px solid rgba(255,255,255,.22);border-radius:999px;
   padding:.18rem .7rem;background:rgba(255,255,255,.07);
 }
@@ -63,7 +63,7 @@ body.nv-admin{
 
 .nv-admin__eyebrow{
   display:inline-block;margin-block-end:.55rem;
-  font-size:.75rem;font-weight:800;letter-spacing:.06em;
+  font-size:var(--text-caption-size);font-weight:var(--font-weight-bold);letter-spacing:var(--letter-spacing-normal);
   color:var(--brand);
   background:var(--brand-soft);
   border:1px solid var(--brand-line);
@@ -71,19 +71,19 @@ body.nv-admin{
 }
 .nv-admin__title{
   margin:0 0 .45rem;
-  font-size:clamp(1.42rem,3.4vw,1.8rem);
-  line-height:1.4;color:var(--ink);
+  font-size:var(--text-h2-size);
+  line-height:var(--line-height-h1);color:var(--ink);
 }
 .nv-admin__lead{
   margin:0 0 1.35rem;
-  color:var(--ink-2);font-size:.95rem;line-height:1.95;
+  color:var(--ink-2);font-size:var(--text-body-lg-size);line-height:var(--line-height-body);
 }
 
 .nv-admin__form{gap:1.05rem;margin-top:.2rem}
 .nv-admin__form .fine-print{margin:.15rem 0 0}
 .nv-admin__submit{
   justify-self:stretch;width:100%;min-height:50px;
-  margin-block-start:.35rem;font-size:1rem;
+  margin-block-start:.35rem;font-size:var(--text-body-lg-size);
 }
 .nv-admin__submit[aria-busy="true"]{cursor:progress;opacity:.85}
 .nv-admin__submit[aria-busy="true"]::after{
@@ -102,7 +102,7 @@ body.nv-admin{
   margin:0 0 1.1rem;padding:.85rem 1rem;
   border:1px solid #F0C7CE;border-inline-start:4px solid var(--err);
   border-radius:var(--r-md);background:#FFF5F7;color:#8E1730;
-  font-size:.9rem;line-height:1.9;
+  font-size:var(--text-body-size);line-height:var(--line-height-body);
 }
 .nv-admin__alert p{margin:0}
 .nv-admin__alert ul{margin:.35rem 0 0;padding-inline-start:1.15rem}
@@ -114,18 +114,18 @@ body.nv-admin{
   margin:0 0 1.1rem;padding:.7rem .95rem;
   border:1px solid #BFE3CE;border-inline-start:4px solid var(--ok);
   border-radius:var(--r-md);background:#F2FBF6;color:#155C39;
-  font-size:.9rem;line-height:1.9;
+  font-size:var(--text-body-size);line-height:var(--line-height-body);
 }
 
 .nv-admin__help{
   margin:1.25rem 0 0;padding-block-start:1rem;
   border-block-start:1px solid var(--line);
-  color:var(--muted);font-size:.86rem;line-height:1.95;
+  color:var(--muted);font-size:var(--text-body-size);line-height:var(--line-height-body);
 }
-.nv-admin__help a{color:var(--brand);font-weight:700}
+.nv-admin__help a{color:var(--brand);font-weight:var(--font-weight-bold)}
 
 .nv-admin__foot{
-  margin:0;color:rgba(255,255,255,.72);font-size:.8rem;text-align:center;
+  margin:0;color:rgba(255,255,255,.72);font-size:var(--text-body-sm-size);text-align:center;
 }
 
 /* Post-login confirmation. A description list, because that is exactly what it
@@ -140,12 +140,12 @@ body.nv-admin{
   padding:.8rem 0;border-block-end:1px solid var(--line);
 }
 .nv-admin__facts>div:last-child{border-block-end:0}
-.nv-admin__facts dt{color:var(--muted);font-size:.85rem;font-weight:700}
-.nv-admin__facts dd{margin:0;font-weight:700;color:var(--ink);text-align:end;overflow-wrap:anywhere}
-.nv-admin__value{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.95rem}
+.nv-admin__facts dt{color:var(--muted);font-size:var(--text-body-size);font-weight:var(--font-weight-bold)}
+.nv-admin__facts dd{margin:0;font-weight:var(--font-weight-bold);color:var(--ink);text-align:end;overflow-wrap:anywhere}
+.nv-admin__value{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:var(--text-body-lg-size)}
 .nv-admin__badge{
   display:inline-flex;align-items:center;gap:.4rem;
-  border-radius:999px;padding:.2rem .75rem;font-size:.8rem;font-weight:800;
+  border-radius:999px;padding:.2rem .75rem;font-size:var(--text-body-sm-size);font-weight:var(--font-weight-bold);
 }
 .nv-admin__badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
 .nv-admin__badge--ok{color:#155C39;background:#E7F7EE;border:1px solid #BFE3CE}
@@ -168,5 +168,5 @@ body.nv-admin{
 }
 @media(max-width:380px){
   .nv-admin__brand{gap:.5rem}
-  .nv-admin__brand-tag{font-size:.7rem}
+  .nv-admin__brand-tag{font-size:var(--text-overline-size)}
 }
