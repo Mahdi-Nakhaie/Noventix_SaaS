@@ -5,7 +5,18 @@ import re
 FILE_BYTES = 1_048_576
 PROJECT_BYTES = 5_242_880
 FILE_COUNT = 100
-EXTENSIONS = {'py', 'txt', 'csv', 'json', 'md', 'png', 'joblib', 'pkl', 'npy', 'npz'}
+# A notebook is part of the project the sandbox receives like any other file.
+# It was missing here while the workspace already allowed it, so one .ipynb in a
+# project made every run and every kernel start fail as an invalid request —
+# the payload, not the code, was being refused.
+# Image formats the workspace itself opens in its picture preview. They are
+# accepted as project files so an image-processing project can carry its own
+# inputs and write its outputs back into the same project.
+EXTENSIONS = {'py', 'ipynb', 'txt', 'csv', 'json', 'md', 'png', 'jpg', 'jpeg',
+              'webp', 'bmp', 'joblib', 'pkl', 'npy', 'npz'}
+# The image library is not part of this runtime: the workspace has no picture
+# subject any more, and a package list is a promise about what a project can
+# import. A project that needs an image library says so and gets a clear error.
 PACKAGES = {'numpy': '2.2.3', 'pandas': '2.2.3', 'scipy': '1.15.2',
             'scikit-learn': '1.6.1', 'matplotlib': '3.10.1', 'joblib': '1.4.2',
             'seaborn': '0.13.2', 'sympy': '1.13.3', 'networkx': '3.4.2',

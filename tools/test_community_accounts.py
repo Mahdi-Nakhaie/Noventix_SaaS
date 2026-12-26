@@ -1,3 +1,4 @@
+import json
 import pathlib
 import sqlite3
 import unittest
@@ -40,42 +41,169 @@ class CommunityAccountsHttpTests(unittest.TestCase):
             connection.execute('PRAGMA foreign_keys=ON')
             return connection.execute('INSERT INTO ' + table + '(' + ','.join(values) + ') VALUES (' + ','.join('?' for _ in values) + ')', tuple(values.values())).lastrowid
 
-    def test_hearts_persist_and_toggle_in_both_feeds(self):
-        for path in ('/community', '/dashboard/community'):
-            text = self.author.request(path)[2]
-            self.assertIn('class="heart-button" aria-pressed="false"', text)
-            self.assertIn('href="/member/' + str(self.oid) + '"', text)
-            self.assertNotIn('پسندیده‌اید', text)
+    def test_post_composer_create_edit_and_soft_delete(self):
+        # The composer is a real page behind the session, and its form is the
+        # only way in: a guest is sent to sign in and comes back.
+        guest = test_release.Client(self.base)
+        status, headers, _ = guest.request('/community/new')
+        self.assertEqual(status, 303)
+        self.assertIn('/login', headers['Location'])
+        # The old public path now redirects into the panel, where the composer
+        # is one of the community's own sections.
+        status, headers, _ = self.author.request('/community/new')
+        self.assertEqual(status, 303)
+        self.assertEqual(headers['Location'], '/dashboard/community/new')
+        status, _, page = self.author.request('/dashboard/community/new')
+        self.assertEqual(status, 200)
+        self.assertIn('class="cq-form"', page)
+        self.assertIn('name="request_key"', page)
+        self.assertIn('name="csrf"', page)
+        self.assertIn('cq-form', page)
+        self.assertNotIn('pn-subnav', page)
+        self.assertIn('cq-upload__drop', page)
+        self.assertIn('data-cq-max="1048576"', page)
+        self.assertIn('nv-select.js', page)
+        self.assertNotIn('cq-author', page)
+
+        key = 'a' * 32
+        data = {'title': 'پست تازه از فرم', 'body': 'متن کامل پست تازه برای آزمون مسیر.', 'kind': 'question', 'category': 'ai', 'request_key': key}
+        status, headers, _ = self.author.post('/community/create', data)
+        self.assertEqual(status, 303)
+        self.assertRegex(headers['Location'], r'^/community/post/\d+$')
+        post_id = int(headers['Location'].rsplit('/', 1)[1])
+        self.assertEqual(len(self.rows('SELECT id FROM community_posts WHERE id=?', (post_id,))), 1)
+        self.assertEqual(self.rows('SELECT user_id,status FROM community_posts WHERE id=?', (post_id,))[0], (self.uid, 'published'))
+        # The same request key is a retry, not a second post.
+        self.author.post('/community/create', data)
+        self.assertEqual(len(self.rows('SELECT id FROM community_posts WHERE title=?', ('پست تازه از فرم',))), 1)
+        # A refused post returns to the panel form with what was typed.
+        status, headers, _ = self.author.post('/community/create', {'title': '', 'body': '', 'kind': 'discussion', 'category': 'general', 'request_key': 'b' * 32})
+        self.assertEqual(status, 303)
+        self.assertEqual(headers['Location'], '/dashboard/community/new')
+        _, _, refused = self.author.request('/dashboard/community/new')
+        self.assertIn('class="cq-alert"', refused)
+
+        status, _, page = self.author.request(f'/community/post/{post_id}/edit')
+        self.assertEqual(status, 200)
+        self.assertIn('value="پست تازه از فرم"', page)
+        self.assertEqual(self.other.request(f'/community/post/{post_id}/edit')[0], 403)
+        self.assertEqual(self.other.request(f'/community/post/{post_id}/delete')[0], 404)
+
+        # The post page's inline form answers JSON and saves the row.
+        payload = {'post_id': post_id, 'title': 'عنوان تازه از فرم', 'body': 'متن ویرایش‌شده کامل است.', 'kind': 'discussion', 'category': 'programming', 'csrf': self.author.csrf}
+        status, _, body = self.author.request('/community/post-update', payload, headers={'X-Requested-With': 'community-post-edit'})
+        self.assertEqual(status, 200)
+        answer = json.loads(body)
+        self.assertTrue(answer['ok'])
+        self.assertEqual(answer['title'], 'عنوان تازه از فرم')
+        self.assertEqual(self.rows('SELECT title,kind,category FROM community_posts WHERE id=?', (post_id,))[0], ('عنوان تازه از فرم', 'discussion', 'programming'))
+        self.assertIsNotNone(self.rows('SELECT updated_at FROM community_posts WHERE id=?', (post_id,))[0][0])
+        # Another member cannot save an edit through the same endpoint.
+        self.other.request('/community/feed')
+        stolen = dict(payload, csrf=self.other.csrf, title='دستکاری عنوان')
+        status, _, body = self.other.request('/community/post-update', stolen, headers={'X-Requested-With': 'community-post-edit'})
+        self.assertEqual(status, 403)
+        self.assertFalse(json.loads(body)['ok'])
+        self.assertEqual(self.rows('SELECT title FROM community_posts WHERE id=?', (post_id,))[0][0], 'عنوان تازه از فرم')
+
+        status, _, confirm = self.author.request(f'/community/post/{post_id}/delete')
+        self.assertEqual(status, 200)
+        self.assertIn('عنوان تازه از فرم', confirm)
+        self.assertEqual(self.author.post('/community/delete', {'post_id': post_id, 'confirm': 'delete', 'return_to': 'community'})[0], 303)
+        self.assertIsNotNone(self.rows('SELECT deleted_at FROM community_posts WHERE id=?', (post_id,))[0][0])
+        self.assertEqual(self.author.request(f'/community/post/{post_id}')[0], 404)
+
+    def test_panel_lists_posts_as_a_table_and_like_answers_the_page(self):
+        status, _, page = self.author.request('/dashboard/community')
+        self.assertEqual(status, 200)
+        self.assertIn('class="pn-table"', page)
+        self.assertIn('class="pn-cards"', page)
+        self.assertIn('class="pn-filter', page)
+        self.assertIn(f'/community/post/{self.post}', page)
+        # The panel shows the member's own posts only: the other account's post
+        # is not in this table, while the feed still carries it.
+        self.assertNotIn(f'/community/post/{self.kept}', page)
+        self.assertIn('پست‌های من', page)
+        # The header is the title and the controls; the eyebrow and the line of
+        # explanation under the title are gone.
+        self.assertNotIn('<span class="pn-eyebrow">انجمن</span>', page)
+        self.assertNotIn('pn-community__lead', page)
+        self.assertNotIn('هر ردیف را باز کنید', page)
+        # The actions column carries the edit and delete shortcuts.
+        self.assertIn(f'/community/post/{self.post}/edit', page)
+        self.assertIn(f'/community/post/{self.post}/delete', page)
+        self.assertIn('pn-icon-btn', page)
+        status, _, saved = self.author.request('/dashboard/community?saved=1')
+        self.assertEqual(status, 200)
+        self.assertIn('ذخیره‌های من', saved)
+
+        # The post page's own script asks for the relationship and the count;
+        # the answer is JSON, so the button can update without a reload.
+        status, _, post_page = self.author.request(f'/community/post/{self.post}')
+        self.assertEqual(status, 200)
+        self.assertIn('data-cp-form="like"', post_page)
+        payload = {'post_id': self.post, 'kind': 'like', 'active': '1', 'csrf': self.author.csrf}
+        status, _, body = self.author.request('/community/react', payload, headers={'X-Requested-With': 'community-thread'})
+        self.assertEqual(status, 200)
+        answer = json.loads(body)
+        self.assertTrue(answer['ok'])
+        self.assertTrue(answer['active'])
+        self.assertEqual(answer['count'], 1)
+        status, _, body = self.author.request('/community/react', dict(payload, active='0'), headers={'X-Requested-With': 'community-thread'})
+        answer = json.loads(body)
+        self.assertFalse(answer['active'])
+        self.assertEqual(answer['count'], 0)
+        self.assertFalse(self.rows('SELECT * FROM post_reactions WHERE post_id=?', (self.post,)))
+
+    def test_hearts_persist_and_toggle_in_the_forum_feed(self):
+        # The panel lists posts as a table now; the heart lives on the post's
+        # own page and on the feed card, so that is where the state is read.
+        text = self.author.request('/community/post/' + str(self.post))[2]
+        self.assertIn('cp-action--like', text)
+        self.assertIn('aria-pressed="false"', text)
+        self.assertIn('href="/member/' + str(self.uid) + '"', text)
+        self.assertNotIn('پسندیده‌اید', text)
         data = {'post_id': self.post, 'kind': 'like', 'active': '1', 'return_to': 'community'}
         for _ in range(2):
             status, headers, _ = self.author.post('/community/react', data)
             self.assertEqual((status, headers['Location']), (303, '/community'))
         self.assertEqual(self.rows("SELECT COUNT(*) FROM post_reactions WHERE post_id=? AND kind='like'", (self.post,))[0][0], 1)
-        for path in ('/community', '/dashboard/community'):
-            self.assertIn('class="heart-button is-liked" aria-pressed="true"', self.author.request(path)[2])
+        self.assertIn('cp-action--like is-liked', self.author.request('/community/post/' + str(self.post))[2])
         for _ in range(2):
             self.assertEqual(self.author.post('/community/react', dict(data, active='0'))[0], 303)
         self.assertFalse(self.rows('SELECT * FROM post_reactions WHERE post_id=?', (self.post,)))
         self.assertEqual(self.author.post('/community/react', dict(data, active='bad'))[0], 422)
         self.assertEqual(self.author.post('/community/react', dict(data, return_to='https://invalid.example'))[1]['Location'], '/dashboard/community')
-        self.assertIn('برای پسندیدن پست وارد شوید', test_release.Client(self.base).request('/community')[2])
+        # A guest sees the invitation, never another member's post.
+        landing = test_release.Client(self.base).request('/community')[2]
+        self.assertIn('href="/community/feed"', landing)
+        self.assertNotIn('class="post-card"', landing)
+        self.assertNotIn('پرسش نویسنده', landing)
 
     def test_post_deletion_authorization_confirmation_and_cleanup(self):
         data = {'post_id': self.post, 'confirm': 'delete', 'return_to': 'community'}
-        self.assertEqual(self.other.post('/community/delete', data)[0], 404)
+        # Another member cannot remove the post; a removal without its explicit
+        # confirmation, without the CSRF token or by GET is refused.
+        self.assertEqual(self.other.post('/community/delete', data)[0], 403)
         self.assertEqual(self.author.post('/community/delete', {'post_id': self.post})[0], 422)
         self.assertEqual(self.author.request('/community/delete', data)[0], 419)
         self.assertNotEqual(self.author.request('/community/delete?post_id=' + str(self.post))[0], 303)
         self.assertTrue(self.rows('SELECT id FROM community_posts WHERE id=?', (self.post,)))
         self.author.post('/community/react', {'post_id': self.post, 'kind': 'like'})
         self.assertEqual(self.author.post('/community/delete', data)[1]['Location'], '/community')
-        for table in ('community_replies', 'post_reactions'):
-            self.assertFalse(self.rows('SELECT * FROM ' + table + ' WHERE post_id=?', (self.post,)))
-        self.assertFalse(self.rows('SELECT id FROM community_posts WHERE id=?', (self.post,)))
+        # A soft removal: the row stays so its comments keep their parent, the
+        # reactions stay for the record, and the post is marked as removed.
+        row = self.rows('SELECT deleted_at,deleted_by FROM community_posts WHERE id=?', (self.post,))
+        self.assertEqual(len(row), 1)
+        self.assertIsNotNone(row[0][0])
+        self.assertEqual(row[0][1], self.uid)
+        self.assertTrue(self.rows('SELECT * FROM post_reactions WHERE post_id=?', (self.post,)))
+        # The removed post is no longer a public page.
+        self.assertEqual(self.author.request('/community/post/' + str(self.post))[0], 404)
         self.assertTrue(self.rows('SELECT id FROM community_posts WHERE id=?', (self.kept,)))
         admin = self.admin()
         self.assertEqual(admin.post('/community/delete', dict(data, post_id=self.kept))[0], 303)
-        self.assertFalse(self.rows('SELECT id FROM community_posts WHERE id=?', (self.kept,)))
+        self.assertIsNotNone(self.rows('SELECT deleted_at FROM community_posts WHERE id=?', (self.kept,))[0][0])
 
     def test_account_requires_password_phrase_csrf_and_disallows_admin(self):
         data = {'password': 'FixturePass123', 'confirmation': 'حذف حساب'}
@@ -198,18 +326,32 @@ class CommunityAccountsHttpTests(unittest.TestCase):
 
 
 class CommunityControlsSourceTests(unittest.TestCase):
-    def test_heart_states_accessibility_and_confirmation(self):
-        css = (ROOT / 'public/assets/style.css').read_text()
+    def test_content_controls_are_the_shared_dialog_and_table(self):
+        post_views = (ROOT / 'src/community_post_views.php').read_text()
+        panel_views = (ROOT / 'src/community_panel_views.php').read_text()
         views = (ROOT / 'src/views.php').read_text()
-        self.assertIn('.heart-button.is-liked{color:#c52242', css)
-        self.assertIn('.heart-button.is-liked svg{fill:currentColor}', css)
-        self.assertIn('min-height:44px', css)
-        self.assertIn('.heart-button:focus-visible', css)
-        self.assertIn('aria-pressed=', views)
-        self.assertIn('type="checkbox" name="confirm" value="delete" required', views)
-        self.assertIn('autocomplete="current-password" required', views)
-        self.assertIn("community_post_controls($p,$me,'dashboard/community')", views)
-        self.assertIn("community_post_controls($p,$me,'community')", (ROOT / 'src/router.php').read_text())
+        # One confirmation dialog for every delete, with the same question.
+        self.assertIn('از حذف این محتوا مطمئن هستید؟', post_views)
+        self.assertIn('data-cp-comment-dialog', post_views)
+        self.assertIn('data-cp-delete-comment=', post_views)
+        self.assertIn('cp-btn--danger cp-btn--block', post_views)
+        # The panel reads its records as a table, with the saved view beside it.
+        self.assertIn('class="pn-table"', panel_views)
+        self.assertIn('ذخیره‌های من', panel_views)
+        # The list is the member's own posts, filtered in the query, and the
+        # header is the title plus the two controls.
+        self.assertIn("' AND p.user_id=?'", views)
+        self.assertNotIn('pn-eyebrow', panel_views)
+        self.assertNotIn('pn-community__lead', panel_views)
+        self.assertIn('pn-icon-btn', panel_views)
+        # The follow control on a post page is the same styled component the
+        # profile and the feed render, so its stylesheet loads there too.
+        profile_line = next(line for line in views.splitlines() if 'community-profile.css' in line)
+        self.assertIn('community/post/', profile_line)
+        # The old panel list and its heart component are gone, not left dead.
+        self.assertNotIn('function community_post_controls(', views)
+        self.assertNotIn("community_post_controls($p,$me,'dashboard/community')", views)
+        self.assertNotIn('class="post-card"', panel_views)
 
 
 if __name__ == '__main__':

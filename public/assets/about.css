@@ -1,0 +1,857 @@
+/* NOVENTIX — About page.
+   Everything is scoped under .ab so the rest of the site is untouched. The
+   page is one continuous brand story: a slogan, the belief behind it, and the
+   method that turns effort into progress. */
+
+.ab {
+  --ab-max: 1120px;
+  --ab-ease: cubic-bezier(0.22, 0.75, 0.25, 1);
+  --ab-gap: clamp(1.1rem, 2.2vw, 1.6rem);
+}
+
+.ab-wrap {
+  max-width: var(--ab-max);
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 4vw, 2rem);
+  width: 100%;
+}
+
+/* The five-step path needs a little more room than the reading column so the
+   cards keep a usable width on one line. */
+.ab-wrap--wide { max-width: 1240px; }
+
+.ab-section {
+  position: relative;
+  isolation: isolate;
+  padding-block: clamp(3.4rem, 8vw, 6rem);
+}
+
+/* The same faint code lines the landing page carries, so the two pages read
+   as one continuous editor. Decorative only, never announced. */
+.ab-section::after,
+.ab-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='260' viewBox='0 0 420 260'%3E%3Cg fill='none' stroke='%236A0DAD' stroke-opacity='.10' stroke-width='1.4' stroke-linecap='round'%3E%3Cpath d='M18 34h96M18 58h150'/%3E%3Cpath d='M236 40h120M236 64h72'/%3E%3Cpath d='M40 176h110'/%3E%3Cpath d='M250 180h130'/%3E%3C/g%3E%3Cg fill='%23B8860B' fill-opacity='.10'%3E%3Crect x='18' y='30' width='26' height='4' rx='2'/%3E%3Crect x='250' y='176' width='22' height='4' rx='2'/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 420px 260px;
+  opacity: 0.3;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 18%, #000 82%, transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 18%, #000 82%, transparent);
+}
+
+.ab-section--tint::after { opacity: 0.22; }
+
+/* Floating code fragments behind the hero — decorative only, hidden from
+   assistive tech and from reduced-motion users. */
+.ab-float {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  font-family: ui-monospace, "SF Mono", "Cascadia Code", monospace;
+  font-size:var(--text-caption-size);
+  line-height:var(--line-height-body-sm);
+  color: rgba(106, 13, 173, 0.16);
+  user-select: none;
+}
+
+.ab-float__chip {
+  position: absolute;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid rgba(106, 13, 173, 0.07);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.34);
+  box-shadow: 0 10px 24px -18px rgba(40, 18, 62, 0.3);
+  white-space: pre;
+  animation: ab-drift 26s ease-in-out infinite;
+}
+
+.ab-float__chip:nth-child(1) { inset-block-start: 8%; inset-inline-start: 1.5%; animation-duration: 24s; }
+.ab-float__chip:nth-child(2) { inset-block-start: 68%; inset-inline-end: 2%; animation-duration: 31s; animation-delay: -6s; color: rgba(184, 134, 11, 0.14); border-color: rgba(184, 134, 11, 0.08); }
+.ab-float__chip:nth-child(3) { inset-block-start: 36%; inset-inline-start: 0.5%; animation-duration: 28s; animation-delay: -12s; }
+.ab-float__chip:nth-child(n+4) { display: none; }
+
+@keyframes ab-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-1deg); }
+  33% { transform: translate3d(10px, -14px, 0) rotate(1deg); }
+  66% { transform: translate3d(-8px, 9px, 0) rotate(-0.5deg); }
+}
+
+.ab-section--tint {
+  background: #faf8fe;
+  border-block: 1px solid var(--line);
+}
+
+/* Section heads share one rhythm so no title ever sits on top of its copy. */
+.ab-head { margin-block-end: clamp(2rem, 4vw, 3rem); }
+
+.ab-head--center {
+  text-align: center;
+  max-width: 46rem;
+  margin-inline: auto;
+}
+
+.ab-title {
+  font-size:var(--text-display-size);
+  line-height:var(--line-height-h5);
+  letter-spacing:var(--letter-spacing-normal);
+  margin: 0 0 1.1rem;
+  text-wrap: balance;
+}
+
+.ab-title--light { color: #fff; }
+
+.ab-lede {
+  margin: 0;
+  color: var(--ink-2);
+  font-size:var(--text-h5-size);
+  line-height:var(--line-height-body);
+  max-width: 60ch;
+  text-wrap: pretty;
+}
+
+.ab-head--center .ab-lede { margin-inline: auto; }
+
+/* A shared card surface: soft border, quiet shadow, generous inner spacing.
+   Used for principles, values, process steps and metrics so the page reads as
+   one system rather than a set of unrelated blocks. */
+.ab-card {
+  position: relative;
+  padding: clamp(1.35rem, 2.6vw, 1.9rem);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: #fff;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.3s var(--ab-ease), box-shadow 0.3s var(--ab-ease),
+    border-color 0.3s var(--ab-ease);
+}
+
+.ab-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--brand-line);
+  box-shadow: var(--shadow);
+}
+
+/* ==========================================================================
+   01 — Hero
+   ========================================================================== */
+.ab-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding-block: clamp(2.7rem, 6vw, 4.8rem);
+  border-bottom: 1px solid var(--brand-line);
+  background:
+    radial-gradient(ellipse 55% 60% at 88% 6%, rgba(106, 13, 173, 0.08), transparent 62%),
+    radial-gradient(ellipse 45% 50% at 6% 96%, rgba(184, 134, 11, 0.06), transparent 65%),
+    #fff;
+}
+
+.ab-hero__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+  gap: clamp(2.4rem, 5vw, 4.5rem);
+  align-items: center;
+}
+
+.ab-hero__title {
+  font-size:var(--text-display-size);
+  line-height:var(--line-height-h5);
+  letter-spacing:var(--letter-spacing-normal);
+  margin: 0 0 1.4rem;
+  text-wrap: balance;
+}
+
+.ab-hero__title em {
+  font-style: normal;
+  color: var(--brand);
+}
+
+.ab-hero__lede {
+  margin: 0 0 1.9rem;
+  color: var(--ink-2);
+  font-size:var(--text-h5-size);
+  line-height:var(--line-height-body);
+  max-width: 52ch;
+  text-wrap: pretty;
+}
+
+.ab-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+}
+
+.ab-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 50px;
+  padding: 0.75rem 1.6rem;
+  border: 1.5px solid transparent;
+  border-radius: var(--r-sm);
+  font-weight:var(--font-weight-bold);
+  font-size:var(--text-body-lg-size);
+  text-decoration: none;
+  transition: transform 0.25s var(--ab-ease), background-color 0.25s var(--ab-ease),
+    border-color 0.25s var(--ab-ease), color 0.25s var(--ab-ease);
+}
+
+.ab-btn:hover { transform: translateY(-2px); }
+
+.ab-btn--primary {
+  background: var(--brand);
+  color: #fff;
+  box-shadow: 0 12px 26px -14px rgba(106, 13, 173, 0.8);
+}
+
+.ab-btn--primary:hover { background: var(--brand-2); }
+
+.ab-btn--ghost {
+  border-color: var(--line-2);
+  color: var(--ink);
+}
+
+.ab-btn--ghost:hover {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand-2);
+}
+
+.ab-btn--gold {
+  background: var(--gold);
+  color: #fff;
+  box-shadow: 0 12px 26px -14px rgba(184, 134, 11, 0.8);
+}
+
+.ab-btn--gold:hover { background: #9c7209; }
+
+/* The hero centrepiece: movement versus progress. A dashed line wanders and
+   returns to where it started; the solid path climbs in steps to a gold goal.
+   Decorative only, so it is hidden from assistive tech. */
+.ab-figure {
+  display: block;
+  width: 100%;
+  max-width: 21rem;
+  margin-inline: auto;
+  overflow: visible;
+}
+
+.ab-figure__drift {
+  stroke: var(--slate);
+  stroke-opacity: 0.32;
+  stroke-width: 1.6;
+  stroke-dasharray: 4 8;
+  fill: none;
+}
+
+.ab-figure__path {
+  fill: none;
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.ab-figure__node {
+  fill: #fff;
+  stroke: var(--brand);
+  stroke-width: 2;
+}
+
+.ab-figure__node--start { stroke: var(--slate); }
+
+.ab-figure__goal { fill: var(--gold); }
+
+.ab-figure__goal-ring {
+  fill: none;
+  stroke: var(--gold);
+  stroke-opacity: 0.3;
+  stroke-width: 1.4;
+}
+
+/* ==========================================================================
+   02 — Our story
+   ========================================================================== */
+.ab-story {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: clamp(2.2rem, 6vw, 5rem);
+  align-items: start;
+}
+
+.ab-story__intro .ab-lede { max-width: 40ch; }
+
+.ab-story__body p {
+  color: var(--ink-2);
+  font-size:var(--text-h5-size);
+  line-height:var(--line-height-body);
+  margin: 0 0 1.4rem;
+}
+
+.ab-story__body p:last-child { margin-block-end: 0; }
+
+/* The observation that motivates the whole page, pulled out as a statement
+   rather than buried in a paragraph. */
+.ab-story__pull {
+  margin: 0 0 1.6rem;
+  padding: clamp(1.4rem, 3vw, 2rem);
+  border: 1px solid var(--brand-line);
+  border-inline-start: 3px solid var(--brand);
+  border-radius: var(--r-md);
+  background: linear-gradient(180deg, #fff, #fbf8fe);
+  box-shadow: var(--shadow-sm);
+}
+
+.ab-story__pull blockquote {
+  margin: 0;
+  font-size:var(--text-h5-size);
+  font-weight:var(--font-weight-bold);
+  line-height:var(--line-height-body);
+  color: var(--ink);
+}
+
+/* The three places learning usually stops, as cards under the story. */
+.ab-gap {
+  list-style: none;
+  margin: clamp(2rem, 4vw, 2.8rem) 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ab-gap);
+}
+
+.ab-gap li {
+  display: grid;
+  gap: 0.6rem;
+  padding: clamp(1.3rem, 2.4vw, 1.7rem);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: #fff;
+  box-shadow: var(--shadow-sm);
+}
+
+.ab-gap__num {
+  font-family: ui-monospace, "SF Mono", monospace;
+  font-size:var(--text-body-sm-size);
+  font-weight:var(--font-weight-bold);
+  color: var(--gold);
+}
+
+.ab-gap h3 {
+  margin: 0;
+  font-size:var(--text-h6-size);
+  line-height:var(--line-height-body-sm);
+}
+
+.ab-gap p {
+  margin: 0;
+  color: var(--ink-2);
+  font-size:var(--text-body-lg-size);
+  line-height:var(--line-height-body);
+}
+
+/* ==========================================================================
+   03 — Mission
+   ========================================================================== */
+.ab-mission {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(2.2rem, 5vw, 4rem);
+  align-items: center;
+}
+
+.ab-mission__panel {
+  padding: clamp(1.6rem, 3.4vw, 2.4rem);
+  border: 1px solid var(--brand-line);
+  border-radius: var(--r-xl);
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+
+.ab-mission__statement {
+  position: relative;
+  margin: 0 0 1.6rem;
+  padding-inline-start: 1.5rem;
+  font-size:var(--text-h2-size);
+  font-weight:var(--font-weight-bold);
+  line-height:var(--line-height-body);
+  color: var(--ink);
+}
+
+.ab-mission__statement::before {
+  content: "";
+  position: absolute;
+  inset-block: 0.4rem;
+  inset-inline-start: 0;
+  width: 3px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, var(--brand), var(--gold));
+}
+
+.ab-mission__note {
+  margin: 1.2rem 0 0;
+  color: var(--ink-2);
+  font-size:var(--text-body-lg-size);
+  line-height:var(--line-height-body);
+  max-width: 46ch;
+}
+
+.ab-mission__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1.2rem;
+}
+
+.ab-mission__list li {
+  display: grid;
+  gap: 0.3rem;
+  padding-inline-start: 1.1rem;
+  position: relative;
+  color: var(--ink-2);
+  font-size:var(--text-body-lg-size);
+  line-height:var(--line-height-body);
+}
+
+.ab-mission__list li::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0.85rem;
+  inset-inline-start: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--brand);
+}
+
+.ab-mission__list strong {
+  display: block;
+  color: var(--ink);
+  font-size:var(--text-body-lg-size);
+}
+
+/* ==========================================================================
+   04 — Educational philosophy
+   ========================================================================== */
+.ab-belief {
+  margin: 0 auto clamp(2.6rem, 5vw, 3.6rem);
+  max-width: 44rem;
+  padding: clamp(1.6rem, 3.4vw, 2.4rem);
+  border: 1px solid var(--brand-line);
+  border-radius: var(--r-xl);
+  background:
+    radial-gradient(ellipse 60% 80% at 50% 0%, rgba(106, 13, 173, 0.06), transparent 70%),
+    #fff;
+  box-shadow: var(--shadow);
+  text-align: center;
+  font-size:var(--text-h2-size);
+  font-weight:var(--font-weight-bold);
+  line-height:var(--line-height-body);
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.ab-principles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ab-gap);
+}
+
+.ab-principles li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.ab-principles__num {
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid var(--brand-line);
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-family: ui-monospace, "SF Mono", monospace;
+  font-size:var(--text-caption-size);
+  font-weight:var(--font-weight-bold);
+}
+
+.ab-principles h3 {
+  margin: 0 0 0.5rem;
+  font-size:var(--text-h5-size);
+  line-height:var(--line-height-body-sm);
+}
+
+.ab-principles p {
+  margin: 0;
+  color: var(--ink-2);
+  font-size:var(--text-body-lg-size);
+  line-height:var(--line-height-body);
+}
+
+/* ==========================================================================
+   05 — Learning methodology
+   ========================================================================== */
+/* Five stages share one row. The grid is allowed to run slightly wider than
+   the text column so each card keeps a comfortable measure instead of being
+   squeezed into a narrow strip. */
+.ab-flow {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(0.7rem, 1.4vw, 1.1rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ab-flow__step {
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+  padding: clamp(1.1rem, 2vw, 1.5rem);
+  min-width: 0;
+}
+
+.ab-flow__num {
+  display: grid;
+  place-items: center;
+  width: 2.3rem;
+  height: 2.3rem;
+  border-radius: 50%;
+  border: 1px solid var(--brand-line);
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-weight:var(--font-weight-bold);
+  font-size:var(--text-body-size);
+  margin-block-end: 0.3rem;
+}
+
+.ab-flow__step:last-child .ab-flow__num {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+  color: var(--gold);
+}
+
+.ab-flow h3 {
+  margin: 0;
+  font-size:var(--text-h6-size);
+  line-height:var(--line-height-body-sm);
+}
+
+.ab-flow p {
+  margin: 0;
+  color: var(--ink-2);
+  font-size:var(--text-body-size);
+  line-height:var(--line-height-body);
+}
+
+/* ==========================================================================
+   06 — Core values
+   ========================================================================== */
+.ab-values {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ab-gap);
+}
+
+.ab-values h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin: 0 0 0.55rem;
+  font-size:var(--text-h6-size);
+  line-height:var(--line-height-body-sm);
+}
+
+.ab-values h3::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gold);
+  flex: none;
+}
+
+.ab-values p {
+  margin: 0;
+  color: var(--ink-2);
+  font-size:var(--text-body-lg-size);
+  line-height:var(--line-height-body);
+}
+
+/* ==========================================================================
+   07 — Vision
+   ========================================================================== */
+.ab-vision {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--dark);
+  color: #fff;
+  padding-block: clamp(3.4rem, 7vw, 5.4rem);
+}
+
+.ab-vision::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(ellipse 50% 60% at 85% 10%, rgba(106, 13, 173, 0.35), transparent 65%),
+    radial-gradient(ellipse 40% 50% at 10% 95%, rgba(184, 134, 11, 0.16), transparent 65%);
+  pointer-events: none;
+}
+
+.ab-vision__inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+  gap: clamp(2rem, 5vw, 4rem);
+  align-items: center;
+}
+
+.ab-vision p {
+  margin: 0;
+  max-width: 60ch;
+  color: rgba(255, 255, 255, 0.78);
+  font-size:var(--text-h5-size);
+  line-height:var(--line-height-body);
+}
+
+.ab-vision__marks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.8rem;
+}
+
+.ab-vision__marks li {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.85rem 1.1rem;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: var(--r-md);
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(255, 255, 255, 0.9);
+  font-size:var(--text-body-lg-size);
+  line-height:var(--line-height-body);
+}
+
+.ab-vision__marks li::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gold);
+  flex: none;
+}
+
+/* ==========================================================================
+   08 — Founder
+   ========================================================================== */
+.ab-founder {
+  display: grid;
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+  gap: clamp(2.2rem, 5vw, 4rem);
+  align-items: center;
+}
+
+.ab-founder__portrait {
+  position: relative;
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  background: var(--brand-soft);
+  box-shadow: var(--shadow);
+}
+
+.ab-founder__portrait img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* A thin gold frame, inset so it reads as a printed plate rather than a border. */
+.ab-founder__portrait::after {
+  content: "";
+  position: absolute;
+  inset: 0.6rem;
+  border: 1px solid rgba(184, 134, 11, 0.45);
+  border-radius: calc(var(--r-lg) - 0.4rem);
+  pointer-events: none;
+}
+
+.ab-founder__role {
+  display: block;
+  color: var(--gold);
+  font-size:var(--text-body-size);
+  font-weight:var(--font-weight-bold);
+  letter-spacing:var(--letter-spacing-normal);
+  margin-block-end: 0.6rem;
+}
+
+.ab-founder__name {
+  margin: 0 0 1.3rem;
+  font-size:var(--text-h1-size);
+  line-height:var(--line-height-h6);
+}
+
+.ab-founder__body p {
+  color: var(--ink-2);
+  font-size:var(--text-body-lg-size);
+  line-height:var(--line-height-body);
+  margin: 0 0 1.3rem;
+}
+
+.ab-founder__quote {
+  margin: 1.7rem 0 0;
+  padding: 1.2rem 1.4rem;
+  border-inline-start: 3px solid var(--gold);
+  border-radius: var(--r-md);
+  background: var(--gold-soft);
+  font-weight:var(--font-weight-bold);
+  line-height:var(--line-height-body);
+  color: var(--ink);
+}
+
+/* ==========================================================================
+   10 — Closing
+   ========================================================================== */
+.ab-close {
+  text-align: center;
+  padding-block: clamp(3.4rem, 7vw, 5.4rem);
+}
+
+.ab-close__title {
+  margin: 0 auto 1.1rem;
+  max-width: 32ch;
+  font-size:var(--text-display-size);
+  line-height:var(--line-height-h6);
+  text-wrap: balance;
+}
+
+.ab-close p {
+  margin: 0 auto 2rem;
+  max-width: 44ch;
+  color: var(--ink-2);
+  font-size:var(--text-h5-size);
+  line-height:var(--line-height-body);
+  text-wrap: balance;
+}
+
+.ab-close__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  justify-content: center;
+}
+
+/* ==========================================================================
+   Motion — a restrained reveal, only when the browser supports it and the
+   visitor has not asked for reduced motion.
+   ========================================================================== */
+.ab--motion [data-ab-reveal] {
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 560ms var(--ab-ease) var(--ab-delay, 0ms),
+    transform 560ms var(--ab-ease) var(--ab-delay, 0ms);
+}
+
+.ab--motion [data-ab-reveal].is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ab-float { display: none; }
+  .ab *,
+  .ab *::before,
+  .ab *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+  .ab-btn:hover,
+  .ab-card:hover { transform: none; }
+}
+
+/* ==========================================================================
+   Responsive
+   ========================================================================== */
+@media (max-width: 960px) {
+  .ab-hero__grid,
+  .ab-story,
+  .ab-mission,
+  .ab-founder,
+  .ab-vision__inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ab-hero__visual { order: -1; }
+  .ab-figure { max-width: 17rem; }
+  .ab-gap { grid-template-columns: minmax(0, 1fr); }
+  .ab-principles { grid-template-columns: minmax(0, 1fr); }
+  .ab-values { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* The process turns into a vertical path so it stays readable. */
+  .ab-flow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.9rem;
+  }
+}
+
+@media (max-width: 640px) {
+  /* Decorative code chips would sit under the copy on a narrow screen. */
+  .ab-float { display: none; }
+  /* On phones the story reads better centred: every block is a single column,
+     so a centred measure keeps the eye on one axis. */
+  .ab-hero__copy,
+  .ab-head,
+  .ab-story__intro,
+  .ab-mission__intro,
+  .ab-close {
+    text-align: center;
+  }
+  .ab-hero__lede,
+  .ab-story__intro .ab-lede,
+  .ab-mission__intro .ab-lede,
+  .ab-mission__note,
+  .ab-close p {
+    margin-inline: auto;
+  }
+  .ab-hero__actions { flex-direction: column; align-items: stretch; }
+  .ab-hero__actions .ab-btn { width: 100%; }
+  .ab-story__pull { text-align: start; }
+  .ab-gap li,
+  .ab-card { text-align: center; }
+  .ab-gap li { justify-items: center; }
+  .ab-principles li {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    text-align: center;
+  }
+  .ab-flow__step { justify-items: center; text-align: center; }
+  .ab-values { grid-template-columns: minmax(0, 1fr); }
+  .ab-values h3 { justify-content: center; }
+  .ab-vision__marks li { justify-content: center; text-align: center; }
+  .ab-founder__body { text-align: center; }
+  .ab-founder__quote { text-align: start; }
+  .ab-close__actions { flex-direction: column; align-items: stretch; }
+  .ab-close__actions .ab-btn { width: 100%; }
+  .ab-founder__portrait { max-width: 20rem; margin-inline: auto; }
+}

@@ -1,0 +1,257 @@
+/* ==========================================================================
+   NOVENTIX Typography System — single source of truth.
+
+   This file owns every typographic decision in the product: the Estedad
+   @font-face declarations, the font-weight scale, the approved desktop and
+   mobile type scales, line heights, letter spacing, component typography and
+   the semantic element defaults. Pages and components consume the tokens
+   below; they never restate a font size or weight of their own.
+
+   Naming
+     --font-family-*      family stacks
+     --font-weight-*      the five real Estedad weights
+     --text-<level>-size  approved scale (desktop; mobile overrides below)
+     --text-<level>-weight / -lh / -tracking
+     --type-<component>-size / -weight   component typography
+     --nv-*               legacy design-system aliases (kept for existing
+                          panel/admin rules; they point here, never redefine)
+
+   Loaded on every page by src/views.php and the admin heads, immediately
+   before style.css, so the element rules below are the base the page sheets
+   build on and any page rule can override them without !important.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Typefaces — the real Estedad files already in the repository.
+   All five approved weights are declared, each from its real file in
+   public/assets/. Every face maps to the file whose OS/2 weight matches;
+   font-synthesis is disabled below so a missing face can never create a
+   fake weight. Never declare a face for a file that is not on disk.
+   -------------------------------------------------------------------------- */
+@font-face{font-family:'Estedad';src:url(Estedad-Regular.ttf) format('truetype');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'Estedad';src:url(Estedad-Medium.ttf) format('truetype');font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:'Estedad';src:url(Estedad-SemiBold.ttf) format('truetype');font-weight:600;font-style:normal;font-display:swap}
+@font-face{font-family:'Estedad';src:url(Estedad-Bold.ttf) format('truetype');font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:'Estedad';src:url(Estedad-Black.ttf) format('truetype');font-weight:900;font-style:normal;font-display:swap}
+
+/* Fallbacks. Estedad carries both Persian and Latin, so these are only reached
+   when a glyph is missing from it. */
+@font-face{font-family:'Vazirmatn';src:url(fonts/vazirmatn-Regular.ttf) format('truetype');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'Vazirmatn';src:url(fonts/vazirmatn-Medium.ttf) format('truetype');font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:'Vazirmatn';src:url(fonts/vazirmatn-SemiBold.ttf) format('truetype');font-weight:600;font-style:normal;font-display:swap}
+@font-face{font-family:'Vazirmatn';src:url(fonts/vazirmatn-Bold.ttf) format('truetype');font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:'Inter';src:url(fonts/inter-400.woff2) format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'Inter';src:url(fonts/inter-500.woff2) format('woff2');font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:'Inter';src:url(fonts/inter-600.woff2) format('woff2');font-weight:600;font-style:normal;font-display:swap}
+@font-face{font-family:'Inter';src:url(fonts/inter-700.woff2) format('woff2');font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:'JetBrains Mono';src:url(fonts/jetbrains-mono-400.woff2) format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'JetBrains Mono';src:url(fonts/jetbrains-mono-500.woff2) format('woff2');font-weight:500;font-style:normal;font-display:swap}
+
+/* --------------------------------------------------------------------------
+   2. Tokens.
+   -------------------------------------------------------------------------- */
+:root{
+  /* Font family */
+  --font-family-base:'Estedad','Vazirmatn','Inter',system-ui,sans-serif;
+  --font-family-latin:'Estedad','Inter','Vazirmatn',system-ui,sans-serif;
+  --font-family-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Consolas,monospace;
+
+  /* Font weights — the five real Estedad weights */
+  --font-weight-regular:400;
+  --font-weight-medium:500;
+  --font-weight-semibold:600;
+  --font-weight-bold:700;
+  --font-weight-black:900;
+
+  /* Letter spacing — zero by default: Persian letters join and any tracking
+     breaks the join. Tracking is only applied where explicitly requested. */
+  --letter-spacing-normal:0;
+  --letter-spacing-latin-tight:-0.02em;
+  --letter-spacing-overline:0.06em;
+
+  /* Line heights */
+  --line-height-display:1.3;
+  --line-height-h1:1.4;
+  --line-height-h2:1.45;
+  --line-height-h3:1.5;
+  --line-height-h4:var(--line-height-h3);
+  --line-height-h5:1.55;
+  --line-height-h6:1.6;
+  --line-height-body-lg:1.8;
+  --line-height-body:1.8;
+  --line-height-body-sm:1.7;
+  --line-height-caption:var(--line-height-h6);
+  --line-height-overline:var(--line-height-h3);
+
+  /* Display */
+  --text-display-size:2.25rem;
+  --text-display-weight:var(--font-weight-bold);
+  --text-display-lh:var(--line-height-display);
+
+  /* Headings */
+  --text-h1-size:2rem;
+  --text-h1-weight:var(--font-weight-bold);
+  --text-h1-lh:var(--line-height-h1);
+  --text-h2-size:1.625rem;
+  --text-h2-weight:var(--font-weight-bold);
+  --text-h2-lh:var(--line-height-h2);
+  --text-h3-size:1.375rem;
+  --text-h3-weight:var(--font-weight-semibold);
+  --text-h3-lh:var(--line-height-h3);
+  --text-h4-size:1.25rem;
+  --text-h4-weight:var(--font-weight-semibold);
+  --text-h4-lh:var(--line-height-h4);
+  --text-h5-size:1.125rem;
+  --text-h5-weight:var(--font-weight-semibold);
+  --text-h5-lh:var(--line-height-h5);
+  --text-h6-size:1rem;
+  --text-h6-weight:var(--font-weight-semibold);
+  --text-h6-lh:var(--line-height-h6);
+
+  /* Body */
+  --text-body-lg-size:1rem;
+  --text-body-lg-weight:var(--font-weight-regular);
+  --text-body-lg-lh:var(--line-height-body-lg);
+  --text-body-size:0.875rem;
+  --text-body-weight:var(--font-weight-regular);
+  --text-body-lh:var(--line-height-body);
+  --text-body-sm-size:0.8125rem;
+  --text-body-sm-weight:var(--font-weight-regular);
+  --text-body-sm-lh:var(--line-height-body-sm);
+
+  /* Caption */
+  --text-caption-size:0.75rem;
+  --text-caption-weight:var(--font-weight-regular);
+  --text-caption-lh:var(--line-height-caption);
+  --text-overline-size:0.6875rem;
+  --text-overline-weight:var(--font-weight-semibold);
+  --text-overline-lh:var(--line-height-overline);
+
+  /* Component typography */
+  --type-button-size:0.875rem;
+  --type-button-weight:var(--font-weight-semibold);
+  --type-nav-size:0.875rem;
+  --type-nav-weight:var(--font-weight-medium);
+  --type-card-title-size:var(--text-h5-size);
+  --type-card-title-weight:var(--font-weight-semibold);
+  --type-input-size:var(--text-body-size);
+  --type-input-weight:var(--font-weight-regular);
+  --type-input-label-size:var(--text-body-sm-size);
+  --type-input-label-weight:var(--font-weight-medium);
+  --type-helper-size:var(--text-caption-size);
+  --type-helper-weight:var(--font-weight-regular);
+  --type-badge-size:var(--text-caption-size);
+  --type-badge-weight:var(--font-weight-semibold);
+  --type-table-head-size:var(--text-body-sm-size);
+  --type-table-head-weight:var(--font-weight-semibold);
+  --type-table-cell-size:var(--text-body-size);
+  --type-table-cell-weight:var(--font-weight-regular);
+  --type-tooltip-size:var(--text-caption-size);
+  --type-tooltip-weight:var(--font-weight-regular);
+
+  /* Mobile scale values, defined once. The media query below and the
+     showcase's [data-type-scale="mobile"] preview both point here. */
+  --type-mobile-display:2rem;
+  --type-mobile-h1:1.75rem;
+  --type-mobile-h2:1.5rem;
+  --type-mobile-h3:1.3125rem;
+  --type-mobile-h4:1.1875rem;
+  --type-mobile-h5:1.0625rem;
+  --type-mobile-h6:0.9375rem;
+
+  /* Legacy design-system aliases. Existing panel/admin rules keep reading the
+     --nv-* names; the values live here and nowhere else. */
+  --nv-font-fa:var(--font-family-base);
+  --nv-font-en:var(--font-family-latin);
+  --nv-font-code:var(--font-family-mono);
+  --nv-display:var(--text-display-size);
+  --nv-h1:var(--text-h1-size);
+  --nv-h2:var(--text-h2-size);
+  --nv-h3:var(--text-h3-size);
+  --nv-h4:var(--text-h4-size);
+  --nv-body-lg:var(--text-body-lg-size);
+  --nv-body:var(--text-body-size);
+  --nv-caption:var(--text-caption-size);
+  --nv-label:var(--type-input-label-size);
+  --nv-code:var(--text-body-sm-size);
+  --nv-lh-tight:var(--text-h1-lh);
+  --nv-lh-body:var(--text-body-lh);
+  --nv-lh-caption:var(--text-caption-lh);
+}
+
+/* Mobile scale — sizes only. Weights and line heights stay as desktop
+   unless a technical or visual check proves otherwise. */
+@media (max-width:767.98px){
+  :root{
+    --text-display-size:var(--type-mobile-display);
+    --text-h1-size:var(--type-mobile-h1);
+    --text-h2-size:var(--type-mobile-h2);
+    --text-h3-size:var(--type-mobile-h3);
+    --text-h4-size:var(--type-mobile-h4);
+    --text-h5-size:var(--type-mobile-h5);
+    --text-h6-size:var(--type-mobile-h6);
+  }
+}
+/* Lets the showcase render the mobile scale in a fixed frame without resize. */
+[data-type-scale="mobile"]{
+  --text-display-size:var(--type-mobile-display);
+  --text-h1-size:var(--type-mobile-h1);
+  --text-h2-size:var(--type-mobile-h2);
+  --text-h3-size:var(--type-mobile-h3);
+  --text-h4-size:var(--type-mobile-h4);
+  --text-h5-size:var(--type-mobile-h5);
+  --text-h6-size:var(--type-mobile-h6);
+}
+
+/* --------------------------------------------------------------------------
+   3. Element defaults.
+   Only typographic properties live here; spacing, colour and layout stay in
+   the existing stylesheets.
+   -------------------------------------------------------------------------- */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{
+  font-family:var(--font-family-base);
+  font-size:var(--text-body-size);
+  font-weight:var(--text-body-weight);
+  line-height:var(--text-body-lh);
+  letter-spacing:var(--letter-spacing-normal);
+  /* Never synthesise a weight or slope that has no real file. */
+  font-synthesis:none;
+}
+h1{font-size:var(--text-h1-size);font-weight:var(--text-h1-weight);line-height:var(--text-h1-lh)}
+h2{font-size:var(--text-h2-size);font-weight:var(--text-h2-weight);line-height:var(--text-h2-lh)}
+h3{font-size:var(--text-h3-size);font-weight:var(--text-h3-weight);line-height:var(--text-h3-lh)}
+h4{font-size:var(--text-h4-size);font-weight:var(--text-h4-weight);line-height:var(--text-h4-lh)}
+h5{font-size:var(--text-h5-size);font-weight:var(--text-h5-weight);line-height:var(--text-h5-lh)}
+h6{font-size:var(--text-h6-size);font-weight:var(--text-h6-weight);line-height:var(--text-h6-lh)}
+small{font-size:var(--text-body-sm-size);line-height:var(--text-body-sm-lh)}
+strong,b{font-weight:var(--font-weight-bold)}
+code,kbd,samp,pre{font-family:var(--font-family-mono)}
+
+/* --------------------------------------------------------------------------
+   4. Semantic utility classes.
+   Each class is the single place a level's size, weight and line height are
+   combined; pages that cannot use the matching element use these instead.
+   -------------------------------------------------------------------------- */
+.nv-type-display{font-size:var(--text-display-size);font-weight:var(--text-display-weight);line-height:var(--text-display-lh);letter-spacing:var(--letter-spacing-normal)}
+.nv-type-h1{font-size:var(--text-h1-size);font-weight:var(--text-h1-weight);line-height:var(--text-h1-lh)}
+.nv-type-h2{font-size:var(--text-h2-size);font-weight:var(--text-h2-weight);line-height:var(--text-h2-lh)}
+.nv-type-h3{font-size:var(--text-h3-size);font-weight:var(--text-h3-weight);line-height:var(--text-h3-lh)}
+.nv-type-h4{font-size:var(--text-h4-size);font-weight:var(--text-h4-weight);line-height:var(--text-h4-lh)}
+.nv-type-h5{font-size:var(--text-h5-size);font-weight:var(--text-h5-weight);line-height:var(--text-h5-lh)}
+.nv-type-h6{font-size:var(--text-h6-size);font-weight:var(--text-h6-weight);line-height:var(--text-h6-lh)}
+.nv-type-body-lg{font-size:var(--text-body-lg-size);font-weight:var(--text-body-lg-weight);line-height:var(--text-body-lg-lh)}
+.nv-type-body{font-size:var(--text-body-size);font-weight:var(--text-body-weight);line-height:var(--text-body-lh)}
+.nv-type-body-sm{font-size:var(--text-body-sm-size);font-weight:var(--text-body-sm-weight);line-height:var(--text-body-sm-lh)}
+.nv-type-caption{font-size:var(--text-caption-size);font-weight:var(--text-caption-weight);line-height:var(--text-caption-lh);color:var(--nv-text-2,var(--muted))}
+.nv-type-overline{font-size:var(--text-overline-size);font-weight:var(--text-overline-weight);line-height:var(--text-overline-lh);letter-spacing:var(--letter-spacing-normal)}
+.nv-type-overline[dir="ltr"],.nv-type-display[dir="ltr"]{letter-spacing:var(--letter-spacing-overline)}
+.nv-type-display[dir="ltr"]{letter-spacing:var(--letter-spacing-latin-tight)}
+.nv-type-label{font-size:var(--type-input-label-size);font-weight:var(--type-input-label-weight);line-height:var(--line-height-h5)}
+.nv-type-code{font-family:var(--font-family-mono);font-size:var(--nv-code);line-height:var(--text-body-sm-lh);direction:ltr;text-align:start;unicode-bidi:isolate}
+/* Weight helpers, for controlled use of the semi-bold/black weights. */
+.nv-weight-regular{font-weight:var(--font-weight-regular)}
+.nv-weight-medium{font-weight:var(--font-weight-medium)}
+.nv-weight-semibold{font-weight:var(--font-weight-semibold)}
+.nv-weight-bold{font-weight:var(--font-weight-bold)}
+.nv-weight-black{font-weight:var(--font-weight-black)}

@@ -1,0 +1,393 @@
+/* ==========================================================================
+   NOVENTIX Design System — tokens, typography and shared primitives.
+
+   This file is the single source of truth for design decisions. It is loaded
+   by both the user panel and the admin console, and it never styles a page
+   directly beyond the primitives below: layout and page-specific rules stay in
+   panel.css and admin.css, which consume these tokens.
+
+   Naming:
+     --nv-*      design system (colour, type, space, radius, shadow, motion)
+     --pn-*      panel aliases, kept so existing panel rules need no rewrite
+     --ad-*      admin aliases
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Typefaces — self-hosted, no external request, no tracking.
+   Estedad is the site's custom typeface and carries both Persian and Latin
+   text, so every surface matches the public pages; Vazirmatn and Inter stay as
+   fallbacks; JetBrains Mono carries code and technical identifiers. Only the
+   weights the interface actually uses are declared, so a page downloads what
+   it draws.
+   -------------------------------------------------------------------------- */
+/* @font-face declarations live in typography.css (loaded before this file). */
+
+/* --------------------------------------------------------------------------
+   2. Colour.
+   The brand four are fixed: purple #6A0DAD, slate #708090, gold #B8860B, page
+   #F5F5F5. Everything else is a semantic role derived from them, so a
+   component never names a colour directly.
+   -------------------------------------------------------------------------- */
+:root{
+  /* Brand */
+  --nv-purple:#6A0DAD; --nv-purple-strong:#4E087F; --nv-purple-hover:#7E1CC4;
+  --nv-purple-soft:#F3EAF9; --nv-purple-line:#DCC6EC;
+  --nv-slate:#708090; --nv-slate-soft:#EEF1F4; --nv-slate-line:#D5DBE1;
+  --nv-gold:#B8860B; --nv-gold-strong:#8A6100; --nv-gold-soft:#FBF4E2; --nv-gold-line:#EBD9AC;
+  --nv-gold-on:#231A00; --nv-gold-hover:#C99715;
+
+  /* Semantic */
+  --nv-success:#1F8A53; --nv-success-soft:#E9F6EF; --nv-success-line:#BFE3CF;
+  --nv-warning:#B7791F; --nv-warning-soft:#FDF4E3; --nv-warning-line:#EED9AF;
+  --nv-danger:#B42318;  --nv-danger-soft:#FDECEA;  --nv-danger-line:#F3C4BF;
+  --nv-info:#2B6CB0;    --nv-info-soft:#E8F0FA;    --nv-info-line:#C3D8EF;
+
+  /* Type: the typography tokens (--nv-font-*, --nv-display…, --nv-body…) are
+     defined in typography.css and only aliased there; this file never holds a
+     second copy of the type scale. */
+
+  /* Space — 4pt grid */
+  --nv-s0:0; --nv-s1:4px; --nv-s2:8px; --nv-s3:12px; --nv-s4:16px;
+  --nv-s5:20px; --nv-s6:24px; --nv-s8:32px; --nv-s10:40px; --nv-s12:48px;
+  --nv-s16:64px; --nv-s20:80px;
+
+  /* Spacing roles — the approved layout steps, built on the 4px base. They
+     carry the desktop values here; the mobile block at the end of the file
+     restates the approved mobile column. Components read these roles, so a
+     layout gap changes once instead of in every rule. */
+  --nv-space-page:32px; --nv-space-card:20px; --nv-space-panel:24px;
+  --nv-space-section:40px; --nv-space-component:16px;
+
+  /* Radius — a hierarchy, not one value for everything */
+  --nv-r-xs:4px; --nv-r-sm:6px; --nv-r-md:10px; --nv-r-lg:14px; --nv-r-xl:20px;
+  --nv-r-2xl:24px; --nv-r-full:9999px;
+
+  /* Radius roles — the approved corner of each component family. The
+     primitives above stay for legacy rules; components read these names. */
+  --nv-radius-button:8px; --nv-radius-input:8px;
+  --nv-radius-card:12px; --nv-radius-card-lg:16px;
+  --nv-radius-dropdown:12px; --nv-radius-code:12px;
+  --nv-radius-modal:16px; --nv-radius-tooltip:6px; --nv-radius-badge:6px;
+  --nv-radius-avatar:50%;
+
+  /* Elevation — the approved shadow steps behind role names */
+  --nv-elevation-0:none;
+  --nv-elevation-1:var(--nv-shadow-sm);
+  --nv-elevation-2:var(--nv-shadow-md);
+  --nv-elevation-3:var(--nv-shadow-lg);
+  --nv-shadow-sm:0 2px 8px rgba(40,18,62,.07);
+  --nv-shadow-md:0 8px 24px rgba(40,18,62,.10);
+  --nv-shadow-lg:0 16px 48px rgba(40,18,62,.14);
+
+  /* Focus — one ring for every interactive surface */
+  --nv-focus-ring:2px solid var(--nv-primary);
+  --nv-focus-ring-offset:2px;
+
+  /* Overlay — the scrim behind dialogs */
+  --nv-overlay:rgba(11,10,16,.55);
+
+  /* Layout — the three approved containers and the page shell */
+  --nv-sidebar:268px; --nv-sidebar-collapsed:88px;
+  --nv-topbar:68px;
+  --nv-container-sm:768px; --nv-container-md:1200px; --nv-container-lg:1440px;
+  --nv-content-max:var(--nv-container-md);
+  --nv-text-measure:68ch; --nv-touch:44px;
+
+  /* Grid — approved 12-column desktop grid; the tablet and mobile steps are
+     declared with the spacing roles at the end of this section. */
+  --nv-grid-cols:12; --nv-grid-gap:24px; --nv-grid-row-gap:24px;
+
+  /* Layers */
+  --nv-z-base:0; --nv-z-sticky:10; --nv-z-topbar:20; --nv-z-sidebar:30;
+  --nv-z-overlay:60; --nv-z-modal:70; --nv-z-toast:80;
+
+  /* Motion */
+  --nv-ease:cubic-bezier(.2,0,0,1);
+  --nv-ease-in:cubic-bezier(0,0,.2,1);
+  --nv-ease-out:cubic-bezier(.4,0,1,1);
+  --nv-t-instant:80ms; --nv-t-fast:120ms; --nv-t-normal:180ms;
+  --nv-t-medium:240ms; --nv-t-slow:320ms;
+
+  /* Motion system — the one source for the panel's choreography.
+     Hover and press 200ms, state and sidebar 340ms, page enter 500ms and
+     exit 250ms, stagger step 60ms. Everything below reads these names, so a
+     slower or faster product rhythm is a single edit here. */
+  --nv-mo-hover:200ms; --nv-mo-state:340ms;
+  --nv-mo-enter:500ms; --nv-mo-exit:250ms; --nv-mo-stagger:60ms;
+  --nv-mo-ease:cubic-bezier(.2,.8,.2,1);
+  --nv-mo-enter-ease:cubic-bezier(.16,1,.3,1);
+  --nv-mo-exit-ease:cubic-bezier(.4,0,1,1);
+}
+
+/* Light theme — the panel's default surface set. Not a mirror of dark. */
+:root{
+  --nv-bg:#F5F5F5; --nv-surface-1:#FFFFFF; --nv-surface-2:#F1EEF5; --nv-surface-3:#E9E4F0;
+  --nv-border:#E4DFEA; --nv-border-strong:#D3CBDE;
+  --nv-text:#211B2A; --nv-text-2:#62596D; --nv-text-muted:#7A7285;
+  --nv-primary:var(--nv-purple); --nv-primary-hover:var(--nv-purple-hover);
+}
+
+/* Dark theme — opt-in via data-theme, never automatic, so a page cannot change
+   appearance under a user who has not asked for it. */
+[data-theme="dark"]{
+  --nv-bg:#0B0A10; --nv-surface-1:#12101A; --nv-surface-2:#191623; --nv-surface-3:#211D2D;
+  --nv-border:#302A3D; --nv-border-strong:#3E374D;
+  --nv-text:#F5F2FA; --nv-text-2:#AAA2B6; --nv-text-muted:#8B839A;
+  --nv-purple-soft:#241833; --nv-purple-line:#4A3263;
+  --nv-purple-hover:#A65AE0;
+  --nv-slate-soft:#1D2028; --nv-slate-line:#33383F;
+  --nv-gold-soft:#2A2214; --nv-gold-line:#54431F;
+  --nv-success-soft:#12261D; --nv-success-line:#2C5443;
+  --nv-warning-soft:#2A2213; --nv-warning-line:#57431F;
+  --nv-danger-soft:#2A1614; --nv-danger-line:#5A2C27;
+  --nv-info-soft:#141F2B; --nv-info-line:#28405C;
+  --nv-primary:var(--nv-purple-hover);
+  --nv-shadow-sm:0 2px 8px rgba(0,0,0,.32);
+  --nv-shadow-md:0 8px 24px rgba(0,0,0,.40);
+  --nv-shadow-lg:0 16px 48px rgba(0,0,0,.48);
+}
+
+/* --------------------------------------------------------------------------
+   3. Typography helpers.
+   The semantic levels (.nv-type-display … .nv-type-code) are defined once in
+   typography.css; this file only carries layout helpers that pair with them.
+   -------------------------------------------------------------------------- */
+.nv-measure{max-width:var(--nv-text-measure)}
+
+/* Latin text, code, URLs and identifiers read left to right without ever
+   breaking the surrounding Persian layout. */
+[dir="ltr"],code,kbd,samp,pre,.nv-ltr{direction:ltr;text-align:start}
+.nv-num{font-variant-numeric:tabular-nums}
+
+/* --------------------------------------------------------------------------
+   4. Layout helpers
+   -------------------------------------------------------------------------- */
+.nv-stack{display:flex;flex-direction:column;gap:var(--nv-s4)}
+.nv-row{display:flex;align-items:center;gap:var(--nv-s3);flex-wrap:wrap}
+.nv-grid-auto{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:var(--nv-s5)}
+.nv-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* --------------------------------------------------------------------------
+   5. Buttons — five variants, three sizes, eight states.
+   Each page may carry one primary call to action per region; everything else
+   is secondary or ghost so the hierarchy stays readable.
+   -------------------------------------------------------------------------- */
+.nv-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:var(--nv-s2);
+  min-height:40px;padding:var(--nv-s3) var(--nv-s5);
+  border:1px solid transparent;border-radius:var(--nv-radius-button);
+  font:inherit;font-size:var(--type-button-size);font-weight:var(--type-button-weight);
+  text-decoration:none;text-align:center;cursor:pointer;
+  transition:background-color var(--nv-t-fast) var(--nv-ease),border-color var(--nv-t-fast) var(--nv-ease),color var(--nv-t-fast) var(--nv-ease),box-shadow var(--nv-t-fast) var(--nv-ease),transform var(--nv-mo-hover) var(--nv-mo-ease);
+  -webkit-tap-highlight-color:transparent;
+}
+.nv-btn:focus-visible{outline:var(--nv-focus-ring);outline-offset:var(--nv-focus-ring-offset)}
+@media(hover:hover){.nv-btn:hover:not(:disabled):not([aria-disabled="true"]){transform:translateY(-1px)}}
+.nv-btn:active:not(:disabled):not([aria-disabled="true"]){transform:translateY(1px) scale(.985)}
+.nv-btn:disabled,.nv-btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed;box-shadow:none}
+.nv-btn[aria-busy="true"]{cursor:progress;opacity:.75}
+
+.nv-btn--primary{background:var(--nv-primary);color:#fff;box-shadow:0 8px 18px -12px rgba(106,13,173,.8)}
+.nv-btn--primary:hover:not(:disabled):not([aria-disabled="true"]){background:var(--nv-primary-hover)}
+.nv-btn--primary:active:not(:disabled){background:var(--nv-purple-strong);box-shadow:none}
+
+.nv-btn--secondary{background:var(--nv-surface-1);border-color:var(--nv-border-strong);color:var(--nv-text)}
+.nv-btn--secondary:hover:not(:disabled){border-color:var(--nv-purple-line);background:var(--nv-purple-soft);color:var(--nv-purple-strong)}
+
+.nv-btn--ghost{background:transparent;color:var(--nv-text-2)}
+.nv-btn--ghost:hover:not(:disabled){background:var(--nv-slate-soft);color:var(--nv-text)}
+
+.nv-btn--danger{background:var(--nv-danger);color:#fff}
+.nv-btn--danger:hover:not(:disabled){filter:brightness(1.08)}
+
+.nv-btn--gold{background:var(--nv-gold);color:var(--nv-gold-on)}
+.nv-btn--gold:hover:not(:disabled){background:var(--nv-gold-hover)}
+
+.nv-btn--icon{min-width:40px;padding:var(--nv-s2);border-radius:var(--nv-radius-button)}
+
+.nv-btn--sm{min-height:32px;padding:var(--nv-s1) var(--nv-s3);font-size:var(--text-body-sm-size)}
+.nv-btn--lg{min-height:48px;padding:var(--nv-s3) var(--nv-s6);font-size:var(--nv-body-lg)}
+/* Touch targets never fall below 44px on a coarse pointer, whatever the size token says. */
+@media(pointer:coarse){.nv-btn{min-height:44px}}
+
+/* --------------------------------------------------------------------------
+   6. Cards
+   -------------------------------------------------------------------------- */
+.nv-card{
+  display:flex;flex-direction:column;gap:var(--nv-s3);
+  padding:var(--nv-space-card);border:1px solid var(--nv-border);border-radius:var(--nv-radius-card);
+  background:var(--nv-surface-1);min-width:0;
+}
+.nv-card--tight{padding:var(--nv-s4)}
+.nv-card--raised{box-shadow:var(--nv-elevation-1)}
+.nv-card--featured{border-color:var(--nv-gold-line);background:linear-gradient(180deg,var(--nv-gold-soft),var(--nv-surface-1) 72%)}
+.nv-card--interactive{transition:border-color var(--nv-t-fast) var(--nv-ease),box-shadow var(--nv-t-fast) var(--nv-ease),transform var(--nv-t-fast) var(--nv-ease)}
+a.nv-card--interactive:hover{/* only a card that really links gets this affordance */
+  border-color:var(--nv-purple-line);box-shadow:var(--nv-elevation-2);transform:translateY(-1px)}
+.nv-card--locked{border-style:dashed;border-color:var(--nv-border-strong);background:var(--nv-surface-2);color:var(--nv-text-2)}
+.nv-card__head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--nv-s3)}
+.nv-card__title{margin:0;font-size:var(--type-card-title-size);font-weight:var(--type-card-title-weight);line-height:var(--text-h5-lh)}
+.nv-card__body{margin:0;color:var(--nv-text-2);font-size:var(--nv-body);line-height:var(--nv-lh-body);max-width:var(--nv-text-measure)}
+.nv-card__foot{display:flex;gap:var(--nv-s2);margin-block-start:auto;padding-block-start:var(--nv-s2)}
+
+/* A metric card states one number, its label and its source. */
+.nv-metric{display:grid;gap:var(--nv-s1);padding:var(--nv-s4) var(--nv-s5);border:1px solid var(--nv-border);border-radius:var(--nv-radius-card);background:var(--nv-surface-1);min-width:0}
+.nv-metric__label{font-size:var(--nv-caption);color:var(--nv-text-2)}
+.nv-metric__value{font-family:var(--nv-font-en);font-size:var(--text-h2-size);font-weight:var(--font-weight-bold);line-height:var(--line-height-display);color:var(--nv-text);font-variant-numeric:tabular-nums}
+.nv-metric__note{font-size:var(--nv-caption);color:var(--nv-text-muted);line-height:var(--line-height-body-sm)}
+
+/* --------------------------------------------------------------------------
+   7. Form controls
+   A label is always visible; a placeholder never replaces it.
+   -------------------------------------------------------------------------- */
+.nv-field{display:grid;gap:var(--nv-s2);min-width:0}
+.nv-field__label{font-size:var(--type-input-label-size);font-weight:var(--type-input-label-weight);color:var(--nv-text)}
+.nv-field__hint{font-size:var(--type-helper-size);font-weight:var(--type-helper-weight);color:var(--nv-text-muted);line-height:var(--text-caption-lh)}
+.nv-field__error{font-size:var(--type-helper-size);font-weight:var(--type-helper-weight);color:var(--nv-danger);line-height:var(--text-caption-lh)}
+.nv-input,.nv-select,.nv-textarea{
+  width:100%;min-height:44px;padding:var(--nv-s3) var(--nv-s3);
+  border:1px solid var(--nv-border-strong);border-radius:var(--nv-radius-input);
+  background:var(--nv-surface-1);color:var(--nv-text);
+  font:inherit;font-size:var(--type-input-size);font-weight:var(--type-input-weight);line-height:var(--line-height-body-sm);
+  transition:border-color var(--nv-t-fast) var(--nv-ease),box-shadow var(--nv-t-fast) var(--nv-ease);
+}
+.nv-textarea{min-height:120px;resize:vertical;line-height:var(--nv-lh-body)}
+/* A select is a dropdown: same box as an input, the dropdown corner. */
+.nv-select{border-radius:var(--nv-radius-dropdown)}
+.nv-input::placeholder,.nv-textarea::placeholder{color:var(--nv-text-muted)}
+.nv-input:hover:not(:disabled),.nv-select:hover:not(:disabled),.nv-textarea:hover:not(:disabled){border-color:var(--nv-slate)}
+.nv-input:focus,.nv-select:focus,.nv-textarea:focus{outline:none;border-color:var(--nv-primary);box-shadow:0 0 0 3px var(--nv-purple-soft)}
+.nv-input[aria-invalid="true"],.nv-textarea[aria-invalid="true"],.nv-select[aria-invalid="true"]{border-color:var(--nv-danger);box-shadow:0 0 0 3px var(--nv-danger-soft)}
+.nv-input:disabled,.nv-select:disabled,.nv-textarea:disabled{background:var(--nv-surface-2);color:var(--nv-text-muted);cursor:not-allowed}
+.nv-input[readonly]{background:var(--nv-surface-2);border-style:dashed}
+.nv-input--ltr{direction:ltr;text-align:start;font-family:var(--nv-font-code);font-size:var(--nv-code)}
+
+.nv-choice{display:inline-flex;align-items:center;gap:var(--nv-s2);cursor:pointer;font-size:var(--nv-body);line-height:var(--nv-lh-body);min-height:var(--nv-touch)}
+.nv-choice input{width:18px;height:18px;accent-color:var(--nv-primary);flex:0 0 auto;margin:0}
+
+/* A switch is a labelled control, not a styled checkbox with no label. */
+.nv-switch{display:inline-flex;align-items:center;gap:var(--nv-s3);cursor:pointer;min-height:var(--nv-touch)}
+.nv-switch input{position:absolute;opacity:0;width:1px;height:1px}
+.nv-switch__track{position:relative;width:42px;height:24px;border-radius:var(--nv-r-full);background:var(--nv-border-strong);transition:background-color var(--nv-t-fast) var(--nv-ease);flex:0 0 auto}
+.nv-switch__track::after{content:'';position:absolute;inset-inline-start:3px;top:3px;width:18px;height:18px;border-radius:50%;background:var(--nv-surface-1);transition:transform var(--nv-t-fast) var(--nv-ease)}
+.nv-switch input:checked + .nv-switch__track{background:var(--nv-primary)}
+.nv-switch input:checked + .nv-switch__track::after{transform:translateX(-18px)}
+.nv-switch input:focus-visible + .nv-switch__track{outline:var(--nv-focus-ring);outline-offset:var(--nv-focus-ring-offset)}
+
+/* --------------------------------------------------------------------------
+   8. Status: badges, alerts, empty, locked, loading
+   A badge always pairs colour with a word, so meaning never rests on colour.
+   -------------------------------------------------------------------------- */
+.nv-badge{display:inline-flex;align-items:center;gap:var(--nv-s1);padding:2px 10px;border:1px solid var(--nv-border);border-radius:var(--nv-radius-badge);background:var(--nv-surface-2);color:var(--nv-text-2);font-size:var(--type-badge-size);font-weight:var(--type-badge-weight);line-height:var(--line-height-body);white-space:nowrap}
+.nv-badge--brand{background:var(--nv-purple-soft);border-color:var(--nv-purple-line);color:var(--nv-purple-strong)}
+.nv-badge--gold{background:var(--nv-gold-soft);border-color:var(--nv-gold-line);color:var(--nv-gold-strong)}
+.nv-badge--success{background:var(--nv-success-soft);border-color:var(--nv-success-line);color:var(--nv-success)}
+.nv-badge--warning{background:var(--nv-warning-soft);border-color:var(--nv-warning-line);color:var(--nv-warning)}
+.nv-badge--danger{background:var(--nv-danger-soft);border-color:var(--nv-danger-line);color:var(--nv-danger)}
+.nv-badge--info{background:var(--nv-info-soft);border-color:var(--nv-info-line);color:var(--nv-info)}
+.nv-badge__dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex:0 0 auto}
+
+.nv-alert{display:flex;gap:var(--nv-s3);padding:var(--nv-s3) var(--nv-s4);border:1px solid var(--nv-border);border-inline-start:3px solid var(--nv-slate);border-radius:var(--nv-r-sm);background:var(--nv-surface-1);color:var(--nv-text-2);font-size:var(--nv-body);line-height:var(--nv-lh-body)}
+.nv-alert--success{border-color:var(--nv-success-line);border-inline-start-color:var(--nv-success);background:var(--nv-success-soft);color:var(--nv-success)}
+.nv-alert--warning{border-color:var(--nv-warning-line);border-inline-start-color:var(--nv-warning);background:var(--nv-warning-soft);color:var(--nv-warning)}
+.nv-alert--danger{border-color:var(--nv-danger-line);border-inline-start-color:var(--nv-danger);background:var(--nv-danger-soft);color:var(--nv-danger)}
+.nv-alert--info{border-color:var(--nv-info-line);border-inline-start-color:var(--nv-info);background:var(--nv-info-soft);color:var(--nv-info)}
+
+.nv-empty{display:grid;justify-items:center;gap:var(--nv-s2);padding:var(--nv-s8) var(--nv-s5);border:1px dashed var(--nv-border-strong);border-radius:var(--nv-radius-card-lg);background:var(--nv-surface-2);text-align:center}
+.nv-empty__title{margin:0;font-size:var(--nv-h4);font-weight:var(--font-weight-semibold);color:var(--nv-text)}
+.nv-empty__body{margin:0;max-width:56ch;font-size:var(--nv-body);line-height:var(--nv-lh-body);color:var(--nv-text-2)}
+
+.nv-skeleton{display:block;border-radius:var(--nv-r-sm);background:linear-gradient(90deg,var(--nv-surface-2),var(--nv-surface-3),var(--nv-surface-2));background-size:200% 100%;animation:nv-shimmer 1.4s linear infinite}
+.nv-skeleton--text{height:12px;margin-block:6px}
+.nv-skeleton--title{height:20px;width:45%}
+.nv-skeleton--block{height:96px}
+@keyframes nv-shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+
+/* --------------------------------------------------------------------------
+   9. Progress
+   -------------------------------------------------------------------------- */
+.nv-progress{position:relative;height:8px;border-radius:var(--nv-r-full);background:var(--nv-surface-3);overflow:hidden}
+.nv-progress__bar{display:block;height:100%;width:0;border-radius:inherit;background:var(--nv-primary);transition:width var(--nv-t-medium) var(--nv-ease)}
+.nv-progress--gold .nv-progress__bar{background:var(--nv-gold)}
+.nv-progress--success .nv-progress__bar{background:var(--nv-success)}
+.nv-progress--danger .nv-progress__bar{background:var(--nv-danger)}
+.nv-progress__label{display:flex;justify-content:space-between;gap:var(--nv-s2);margin-block-start:var(--nv-s1);font-size:var(--nv-caption);color:var(--nv-text-2)}
+
+.nv-ring{--value:0;--size:132px;display:grid;place-items:center;width:var(--size);height:var(--size);border-radius:50%;
+  background:conic-gradient(var(--nv-primary) calc(var(--value) * 1%),var(--nv-surface-3) 0);position:relative}
+.nv-ring::before{content:'';position:absolute;inset:9px;border-radius:50%;background:var(--nv-surface-1)}
+.nv-ring__inner{position:relative;display:grid;justify-items:center;gap:2px;text-align:center}
+.nv-ring__value{font-family:var(--nv-font-en);font-size:var(--text-h3-size);font-weight:var(--font-weight-bold);line-height:var(--line-height-display);color:var(--nv-text)}
+.nv-ring__label{font-size:var(--nv-caption);color:var(--nv-text-2)}
+
+/* --------------------------------------------------------------------------
+   10. Tabs, breadcrumbs, pagination, tables, tooltip, modal
+   -------------------------------------------------------------------------- */
+.nv-tabs{display:flex;gap:var(--nv-s1);border-block-end:1px solid var(--nv-border);overflow-x:auto;scrollbar-width:thin}
+.nv-tab{display:inline-flex;align-items:center;gap:var(--nv-s2);min-height:var(--nv-touch);padding:var(--nv-s2) var(--nv-s3);border:0;border-block-end:2px solid transparent;background:transparent;color:var(--nv-text-2);font:inherit;font-size:var(--type-nav-size);font-weight:var(--type-nav-weight);cursor:pointer;white-space:nowrap}
+.nv-tab:hover{color:var(--nv-text)}
+.nv-tab[aria-selected="true"]{color:var(--nv-purple-strong);border-block-end-color:var(--nv-primary);font-weight:var(--font-weight-semibold)}
+
+.nv-crumbs{display:flex;align-items:center;gap:var(--nv-s2);flex-wrap:wrap;font-size:var(--nv-caption);color:var(--nv-text-muted)}
+.nv-crumbs a{color:var(--nv-text-2);text-decoration:none}
+.nv-crumbs a:hover{color:var(--nv-primary);text-decoration:underline}
+.nv-crumbs [aria-current="page"]{color:var(--nv-text);font-weight:var(--font-weight-semibold)}
+
+.nv-pagination{display:flex;align-items:center;gap:var(--nv-s1);flex-wrap:wrap}
+.nv-pagination a,.nv-pagination span{display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:36px;padding:0 var(--nv-s2);border:1px solid var(--nv-border);border-radius:var(--nv-radius-button);color:var(--nv-text-2);font-size:var(--nv-caption);text-decoration:none}
+.nv-pagination a:hover{border-color:var(--nv-purple-line);background:var(--nv-purple-soft);color:var(--nv-purple-strong)}
+.nv-pagination [aria-current="page"]{background:var(--nv-primary);border-color:var(--nv-primary);color:#fff}
+
+.nv-table-wrap{overflow-x:auto;border:1px solid var(--nv-border);border-radius:var(--nv-radius-card-lg);background:var(--nv-surface-1)}
+.nv-table{width:100%;border-collapse:collapse;font-size:var(--type-table-cell-size);font-weight:var(--type-table-cell-weight)}
+.nv-table th,.nv-table td{padding:var(--nv-s3) var(--nv-s4);text-align:start;border-block-end:1px solid var(--nv-border)}
+.nv-table th{background:var(--nv-surface-2);font-size:var(--type-table-head-size);font-weight:var(--type-table-head-weight);color:var(--nv-text-2)}
+.nv-table tbody tr:last-child td{border-block-end:0}
+.nv-table tbody tr:hover{background:var(--nv-surface-2)}
+
+.nv-modal{width:min(560px,calc(100vw - 2rem));padding:0;border:1px solid var(--nv-border-strong);border-radius:var(--nv-radius-modal);background:var(--nv-surface-1);color:var(--nv-text);box-shadow:var(--nv-elevation-3)}
+.nv-modal::backdrop{background:var(--nv-overlay)}
+.nv-modal__head{display:flex;align-items:center;justify-content:space-between;gap:var(--nv-s3);padding:var(--nv-s4) var(--nv-s5);border-block-end:1px solid var(--nv-border)}
+.nv-modal__title{margin:0;font-size:var(--nv-h4);font-weight:var(--font-weight-semibold)}
+.nv-modal__body{padding:var(--nv-s5);display:grid;gap:var(--nv-s3);font-size:var(--nv-body);line-height:var(--nv-lh-body);color:var(--nv-text-2)}
+.nv-modal__foot{display:flex;justify-content:flex-end;gap:var(--nv-s2);padding:var(--nv-s3) var(--nv-s5) var(--nv-s4)}
+
+.nv-tooltip{position:relative}
+/* The tip waits a short beat after the pointer settles, then fades and rises
+   into place; leaving is immediate so it never trails the pointer. */
+.nv-tooltip>[role="tooltip"]{position:absolute;inset-block-end:calc(100% + 6px);inset-inline-start:0;z-index:var(--nv-z-toast);max-width:26ch;padding:var(--nv-s1) var(--nv-s2);border-radius:var(--nv-radius-tooltip);background:var(--nv-text);color:var(--nv-surface-1);font-size:var(--type-tooltip-size);font-weight:var(--type-tooltip-weight);line-height:var(--text-caption-lh);opacity:0;visibility:hidden;transform:translateY(4px);transition:opacity var(--nv-mo-hover) var(--nv-mo-ease),transform var(--nv-mo-hover) var(--nv-mo-ease),visibility 0s linear var(--nv-mo-hover)}
+.nv-tooltip:hover>[role="tooltip"],.nv-tooltip:focus-within>[role="tooltip"]{opacity:1;visibility:visible;transform:none;transition-delay:140ms,140ms,140ms}
+
+/* --------------------------------------------------------------------------
+   11. Dark theme adjustments for primitives that relied on light assumptions
+   -------------------------------------------------------------------------- */
+[data-theme="dark"] .nv-btn--secondary:hover{color:var(--nv-purple-hover)}
+[data-theme="dark"] .nv-tooltip>[role="tooltip"]{background:var(--nv-surface-3);color:var(--nv-text)}
+
+/* --------------------------------------------------------------------------
+   12. Responsive and accessibility
+   Breakpoints change the layout, not just element sizes.
+   -------------------------------------------------------------------------- */
+/* Tablet — the approved 8-column grid with the 16px gutter and row gap. The
+   spacing roles keep their desktop values until the phone breakpoint. */
+@media(min-width:768px) and (max-width:1100px){
+  :root{--nv-grid-cols:8;--nv-grid-gap:16px;--nv-grid-row-gap:16px}
+}
+
+/* Mobile — the approved 4-column grid and compact spacing column. Every role
+   here is one of the approved values; no rule below invents a size. */
+@media(max-width:767.98px){
+  :root{
+    --nv-grid-cols:4;--nv-grid-gap:12px;--nv-grid-row-gap:16px;
+    --nv-space-page:16px;--nv-space-card:16px;--nv-space-panel:16px;
+    --nv-space-section:32px;--nv-space-component:12px;
+  }
+}
+
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:1ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:1ms!important;transition-delay:0s!important;scroll-behavior:auto!important}
+}
+
+@media(forced-colors:active){
+  .nv-btn,.nv-card,.nv-input,.nv-select,.nv-textarea{forced-color-adjust:auto}
+}

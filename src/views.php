@@ -1,12 +1,22 @@
 <?php
 declare(strict_types=1);
 
+// The panel dashboard renders the member's suspension notice, so the view file
+// loads the shared moderation helpers on its own.
+require_once __DIR__.'/community_rules.php';
+require_once __DIR__.'/community_moderation.php';
+require_once __DIR__.'/community_report_views.php';
+
+require_once __DIR__.'/icons.php';
+require_once __DIR__.'/workspace_assets.php';
+require_once __DIR__.'/breadcrumbs.php';
+
 function money(int $amount): string { return fa(number_format($amount,0,'.','٬')).' تومان'; }
 function linkto(string $path,string $label,string $class=''): void { echo '<a class="'.($class?h($class):'').'" href="'.h(url($path)).'">'.h($label).'</a>'; }
 function form_start(string $action,string $class='',bool $customValidation=false,bool $multipart=false): void { echo '<form action="'.h(url($action)).'" method="post" class="'.($class?h($class):'').($customValidation?' custom-validation':'').($multipart?' enctype="multipart/form-data"':'').'"'.($customValidation?' novalidate':'').'><input type="hidden" name="csrf" value="'.h(csrf()).'">'; }
 function head_page(string $title,string $description='',bool $panel=false,bool $indexable=false): void {
     global $me,$path;
-    if ($panel || !($indexable && seo_public_path($path)) || http_response_code()===404) header('X-Robots-Tag: noindex, follow');
+    if ($panel || !($indexable && seo_public_path($path)) || in_array(http_response_code(),[404,410],true)) header('X-Robots-Tag: noindex, follow');
     if ($panel) header('Cache-Control: private, no-store');
     $full=($title==='خانه' ? 'Noventix | از یادگیری تا ساختن' : h($title).' | Noventix');
     echo '<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#201a35"><title>'.$full.'</title><meta name="description" content="'.h($description ?: 'Noventix؛ آموزش پروژه‌محور پایتون، علم داده و هوش مصنوعی از مطالعه تا ساختن.').'">';
@@ -16,25 +26,160 @@ function head_page(string $title,string $description='',bool $panel=false,bool $
         echo '<link rel="stylesheet" href="/assets/free-course.css?v=3">';
         if ($me && trim($me['name'])!=='') echo '<script src="/assets/free-course.js?v=2" defer></script>';
     }
-    if ($path==='' || $path==='articles' || str_starts_with($path,'articles/')) echo '<link rel="stylesheet" href="/assets/articles.css?v=3">';
-    if ($path==='landing') echo '<link rel="stylesheet" href="/assets/landing.css?v=4"><script src="/assets/three.min.js?v=1" defer></script><script src="/assets/three-scene.js?v=1" defer></script><script src="/assets/landing.js?v=2" defer></script>';
-    $darychehAssets=($path==='dashboard/darycheh' || str_starts_with($path,'dashboard/darycheh/')) ? '<link rel="stylesheet" href="/assets/darycheh.css?v=1"><script src="/assets/darycheh.js?v=1" defer></script>' : '';
+    if ($path==='' || $path==='articles' || str_starts_with($path,'articles/')) echo '<link rel="stylesheet" href="/assets/articles.css?v=5">';
+    // The panel's stylesheet and script change far more often than a hand-kept
+    // ?v= number gets bumped, and a stale cache hides every fix at once. Their
+    // cache key is therefore the file's own modification time: a deploy is a
+    // new URL, with nobody having to remember to edit a constant.
+    $assetVer=static function(string $file): string {
+        $path=__DIR__.'/../public/assets/'.$file;
+        $stamp=@filemtime($path);
+        return $stamp===false ? '1' : (string)$stamp;
+    };
+    if ($path==='') echo '<link rel="stylesheet" href="/assets/landing.css?v=28"><script src="/assets/three.min.js?v=1" defer></script><script src="/assets/three-scene.js?v=1" defer></script><script src="/assets/landing.js?v=8" defer></script>';
+    // The cart page shares the home page's visual language (code-line texture,
+    // tinted bands) and layers cart.css on top.
+    if ($path==='cart') echo '<link rel="stylesheet" href="/assets/landing.css?v='.$assetVer('landing.css').'">';
+    // The courses pages reuse the landing's visual language (surfaces, hero
+    // rhythm, drifting chips, 3D cover) but not its WebGL scene or rail script.
+    if ($path==='courses' || $path==='courses/all') echo '<link rel="stylesheet" href="/assets/landing.css?v=36"><script src="/assets/courses.js?v=12" defer></script>';
+    // A single course page shares the landing styles but not the catalog script.
+    if (str_starts_with($path,'course/')) echo '<link rel="stylesheet" href="/assets/landing.css?v=46"><script src="/assets/course-preview.js?v=7" defer></script>';
+    if ($path==='about') echo '<link rel="stylesheet" href="/assets/about.css?v=7"><script src="/assets/about.js?v=4" defer></script>';
+    if ($path==='contact') echo '<link rel="stylesheet" href="/assets/landing.css?v=28"><link rel="stylesheet" href="/assets/contact.css?v=8"><script src="/assets/contact.js?v=1" defer></script><script src="/assets/nv-select.js?v='.$assetVer('nv-select.js').'" defer></script>';
+    // The learners directory is a full page load with its own stylesheet, and it
+    // reuses the home page's rotating wireframe in its hero.
+    if ($path==='learners') echo '<link rel="stylesheet" href="/assets/learners.css?v='.$assetVer('learners.css').'"><script src="/assets/three.min.js?v=1" defer></script><script src="/assets/three-scene.js?v=1" defer></script>';
+    // The community feed is a full page with its own card stylesheet and the
+    // small script that turns "more posts" into an in-place append. Without
+    // that script the same link still loads the next page.
+    if ($path==='community/feed') echo '<link rel="stylesheet" href="/assets/community-feed.css?v='.$assetVer('community-feed.css').'"><script src="/assets/community-feed.js?v='.$assetVer('community-feed.js').'" defer></script>';
+    // The post page and its thread: its own stylesheet, and the script that
+    // turns writing, editing and "more" into in-place actions. Without the
+    // script every one of those is a normal form post and a normal link.
+    if (str_starts_with($path,'community/post/')) echo '<link rel="stylesheet" href="/assets/community-post.css?v='.$assetVer('community-post.css').'"><script src="/assets/community-post.js?v='.$assetVer('community-post.js').'" defer></script>';
+    // The public rules page and the member's own notices reuse the post page's
+    // surface styles for their cards and badges.
+    if (in_array($path,['community/rules','community/notices','community/feed'],true)) echo '<link rel="stylesheet" href="/assets/community-post.css?v='.$assetVer('community-post.css').'">';
+    // The community's dialogs: the report card on a post, a comment or a feed
+    // card, and the delete confirmation. One small script opens and closes
+    // them; every form inside still posts on its own without it.
+    if ($path==='community/feed' || $path==='community/rules' || str_starts_with($path,'community/post/')) echo '<script src="/assets/community-dialogs.js?v='.$assetVer('community-dialogs.js').'" defer></script>';
+    // The delete-post dialog shared by the feed and the post page: one narrow
+    // card with its own motion, and the script that deletes in place. The
+    // panel loads the same two files on every member panel page, because the
+    // panel swaps sections without reloading the document.
+    if ($path==='community/feed' || str_starts_with($path,'community/post/')) echo '<link rel="stylesheet" href="/assets/community-delete.css?v='.$assetVer('community-delete.css').'"><script src="/assets/community-delete.js?v='.$assetVer('community-delete.js').'" defer></script>';
+    // The composer's own page, and the post page whose inline edit form is the
+    // same set of fields. The stylesheet and script are small and shared, so a
+    // limit or a counter reads the same wherever the field appears.
+    if ($path==='dashboard/community/new' || $path==='community/new' || preg_match('~^community/post/[1-9][0-9]*(?:/(?:edit|delete))?$~D',$path)===1) echo '<link rel="stylesheet" href="/assets/community-compose.css?v='.$assetVer('community-compose.css').'"><script src="/assets/community-compose.js?v='.$assetVer('community-compose.js').'" defer></script>';
+    // The member profile and its two relationship lists: the follow control,
+    // the activity tabs and the member rows. The script only makes the follow
+    // control answer in place; without it the form posts and redirects.
+    // The member profile, its two relationship lists and the community feed all
+    // render the follow control (on the profile header, on member rows and on
+    // feed cards), so they share one stylesheet and one script. The feed is a
+    // full page of its own and would otherwise show the control unstyled.
+    if ($path==='community/feed' || str_starts_with($path,'member/') || str_starts_with($path,'community/post/')) echo '<link rel="stylesheet" href="/assets/community-profile.css?v='.$assetVer('community-profile.css').'"><script src="/assets/community-profile.js?v='.$assetVer('community-profile.js').'" defer></script>';
+    // The skill profile itself (/member/{id}) has no 3D scene; only its own
+    // small script for typing, copy and reveals loads there. The relationship
+    // lists under /member/{id}/followers and /following keep the shared
+    // profile assets only.
+    if (preg_match('~^member/[1-9][0-9]*$~D',$path)===1) echo '<script src="/assets/skill-profile.js?v='.$assetVer('skill-profile.js').'" defer></script>';
+    // The community landing shares the home page's components (container,
+    // sections, buttons, code editor) and adds its own dark hero, purpose list
+    // and feature cards. landing.js drives the code copy button and the typing
+    // effect; both are guarded, so a page without the other landing sections
+    // simply gets those two behaviours.
+    if ($path==='community') echo '<link rel="stylesheet" href="/assets/landing.css?v='.$assetVer('landing.css').'"><link rel="stylesheet" href="/assets/community.css?v='.$assetVer('community.css').'"><script src="/assets/three.min.js?v=1" defer></script><script src="/assets/three-scene.js?v=1" defer></script><script src="/assets/landing.js?v='.$assetVer('landing.js').'" defer></script>';
     if (!$panel) echo '<link rel="stylesheet" href="/assets/header.css?v=10">';
     $adminPanel=$panel && ($me['role'] ?? '')==='admin';
-    echo '<link rel="stylesheet" href="/assets/style.css?v=38">'.($adminPanel?'<link rel="stylesheet" href="/assets/admin.css?v=1">':'').'<script src="/assets/app.js?v=5" defer></script><script src="/assets/playback-events.js" defer></script>'.$darychehAssets.'</head><body class="'.($panel?'is-panel':'').($adminPanel?' is-admin':'').'">';
+    $darychehAssets=($path==='dashboard/darycheh' || str_starts_with($path,'dashboard/darycheh/')) ? '<link rel="stylesheet" href="/assets/darycheh.css?v='.$assetVer('darycheh.css').'"><script src="/assets/darycheh.js?v='.$assetVer('darycheh.js').'" defer></script>' : '';
+    // The Help Center is a full page load (it is not an SPA section), and its
+    // own stylesheet and script are versioned the same way.
+    $helpAssets=($path==='dashboard/help' || str_starts_with($path,'dashboard/help/'))
+        ? '<link rel="stylesheet" href="/assets/help.css?v='.$assetVer('help.css').'"><script src="/assets/help.js?v='.$assetVer('help.js').'" defer></script>'
+        : '';
+    // The Support Center is a full page, not an SPA section: its three routes
+    // share one stylesheet and one script, versioned by their own mtime.
+    $supportAssets=($path==='dashboard/support' || str_starts_with($path,'dashboard/support/'))
+        ? '<link rel="stylesheet" href="/assets/support.css?v='.$assetVer('support.css').'"><script src="/assets/support.js?v='.$assetVer('support.js').'" defer></script>'
+        : '';
+    // The gamification pages own one stylesheet and one motion script, and the
+    // overview carries the same rotating wireframe as the home page. They are
+    // full page loads (not SPA sections), so the tags live here in the head.
+    $gamificationAssets=($panel && !$adminPanel && ($path==='dashboard/gamification' || str_starts_with($path,'dashboard/gamification/')))
+        ? '<link rel="stylesheet" href="/assets/gamification.css?v='.$assetVer('gamification.css').'"><script src="/assets/gamification.js?v='.$assetVer('gamification.js').'" defer></script>'
+          .($path==='dashboard/gamification/nexa' ? '<script src="/assets/three.min.js?v=1" defer></script><script src="/assets/three-scene.js?v=1" defer></script>' : '')
+          .($path==='dashboard/gamification/nexa' ? '<link rel="stylesheet" href="/assets/nexa-wallet.css?v='.$assetVer('nexa-wallet.css').'"><script src="/assets/nexa-wallet.js?v='.$assetVer('nexa-wallet.js').'" defer></script>' : '')
+        : '';
+    // The new workspace app is loaded on its own route and nowhere else. Its tags
+    // come from the build manifest, not from a hand-written path: the hashed
+    // filename is the cache key, so a build never needs a `?v=` bump. An empty
+    // string means the build is not deployable, and that page says so in its own
+    // body rather than emitting a script that could only answer 404.
+    // Both test surfaces of the new frontend live under the same route; the
+    // design sheet is the same bundle, so it needs the same tags.
+    $workspaceAppAssets=in_array($path,['dashboard/workspace-foundation','dashboard/workspace-foundation/showcase','dashboard/workspace-shell'],true) ? ws_app_head_tags() : '';
+    // One arrival and one exit for every popup: the shared motion sheet and the
+    // small script that plays the exit before a dialog closes. Loaded on every
+    // page (panel and public alike), because dialogs live on both.
+    $dialogMotionAssets='<link rel="stylesheet" href="/assets/dialog-motion.css?v='.$assetVer('dialog-motion.css').'"><script src="/assets/dialog-motion.js?v='.$assetVer('dialog-motion.js').'" defer></script>';
+    // The shared trail stylesheet is loaded last, after the panel, admin, help
+    // and support sheets, so its compact crumbs restyle every shell without a
+    // specificity war. The public band under the header uses the same sheet.
+    $crumbAssets='<link rel="stylesheet" href="/assets/breadcrumbs.css?v='.$assetVer('breadcrumbs.css').'">';
+    // The site-wide three-colour backdrop loads after every page sheet so it
+    // only decides the canvas behind the sections, never a component.
+    $gradientAssets='<link rel="stylesheet" href="/assets/gradient-backdrop.css?v='.$assetVer('gradient-backdrop.css').'">';
+    // Account settings: the page's own stylesheet and the edit/editor dialog
+    // script. Loaded on every member panel page because the SPA can swap into
+    // settings from any section without reloading the document.
+    $accountAssets=($panel && !$adminPanel)
+        ? '<link rel="stylesheet" href="/assets/account-settings.css?v='.$assetVer('account-settings.css').'"><script src="/assets/profile-image.js?v='.$assetVer('profile-image.js').'" defer></script>'
+        : '';
+    // The community pages are one white surface from the header to the footer:
+    // no grey band under the header or above the footer. The body carries that
+    // surface, so the colour cannot stop halfway down the page.
+    $communitySurface=!$panel && ($path==='community' || str_starts_with($path,'community/') || str_starts_with($path,'member/'));
+    echo '<link rel="stylesheet" href="/assets/typography.css?v='.$assetVer('typography.css').'"><link rel="stylesheet" href="/assets/style.css?v=60">'.($path==='cart'?'<link rel="stylesheet" href="/assets/cart.css?v='.$assetVer('cart.css').'"><link rel="stylesheet" href="/assets/community-delete.css?v='.$assetVer('community-delete.css').'"><script src="/assets/cart.js?v='.$assetVer('cart.js').'" defer></script>':'').($adminPanel?'<link rel="stylesheet" href="/assets/design-system.css?v=5"><link rel="stylesheet" href="/assets/admin.css?v=1">':($panel?'<link rel="stylesheet" href="/assets/design-system.css?v=5"><link rel="stylesheet" href="/assets/panel.css?v='.$assetVer('panel.css').'"><link rel="stylesheet" href="/assets/community-delete.css?v='.$assetVer('community-delete.css').'"><script src="/assets/nv-select.js?v='.$assetVer('nv-select.js').'" defer></script><script src="/assets/panel.js?v='.$assetVer('panel.js').'" defer></script><script src="/assets/community-delete.js?v='.$assetVer('community-delete.js').'" defer></script>':'')).'<script src="/assets/app.js?v=7" defer></script><script src="/assets/playback-events.js" defer></script>'.$darychehAssets.$helpAssets.$supportAssets.$gamificationAssets.$workspaceAppAssets.$dialogMotionAssets.$crumbAssets.$accountAssets.$gradientAssets.'</head><body class="'.($panel?'is-panel':'').($adminPanel?' is-admin':'').($communitySurface?' is-community-surface':'').'"'.($panel && !$adminPanel?' data-pn-spa="'.h(implode(',',PANEL_SPA_SECTIONS)).'"':'').'>';
     echo '<div class="noventix-loading" id="noventix-loading" role="status" aria-live="polite" hidden><div class="noventix-loading-card"><span class="noventix-loading-mark" aria-hidden="true">N</span><strong>Noventix</strong><span class="noventix-loading-track" aria-hidden="true"><span></span></span><p>در حال آماده‌سازی فضای یادگیری...</p></div></div>';
-    if ($panel) { panel_nav(); return; }
+    if ($panel) { $GLOBALS['panel_shell']=!$adminPanel; panel_nav(); return; }
     echo '<header class="site-header"><div class="container header-inner"><a href="/" class="brand" aria-label="Noventix، صفحه اصلی"><img src="/assets/noventix-logo.webp?v=2" alt="Noventix" width="72" height="72"><span class="brand-name" lang="en" dir="ltr">Noventix</span></a><nav class="main-nav" aria-label="ناوبری اصلی">';
-    foreach ([''=>'خانه','course/'.FREE_COURSE_SLUG=>'دوره‌ها','articles'=>'مقاله‌ها','projects'=>'پروژه‌ها','pricing'=>'قیمت‌گذاری','learners'=>'جامعه','community'=>'انجمن','glossary'=>'لغت‌نامه','about'=>'درباره ما','contact'=>'تماس با ما'] as $href=>$label) linkto($href,$label,trim(($path===$href?'active ':'').($href==='course/'.FREE_COURSE_SLUG?'nav-free-course':'')));
+    // Community and the forum live in the footer only; the header keeps the
+    // learning sections and the site pages. Plans stay reachable from the
+    // Courses page's own pricing section and from every subscription route, but
+    // they are not a header entry: the header answers "where do I learn", not
+    // "what does it cost".
+    $mainNav=[''=>'خانه','courses'=>'دوره‌ها','articles'=>'مقاله‌ها','projects'=>'پروژه‌ها','glossary'=>'لغت‌نامه','about'=>'درباره ما','contact'=>'تماس با ما'];
+    foreach ($mainNav as $href=>$label) linkto($href,$label,trim(($path===$href?'active ':'')));
     echo '</nav><div class="header-actions">';
     echo '<a class="btn btn-small btn-outline cart-button" href="'.h(url('cart')).'" aria-label="سبد خرید"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 4h2l2.1 10.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 1.9-1.4L20 8H6"/><circle cx="10" cy="19" r="1.2"/><circle cx="17" cy="19" r="1.2"/></svg><span>سبد خرید</span></a>';
     if ($me) linkto('dashboard','پنل من','btn btn-small btn-outline'); else linkto('login','ورود','btn btn-small btn-outline');
     linkto($me?'dashboard':'register','ثبت‌نام رایگان','btn btn-small btn-primary');
     echo '</div><button class="menu-toggle" type="button" aria-label="باز کردن فهرست" aria-expanded="false" aria-controls="mobile-nav">☰</button></div><nav id="mobile-nav" class="mobile-nav" aria-label="ناوبری موبایل">';
-    foreach ([''=>'خانه','course/'.FREE_COURSE_SLUG=>'دوره‌ها','articles'=>'مقاله‌ها','projects'=>'پروژه‌ها','pricing'=>'قیمت‌گذاری','learners'=>'جامعه','community'=>'انجمن','glossary'=>'لغت‌نامه','about'=>'درباره ما','contact'=>'تماس با ما','dashboard'=>'پنل من'] as $href=>$label) linkto($href,$label,trim(($path===$href?'active ':'').($href==='course/'.FREE_COURSE_SLUG?'nav-free-course':'')));
+    $mobileNav=[''=>'خانه','courses'=>'دوره‌ها','articles'=>'مقاله‌ها','projects'=>'پروژه‌ها','glossary'=>'لغت‌نامه','about'=>'درباره ما','contact'=>'تماس با ما','dashboard'=>'پنل من'];
+    foreach ($mobileNav as $href=>$label) linkto($href,$label,trim(($path===$href?'active ':'')));
     if (!$me) { linkto('login','ورود به حساب'); linkto('register','ثبت‌نام'); }
     echo '<a class="btn btn-small btn-outline cart-button mobile-cart-link" href="'.h(url('cart')).'" aria-label="سبد خرید"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 4h2l2.1 10.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 1.9-1.4L20 8H6"/><circle cx="10" cy="19" r="1.2"/><circle cx="17" cy="19" r="1.2"/></svg><span>سبد خرید</span></a>';
     echo '</nav></header>';
+    // Every public section shares one trail. It is not a band of its own: the
+    // body is buffered and foot_page() places the trail inside the page box,
+    // right above its first title, so it shares that section's surface and
+    // keeps a small gap from the heading. The trail is empty on the home page,
+    // the sign-in screens and unknown addresses, and a 404/410 screen keeps
+    // its own message instead of a trail to nowhere.
+    $GLOBALS['nx_public_trail']='';
+    $GLOBALS['nx_public_buffer']=false;
+    if (!in_array(http_response_code(),[404,410],true)) {
+        $trail=breadcrumb_trail((string)($path ?? ''),(string)$title);
+        if (count($trail)>=2) {
+            $GLOBALS['nx_public_trail']=breadcrumb_markup($trail,'nx-trail--inline',''); // breadcrumb_markup returns empty while hidden
+            ob_start();
+            $GLOBALS['nx_public_buffer']=true;
+        }
+    }
 }
 function commerce_paused(): void {
     echo '<main class="container section"><section class="panel-card"><h1>یادگیری در Noventix</h1><p>برای شروع، دوره‌ها را ببین و مسیر مناسب خودت را انتخاب کن.</p>';
@@ -49,25 +194,160 @@ function page_not_found(): void {
     echo '<a class="btn btn-outline" href="/" data-safe-back hidden>بازگشت به صفحه قبل</a></div></section></main>';
     foot_page();
 }
+// A URL that used to hold content and is now permanently removed. It uses the
+// site's standard shell, never the old body, and 410 tells crawlers to drop it.
+function page_gone(): void {
+    http_response_code(410);
+    head_page('این محتوا حذف شده است','این نشانی برای همیشه حذف شده و محتوای قبلی در دسترس نیست.');
+    echo '<main class="noventix-not-found"><section class="noventix-not-found-content" aria-labelledby="gone-title"><span class="noventix-not-found-label">NOVENTIX / GONE</span><div class="noventix-not-found-art" aria-hidden="true"><span class="noventix-not-found-orbit"></span><span class="noventix-not-found-code">410</span><span class="noventix-not-found-dot"></span></div><h1 id="gone-title">این محتوا برای همیشه حذف شده است.</h1><p>این صفحه پیش‌تر در دسترس بود و اکنون به‌طور کامل از انتشار خارج شده است. از یکی از مسیرهای زیر ادامه بده.</p><div class="noventix-not-found-actions">';
+    linkto('courses','مشاهدهٔ دوره‌ها','btn btn-primary');
+    linkto('projects','پروژه‌های عملی','btn btn-outline');
+    echo '</div></section></main>';
+    foot_page();
+}
+
+/* Sections that can be swapped in place by the client-side navigation layer.
+   A section belongs here only when its markup is self-contained: no extra
+   stylesheet or script tag, and no inline script. Sections that pull their own
+   assets (workspace, darycheh, challenges, projects) stay out and are always
+   loaded as a full page, so nothing silently loses its behaviour. */
+const PANEL_SPA_SECTIONS = ['','learning','community','subscription','activity','settings'];
+
+function panel_nav_groups(array $me): array {
+    $role=$me['role'];
+    $groups=[
+        'فضای یادگیری'=>['dashboard'=>'نمای کلی','dashboard/learning'=>'مسیر یادگیری','dashboard/challenges'=>'چالش‌ها'],
+        'ابزارها'=>['dashboard/workspace'=>'میزکار پایتون','dashboard/darycheh'=>'دریچه'],
+        'جامعه و پشتیبانی'=>['dashboard/community'=>'انجمن','messages'=>'پیام‌ها','dashboard/help'=>'مرکز راهنما','dashboard/support'=>'پشتیبانی'],
+        'حساب من'=>['member/'.$me['id']=>'پروفایل مهارتی','dashboard/gamification'=>'قلمرو من','dashboard/gamification/achievements'=>'دستاوردهای من','dashboard/gamification/progress'=>'پیشرفت من','dashboard/activity'=>'فعالیت و Streak','dashboard/subscription'=>'اشتراک','dashboard/settings'=>'تنظیمات'],
+    ];
+    if (!COMMERCE_ENABLED) {
+        foreach ($groups as $title=>$group) {
+            unset($groups[$title]['dashboard/subscription']);
+            if (!$groups[$title]) unset($groups[$title]);
+        }
+    }
+    return $groups;
+}
+
+/* The label shown in the top bar for the current path. Shared by the full page
+   and the partial response so the breadcrumb can never disagree with the page. */
+function panel_section_label(string $path): string {
+    global $me;
+    if ($path==='dashboard' || $path==='') return 'نمای کلی';
+    if ($path==='dashboard/help' || str_starts_with($path,'dashboard/help/')) return 'مرکز راهنما';
+    if ($path==='dashboard/support/new') return 'تیکت جدید';
+    if ($path==='dashboard/community/new') return 'ایجاد پست';
+    if (str_starts_with($path,'dashboard/support/t/')) return 'مکالمهٔ پشتیبانی';
+    // These two destinations keep their sidebar names but show a shorter crumb.
+    if ($path==='dashboard/learning') return 'یادگیری';
+    if ($path==='dashboard/workspace') return 'میزکار';
+    foreach (panel_nav_groups($me) as $group) foreach ($group as $href=>$label) if ($path===$href) return $label;
+    return 'پنل من';
+}
+
+/* A phone's top bar has room for the first word of a section label, not the
+   whole sentence (and a mixed Persian/Latin label such as «فعالیت و Streak»
+   is what pushed the bar past its own edge). Only labels that actually need
+   shortening are shortened; everything else keeps its full text. */
+function panel_section_short(string $label): string {
+    if (mb_strlen($label)<=16 && !str_contains($label,' و ')) return $label;
+    $first=preg_split('/\s+/u',trim($label))[0] ?? $label;
+    return $first!=='' ? $first : $label;
+}
+
 function panel_nav(): void {
     global $me,$path;
     $role=$me['role'];
     if ($role==='admin') { admin_nav(); return; }
     $items=$role==='admin'
-        ? ['dashboard'=>'Overview','dashboard/users'=>'کاربران','dashboard/users-new'=>'کاربران جدید','dashboard/courses'=>'Courses & Lessons','dashboard/catalog'=>'پروژه‌ها','dashboard/challenges'=>'چالش‌ها','dashboard/subscriptions'=>'اشتراک‌ها','dashboard/payments'=>'پرداخت‌ها','dashboard/community'=>'Community','dashboard/support'=>'پشتیبانی','dashboard/announcements'=>'اعلان‌ها','dashboard/gamification'=>'Gamification','dashboard/analytics'=>'Analytics','dashboard/content'=>'Content','dashboard/glossary'=>'واژه‌نامه','dashboard/profile'=>'پروفایل','dashboard/settings'=>'System Settings']
-        : ['dashboard'=>'نمای کلی','dashboard/learning'=>'مسیر یادگیری','dashboard/projects'=>'پروژه‌ها','dashboard/challenges'=>'چالش‌ها','dashboard/community'=>'Community','messages'=>'پیام‌ها','dashboard/nova'=>'Nova AI','dashboard/subscription'=>'اشتراک','dashboard/support'=>'پشتیبانی','dashboard/gamification'=>'Gamification','dashboard/activity'=>'فعالیت و Streak','dashboard/profile'=>'پروفایل','dashboard/settings'=>'تنظیمات'];
+        ? ['dashboard'=>'Overview','dashboard/users'=>'کاربران','dashboard/users-new'=>'کاربران جدید','dashboard/courses'=>'Courses & Lessons','dashboard/catalog'=>'پروژه‌ها','dashboard/challenges'=>'چالش‌ها','dashboard/subscriptions'=>'اشتراک‌ها','dashboard/payments'=>'پرداخت‌ها','dashboard/community'=>'Community','dashboard/support'=>'پشتیبانی','dashboard/announcements'=>'اعلان‌ها','dashboard/gamification'=>'Gamification','dashboard/analytics'=>'Analytics','dashboard/content'=>'Content','dashboard/glossary'=>'واژه‌نامه','dashboard/settings'=>'System Settings']
+        : ['dashboard'=>'نمای کلی','dashboard/learning'=>'مسیر یادگیری','dashboard/challenges'=>'چالش‌ها','dashboard/community'=>'انجمن','messages'=>'پیام‌ها','dashboard/subscription'=>'اشتراک','dashboard/support'=>'پشتیبانی','dashboard/gamification'=>'قلمرو من','dashboard/gamification/achievements'=>'دستاوردهای من','dashboard/gamification/progress'=>'پیشرفت من','dashboard/activity'=>'فعالیت و Streak','dashboard/settings'=>'تنظیمات'];
     $items['dashboard/workspace']='میزکار پایتون';
     $items['dashboard/darycheh']='دریچه';
+    if ($role!=='admin') $items['dashboard/help']='مرکز راهنما';
     if ($role!=='admin') $items['member/'.$me['id']]='پروفایل مهارتی';
     if ($role==='admin') {
         $items['dashboard/workspace-templates']='تمرین‌های پایتون';
         $items['dashboard/darycheh-manage']='مدیریت سناریوهای دریچه';
     }
     if (!COMMERCE_ENABLED) unset($items['dashboard/subscription'],$items['dashboard/subscriptions'],$items['dashboard/payments']);
-    echo '<aside class="sidebar"><a class="panel-brand" href="/"><img src="/assets/favicon.webp" alt="" width="42" height="42"><span>Noventix</span></a><div class="sidebar-caption">'.($role==='admin'?'مدیریت پلتفرم':($role==='owner'?'پنل مالک':'فضای یادگیری')).'</div><nav aria-label="ناوبری پنل">';
-    foreach ($items as $href=>$label) linkto($href,$label,$path===$href?'selected':'');
-    echo '</nav><div class="sidebar-bottom"><a href="/">بازگشت به سایت ↗</a>';
-    form_start('logout'); echo '<button type="submit" class="text-button">خروج از حساب</button></form></div></aside><div class="panel-body"><div class="panel-top"><button type="button" class="panel-menu" aria-label="فهرست پنل">☰</button><span>Noventix <span class="muted">/ '.($role==='admin'?'مدیریت':($role==='owner'?'مالک':'دانش‌آموز')).'</span></span><span class="panel-avatar">'.h(mb_substr($me['name'] ?: $me['phone'],0,1)).'</span></div>';
+    // Grouped navigation. A group only renders the destinations that survived
+    // the feature flags above, so no link ever points at a disabled section.
+    $groups=panel_nav_groups($me);
+    $icons=[
+        'dashboard'=>'grid','dashboard/learning'=>'route','dashboard/challenges'=>'flag',
+        'dashboard/workspace'=>'terminal','dashboard/darycheh'=>'window',
+        'dashboard/community'=>'users','messages'=>'mail','dashboard/support'=>'lifebuoy','dashboard/help'=>'note',
+        'dashboard/gamification'=>'award','dashboard/gamification/achievements'=>'trophy','dashboard/gamification/progress'=>'chart','dashboard/activity'=>'calendar',
+        'dashboard/subscription'=>'card','dashboard/settings'=>'gear','member/'.$me['id']=>'badge',
+    ];
+    $current=panel_section_label($path);
+    $currentShort=panel_section_short($current);
+    $roleLabel=$role==='owner'?'مالک پلتفرم':'دانش‌آموز';
+    echo '<aside class="sidebar pn-side" id="panel-sidebar"><div class="pn-side__head"><a class="pn-brand" href="/"><img src="/assets/favicon.webp" alt="" width="40" height="40"><span class="pn-brand__text"><strong lang="en" dir="ltr">Noventix</strong><small>'.($role==='owner'?'فضای مالک':'فضای یادگیری').'</small></span></a><button class="pn-collapse" type="button" data-pn-collapse aria-label="جمع کردن منو" aria-expanded="true">'.panel_icon('chevron',18).'</button></div><nav class="pn-nav" aria-label="ناوبری پنل">';
+    foreach ($groups as $title=>$group) {
+        $links='';
+        foreach ($group as $href=>$label) {
+            if (!isset($items[$href])) continue;
+            $active=$path===$href;
+            $links.='<a class="pn-nav__item'.($active?' is-active':'').($path!==''&&str_starts_with($path,$href.'/')?' is-parent':'').'" href="'.h(url($href)).'"'.($active?' aria-current="page"':'').' title="'.h($label).'"><span class="pn-nav__icon">'.panel_icon($icons[$href] ?? 'grid',20).'</span><span class="pn-nav__text">'.h($label).'</span></a>';
+        }
+        if ($links==='') continue;
+        echo '<div class="pn-nav__group"><span class="pn-nav__label">'.h($title).'</span>'.$links.'</div>';
+    }
+    echo '</nav><div class="pn-side__foot"><a class="pn-side__link" href="/" title="مشاهدهٔ سایت"><span>مشاهدهٔ سایت</span>'.panel_icon('external',18).'</a>';
+    form_start('logout');
+    echo '<button type="submit" class="pn-side__logout" title="خروج از حساب">'.panel_icon('logout',18).'<span>خروج از حساب</span></button></form></div></aside>';
+    // Level, XP and the notification bell: three compact controls between the
+    // page title and the account block. The account, the site link and every
+    // divider stay where they were.
+    // The panel trail follows the header, so it opens the page right above its
+    // first title or box; the shared stylesheet keeps it aligned with .panel-content.
+    // The studio keeps its own project bar, so the panel's trail is not repeated
+    // above it; every other panel page keeps the crumb.
+    $noCrumb=(bool)preg_match('#^dashboard/workspace(/|$)#',(string)$path);
+    echo '<div class="panel-body"><header class="panel-top"><button type="button" class="panel-menu" aria-label="باز کردن فهرست پنل" aria-expanded="false" aria-controls="panel-sidebar">☰</button>'.($noCrumb?'':'<div class="pn-crumb"><span>پنل من</span><strong title="'.h($current).'"><span class="pn-crumb__full">'.h($current).'</span><span class="pn-crumb__short">'.h($currentShort).'</span></strong></div>').'<div class="pn-top-actions">';
+    linkto('', 'مشاهدهٔ سایت', 'pn-top-link');
+    gamification_header_controls($me);
+    echo '<div class="pn-account">'.profile_avatar_html((string)($me['profile_image'] ?? ''),(string)($me['name'] ?: $me['phone']),'panel-avatar',38).'<div><strong>'.h($me['name'] ?: 'کاربر Noventix').'</strong><span>'.h($roleLabel).'</span></div></div></div></header><div class="pn-progress" data-pn-progress hidden aria-hidden="true"><span></span></div>'.($noCrumb?'':breadcrumb_panel_view((string)$path,$current));
+}
+
+/* True when the browser asked for the content region only. The header is the
+   only signal, so a plain link or a bookmark always gets the full page. */
+function panel_partial_request(): bool {
+    return ($_SERVER['REQUEST_METHOD'] ?? 'GET')==='GET' && ($_SERVER['HTTP_X_NOVENTIX_PARTIAL'] ?? '')==='1';
+}
+
+/* Tells the client this destination cannot be swapped in place; it should load
+   the real page instead. Used for sections that carry their own assets and for
+   the admin console, which has a different shell. */
+function panel_partial_refuse(string $path): void {
+    http_response_code(409);
+    header('X-Noventix-Full: 1');
+    header('X-Noventix-Location: '.rawurlencode(url($path)));
+}
+
+/* The asynchronous counterpart of the dashboard branch in route(): it renders
+   the same panel() body, so there is one implementation of every section. The
+   caller has already run the same authentication and authorisation checks. */
+function panel_partial(string $sub): void {
+    global $path;
+    ob_start();
+    notice();
+    $flash=ob_get_clean();
+    ob_start();
+    panel($sub);
+    $html=ob_get_clean();
+    // Flash messages belong inside the swapped region, right after <main>.
+    if ($flash!=='') {
+        $open=strpos($html,'>');
+        if ($open!==false) $html=substr($html,0,$open+1).$flash.substr($html,$open+1);
+    }
+    header('Content-Type: text/html; charset=utf-8');
+    header('X-Noventix-Title: '.rawurlencode(panel_section_label($path)));
+    header('X-Noventix-Path: '.rawurlencode($path));
+    echo $html;
 }
 function admin_nav(): void {
     global $me,$path;
@@ -75,7 +355,7 @@ function admin_nav(): void {
         'مدیریت'=>['dashboard'=>'نمای کلی','dashboard/users'=>'کاربران','dashboard/users-new'=>'ثبت‌نام‌های جدید','dashboard/analytics'=>'آمار و گزارش‌ها'],
         'آموزش و محتوا'=>['dashboard/courses'=>'دوره‌ها و درس‌ها','dashboard/catalog'=>'پروژه‌ها','dashboard/challenges'=>'چالش‌ها','dashboard/workspace-templates'=>'تمرین‌های پایتون','dashboard/darycheh-manage'=>'سناریوهای دریچه','dashboard/content'=>'محتوا','dashboard/glossary'=>'واژه‌نامه'],
         'ارتباط با کاربران'=>['dashboard/community'=>'انجمن','dashboard/support'=>'پشتیبانی','dashboard/messages'=>'پیام‌های تماس','dashboard/announcements'=>'اعلان‌ها'],
-        'حساب و ابزارها'=>['dashboard/workspace'=>'میزکار پایتون','dashboard/darycheh'=>'دریچه','dashboard/gamification'=>'پیشرفت و امتیازها','dashboard/profile'=>'پروفایل من','dashboard/settings'=>'تنظیمات سامانه'],
+        'حساب و ابزارها'=>['dashboard/workspace'=>'میزکار پایتون','dashboard/darycheh'=>'دریچه','dashboard/gamification'=>'دستاوردها و پیشرفت','dashboard/settings'=>'تنظیمات سامانه'],
     ];
     if (COMMERCE_ENABLED) $groups['امور مالی']=['dashboard/subscriptions'=>'اشتراک‌ها','dashboard/payments'=>'پرداخت‌ها'];
     $current='مدیریت';
@@ -91,7 +371,7 @@ function admin_nav(): void {
     }
     echo '</nav><div class="sidebar-bottom"><a href="/">مشاهدهٔ سایت ↗</a>';
     form_start('logout');
-    echo '<button type="submit" class="text-button">خروج از حساب</button></form></div></aside><div class="panel-body"><header class="panel-top"><button type="button" class="panel-menu" aria-label="باز و بسته کردن منوی مدیریت" aria-expanded="false" aria-controls="admin-sidebar">☰</button><div class="admin-breadcrumb"><span>مدیریت پلتفرم</span><strong>'.h($current).'</strong></div><div class="admin-account"><div><strong>'.h($me['name'] ?: 'مدیر').'</strong><span>مدیر پلتفرم</span></div><span class="panel-avatar">'.h(mb_substr($me['name'] ?: 'م',0,1)).'</span></div></header>';
+    echo '<button type="submit" class="text-button">خروج از حساب</button></form></div></aside><div class="panel-body"><header class="panel-top"><button type="button" class="panel-menu" aria-label="باز و بسته کردن منوی مدیریت" aria-expanded="false" aria-controls="admin-sidebar">☰</button><div class="admin-breadcrumb"><span>مدیریت پلتفرم</span><strong>'.h($current).'</strong></div><div class="admin-account"><div><strong>'.h($me['name'] ?: 'مدیر').'</strong><span>مدیر پلتفرم</span></div>'.profile_avatar_html((string)($me['profile_image'] ?? ''),(string)($me['name'] ?: 'مدیر'),'panel-avatar',42).'</div></header>';
 }
 function admin_overview(): void {
     global $me;
@@ -116,82 +396,320 @@ function pager(int $total,int $perPage,string $base,string $query=''): void {
 }
 function foot_page(bool $panel=false): void {
     if ($panel) { echo '</div></body></html>'; return; }
+    if (!empty($GLOBALS['nx_public_buffer']) && ob_get_level()>0) {
+        $GLOBALS['nx_public_buffer']=false;
+        $body=(string)ob_get_clean();
+        $trail=(string)($GLOBALS['nx_public_trail'] ?? '');
+        $at=$trail!=='' ? strpos($body,'<h1') : false;
+        echo $at!==false ? substr($body,0,$at).$trail.substr($body,$at) : $body;
+    }
     echo '<footer class="footer" dir="rtl"><div class="container footer-shell"><div class="footer-main"><div class="footer-intro"><a href="'.h(url('')).'" class="footer-brand" aria-label="Noventix، صفحه اصلی"><img class="footer-mark" src="/assets/noventix-logo.webp?v=2" alt="Noventix" width="64" height="64"><span class="footer-brand-name" lang="en" dir="ltr">Noventix</span></a><p>یادگیری پروژه‌محور پایتون و هوش مصنوعی به زبان فارسی؛ از فهم مفهوم تا ساختن پروژه.</p><p class="footer-message">هر مفهوم، یک قدم برای ساختن بهتر</p></div><nav class="footer-links" aria-label="راهنمای پایین صفحه"><section class="footer-column"><h2>یادگیری و منابع</h2>';
     linkto('articles','مقاله‌های آموزشی'); if (in_array(FREE_COURSE_SLUG,array_column(published_courses(),'slug'),true)) linkto('course/'.FREE_COURSE_SLUG,'دوره‌ها'); linkto('cart','سبد خرید'); linkto('projects','پروژه‌های عملی'); linkto('glossary','واژه‌نامهٔ هوش مصنوعی'); linkto('community','انجمن یادگیری');
     echo '</section><section class="footer-column"><h2>دربارهٔ نوونتیکس</h2>';
-    linkto('about','دربارهٔ ما'); linkto('learners','جامعهٔ یادگیرندگان'); linkto('pricing','پلن‌ها و امکانات');
+    linkto('about','دربارهٔ ما'); linkto('learners','شهر برنامه‌نویس‌ها'); linkto('courses#plans','پلن‌ها و امکانات');
     echo '</section><section class="footer-column"><h2>ارتباط و راهنما</h2>';
     linkto('contact','تماس با ما'); linkto('help','مرکز راهنما'); linkto('dashboard/support','پشتیبانی حساب');
-    echo '<div class="footer-socials"><a href="https://instagram.com/noventix.ir" lang="en" dir="ltr">Instagram</a><a href="https://t.me/noventix_ir" lang="en" dir="ltr">Telegram</a><a href="https://www.aparat.com/noventix.ir">آپارات</a></div></section></nav></div><div class="footer-bottom"><div class="footer-trust"><a referrerpolicy="origin" target="_blank" rel="noopener noreferrer" href="https://trustseal.enamad.ir/?id=8641030&amp;Code=P20i20MkqQZQ188j2OBeA3QHoZHurpL1" aria-label="نماد اعتماد الکترونیکی"><img referrerpolicy="origin" src="https://trustseal.enamad.ir/logo.aspx?id=8641030&amp;Code=P20i20MkqQZQ188j2OBeA3QHoZHurpL1" alt="نماد اعتماد الکترونیکی" width="100" height="100" loading="lazy" decoding="async" code="P20i20MkqQZQ188j2OBeA3QHoZHurpL1"></a></div><small>© '.fa(date('Y')).' نوونتیکس؛ تمامی حقوق محفوظ است.</small><nav class="footer-bottom-links" aria-label="قوانین استفاده">';
+    echo '<div class="footer-socials"><a href="https://instagram.com/noventix.ir" lang="en" dir="ltr">Instagram</a><a href="https://t.me/noventix_ir" lang="en" dir="ltr">Telegram</a><a href="https://www.aparat.com/noventix.ir">آپارات</a></div></section></nav></div><div class="footer-bottom"><div class="footer-trust">'."<a referrerpolicy='origin' target='_blank' href='https://trustseal.enamad.ir/?id=8641030&Code=P20i20MkqQZQ188j2OBeA3QHoZHurpL1'><img referrerpolicy='origin' src='https://trustseal.enamad.ir/logo.aspx?id=8641030&Code=P20i20MkqQZQ188j2OBeA3QHoZHurpL1' alt='' style='cursor:pointer' code='P20i20MkqQZQ188j2OBeA3QHoZHurpL1'></a>".'</div><small>© '.fa(date('Y')).' نوونتیکس؛ تمامی حقوق محفوظ است.</small><nav class="footer-bottom-links" aria-label="قوانین استفاده">';
     linkto('terms','قوانین و مقررات'); linkto('privacy','حریم خصوصی');
     echo '</nav></div></div></footer></body></html>';
 }
-function notice(): void { if (!empty($_SESSION['flash'])) { $f=$_SESSION['flash']; unset($_SESSION['flash']); echo '<div class="container"><div role="status" class="notice '.h($f['kind']).'">'.h($f['text']).'</div></div>'; } }
+/* One flash card, floating under the header. Public pages and the messages page
+   share it: the message is never written into the page flow, so it cannot push
+   the content down or take the full width. */
+function flash_card(string $text,string $kind='success'): string {
+    $kind=in_array($kind,['success','error','info'],true) ? $kind : 'success';
+    // The tone mark leads on the right, the same as the panel's toast, so the
+    // first thing a reader sees is how the action ended.
+    $icons=['success'=>'✓','error'=>'!','info'=>'i'];
+    return '<div class="site-flash" data-site-flash><div role="status" class="notice '.h($kind).'"><span class="site-flash__icon" aria-hidden="true">'.($icons[$kind] ?? 'i').'</span><span class="site-flash__text">'.h($text).'</span><button type="button" class="site-flash__close" data-site-flash-close aria-label="بستن اعلان">×</button></div></div>';
+}
+function notice(): void {
+    if (empty($_SESSION['flash'])) return;
+    $f=$_SESSION['flash']; unset($_SESSION['flash']);
+    $kind=in_array($f['kind'] ?? '',['success','error','info'],true) ? $f['kind'] : 'success';
+    // Inside the panel the flash is one toast in the shared stack; everywhere
+    // else it is the same small card, floating in the same place.
+    if (!empty($GLOBALS['panel_shell'])) {
+        echo '<div class="pn-toast-region" data-pn-toast-region aria-live="polite" aria-relevant="additions">';
+        echo pn_toast_item((string)$f['text'],$kind);
+        echo '</div>';
+        return;
+    }
+    echo flash_card((string)$f['text'],$kind);
+}
+function pn_toast_item(string $text,string $kind='success'): string {
+    $icons=['success'=>'✓','error'=>'!','info'=>'i'];
+    $labels=['success'=>'انجام شد','error'=>'انجام نشد','info'=>'اطلاع'];
+    return '<div class="pn-toast-item pn-toast-'.h($kind).'" role="status" data-pn-toast-item><span class="pn-toast-icon" aria-hidden="true">'.($icons[$kind] ?? 'i').'</span><div class="pn-toast-body"><strong>'.h($labels[$kind] ?? 'اطلاع').'</strong><p>'.h($text).'</p></div><button class="pn-toast-close" type="button" data-pn-toast-close aria-label="بستن اعلان">×</button></div>';
+}
 function section_header(string $eyebrow,string $title,string $body=''): void { echo '<div class="section-header"><span class="eyebrow">'.h($eyebrow).'</span><h2>'.h($title).'</h2>'; if ($body) echo '<p>'.h($body).'</p>'; echo '</div>'; }
 function plan_is_available(string $id): bool {
     if ($id==='free') return true;
-    return COMMERCE_ENABLED && payment_available() && payment_plan_courses($id)!==[];
+    return plan_is_purchasable($id);
 }
 function available_plan_ids(): array {
     return array_values(array_filter(array_keys(PLANS),static fn(string $id): bool=>plan_is_available($id)));
 }
 function upcoming_plan_cards(): void {
-    $plans=[
-        'bronze'=>['برنزی',[]],
-        'silver'=>['نقره‌ای',[]],
-        'gold'=>['طلایی',[]],
-        'titanium'=>['تیتانیومی',[]]
-    ];
     echo '<div class="upcoming-plans">';
-    foreach ($plans as $id=>[$name]) {
+    foreach (['free','pro'] as $id) {
         $p=PLANS[$id];
-        $available=plan_is_available($id);
-        echo '<article class="upcoming-plan plan-'.h($id).'" aria-label="پلن '.h($name).'">';
-        echo '<span class="eyebrow">'.h($p['tag']).'</span><h2>پلن '.h($name).'</h2><p class="plan-description">'.h($p['summary']).'</p><ul class="plan-focus">';
-        foreach (array_slice($p['features'],0,3) as $item) echo '<li>'.h($item).'</li>';
-        echo '</ul><div class="plan-price">'.money((int)$p['price']).'<small>/ ۳۰ روز</small></div>';
-        if ($available) plan_purchase_button($id,'btn btn-primary full');
-        else linkto('pricing','دیدن جزئیات پلن','btn btn-outline full');
+        echo '<article class="upcoming-plan plan-'.h($id).'" aria-label="پلن '.h($p['name']).'">';
+        echo '<span class="eyebrow">'.h($p['tag']).'</span><h2>پلن '.h($p['name']).'</h2><p class="plan-description">'.h($p['summary']).'</p><ul class="plan-focus">';
+        foreach (array_slice(plan_features($id),0,3) as $item) echo '<li>'.h($item).'</li>';
+        echo '</ul><div class="plan-price">'.($p['price']?money((int)$p['price']):'رایگان').'<small>'.($p['price']?'/ '.plan_period_label():'برای همیشه').'</small></div>';
+        plan_cta($id,$id==='pro',$GLOBALS['me'] ?? null);
         echo '</article>';
     }
     echo '</div>';
 }
-function plan_cards(bool $short=false): void {
+// The CTA a plan card shows depends on who is looking and what they already
+// have: a guest is invited to register, an active Pro sees it as current, a
+// lapsed Pro is invited to renew, and everyone else can upgrade.
+function plan_cta(string $id,bool $featured,?array $viewer): void {
+    $state=$viewer ? entitlement_subscription_state($viewer) : null;
+    $current=$state['state'] ?? null;
+    if ($id==='free') {
+        // "Current" only when the account's effective plan really is free and a
+        // subscription (or none) is not a lapsed Pro, which reads as expired.
+        if ($state && $state['plan']==='free' && $current!=='expired') { echo '<span class="pricing-cta-note btn btn-outline full" aria-disabled="true">پلن فعلی شما</span>'; return; }
+        linkto($viewer?'dashboard/subscription':'register',$viewer?'ورود به پنل من':'ساخت حساب رایگان','btn btn-outline full');
+        return;
+    }
+    if ($current==='pro_active' && ($state['plan'] ?? null)==='pro') { echo '<span class="pricing-cta-note btn btn-outline full" aria-disabled="true">پلن فعلی شما</span>'; return; }
+    if ($current==='expired' && $state && ($state['expired']['plan'] ?? '')==='pro') { linkto('courses#plans','تمدید پلن پرو','btn btn-primary full'); return; }
+    if (plan_is_available($id)) plan_purchase_button($id,'btn '.($featured?'btn-primary':'btn-outline').' full','ارتقا به این پلن');
+    else linkto('courses#plans','دیدن جزئیات پلن','btn btn-outline full');
+}
+/* The plan cards are shared by the dashboard and the courses page. The dark
+ * variant is the one the courses page shows; it carries only what the plan
+ * table can prove: name, price, one-line description, four real features and
+ * the CTA that matches the viewer's state. */
+function plan_cards(bool $short=false,string $variant='light'): void {
+    global $me;
     $available=available_plan_ids();
+    if ($variant==='dark') {
+        echo '<div class="plans-band__grid">';
+        foreach ($available as $id) {
+            $p=PLANS[$id];
+            $featured=$id==='pro';
+            echo '<article class="planx'.($featured?' planx--pro':'').'" data-plan="'.h($id).'">';
+            echo '<h3 class="planx__name">'.h($p['name']).'</h3>';
+            echo '<p class="planx__price">'.($p['price']?money((int)$p['price']):'رایگان').($p['price']?'<small>تومان / هر '.plan_period_label().'</small>':'<small>برای همیشه</small>').'</p>';
+            echo '<p class="planx__desc">'.h($p['summary']).'</p>';
+            echo '<ul class="planx__list">';
+            foreach (array_slice(plan_features($id),0,4) as $feature) echo '<li>'.h($feature).'</li>';
+            echo '</ul>';
+            echo '<div class="planx__cta">';
+            plan_cta($id,$featured,$me ?? null);
+            echo '</div></article>';
+        }
+        echo '</div>';
+        return;
+    }
     echo '<div class="pricing-grid pricing-grid-active">';
     foreach ($available as $id) {
         $p=PLANS[$id];
-        echo '<article class="price-card '.($id==='gold'?'featured':'').'" data-plan="'.h($id).'"'.($id==='gold'?' aria-label="پیشنهاد ویژه"':'').'><div class="card-top"><span class="pill">'.h($p['tag']).'</span>'.($id==='gold'?'<span class="popular">پیشنهاد ما</span>':'').'</div><h3>'.h($p['name']).'</h3><p class="muted">'.h($p['summary']).'</p><div class="price">'.($p['price']?money($p['price']):'رایگان').'<small>'.($p['price']?'/ ماه':'برای همیشه').'</small></div><div class="card-divider"></div><ul class="check-list">';
-        foreach (array_slice($p['features'],0,$short?3:count($p['features'])) as $feature) echo '<li>'.h($feature).'</li>';
+        $featured=$id==='pro';
+        echo '<article class="price-card '.($featured?'featured':'').'" data-plan="'.h($id).'"'.($featured?' aria-label="پیشنهاد ما"':'').'><div class="card-top"><span class="pill">'.h($p['tag']).'</span>'.($featured?'<span class="popular">پیشنهاد ما</span>':'').'</div><h3>'.h($p['name']).'</h3><p class="muted">'.h($p['summary']).'</p><div class="price">'.($p['price']?money($p['price']):'رایگان').'<small>'.($p['price']?'/ '.plan_period_label():'برای همیشه').'</small></div><div class="card-divider"></div><ul class="check-list">';
+        $features=plan_features($id);
+        foreach (array_slice($features,0,$short?3:count($features)) as $feature) echo '<li>'.h($feature).'</li>';
         echo '</ul>';
-        if (!$short && !empty($p['limits'])) { echo '<div class="plan-limits"><span class="eyebrow">سقف دقیق این پلن</span><table><tbody>'; foreach ($p['limits'] as [$label,$value]) echo '<tr><th scope="row">'.h($label).'</th><td>'.h($value).'</td></tr>'; echo '</tbody></table></div>'; }
-        if ($id==='free') linkto('course/'.FREE_COURSE_SLUG,'شروع دورهٔ رایگان','btn btn-outline full');
-        else plan_purchase_button($id,'btn '.($id==='gold'?'btn-gold':'btn-outline').' full');
+        if (!$short) { $limits=plan_limits($id); echo '<div class="plan-limits"><span class="eyebrow">سقف دقیق این پلن</span><table><tbody>'; foreach ($limits as [$label,$value]) echo '<tr><th scope="row">'.h($label).'</th><td>'.h($value).'</td></tr>'; echo '</tbody></table></div>'; }
+        plan_cta($id,$featured,$me ?? null);
         echo '</article>';
     }
     echo '</div>';
 }
-function community_post_controls(array $post,?array $viewer,string $returnTo): void {
-    $id=(int)$post['id'];
-    $likes=(int)q("SELECT COUNT(*) FROM post_reactions WHERE post_id=? AND kind='like'",[$id])->fetchColumn();
-    $liked=$viewer && (bool)q("SELECT 1 FROM post_reactions WHERE post_id=? AND user_id=? AND kind='like'",[$id,$viewer['id']])->fetchColumn();
-    $icon='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg>';
-    echo '<div class="post-actions">';
-    if ($viewer) {
-        form_start('community/react','react-form');
-        echo '<input type="hidden" name="post_id" value="'.$id.'"><input type="hidden" name="kind" value="like"><input type="hidden" name="active" value="'.($liked?'0':'1').'"><input type="hidden" name="return_to" value="'.h($returnTo).'"><button class="heart-button'.($liked?' is-liked':'').'" aria-pressed="'.($liked?'true':'false').'" aria-label="'.($liked?'برداشتن پسند از پست':'پسندیدن پست').'">'.$icon.'<span>'.fa($likes).'</span></button></form>';
-    } else echo '<a class="heart-button" href="'.h(url('login')).'" aria-label="برای پسندیدن پست وارد شوید">'.$icon.'<span>'.fa($likes).'</span></a>';
-    if ($viewer && ((int)$viewer['id']===(int)$post['user_id'] || $viewer['role']==='admin')) {
-        echo '<details class="post-delete"><summary>حذف پست</summary><p>این پست و همهٔ پاسخ‌ها و پسندهای آن حذف می‌شوند. این کار برگشت‌پذیر نیست.</p>';
-        form_start('community/delete','stack-form');
-        echo '<input type="hidden" name="post_id" value="'.$id.'"><input type="hidden" name="return_to" value="'.h($returnTo).'"><label class="delete-confirm"><input type="checkbox" name="confirm" value="delete" required> حذف پست و پاسخ‌ها را تأیید می‌کنم</label><button class="btn btn-danger">حذف نهایی پست</button></form></details>';
+// The plans section and its comparison table are built by the courses page
+// module. This wrapper stays so any caller that only wants the plans still gets
+// the same sections in the same order.
+function plan_section(): void {
+    courses_plans_section();
+    courses_comparison_section();
+}
+/* Cover artwork per catalogue key, shared by every place that renders a project
+ * card. The catalogue's own `key` is the join, not the array index, so inserting
+ * or reordering a project can never hand it another project's image. The second
+ * value lists the formats stored in public/assets for that slug, best first; the
+ * last one is the <img> source every browser can decode. A key with no entry
+ * keeps the generated visual instead. */
+function project_covers(): array {
+    static $covers=null;
+    return $covers ??= [
+        'calculator'=>['house-price-prediction-regression',['webp']],
+        'grades'=>['multi-class-flower-classification',['webp']],
+        'sales'=>['diabetes-risk-prediction',['webp']],
+        'cleaning'=>['text-sentiment-analysis',['webp']],
+        'advanced-sales'=>['flight_delay_prediction',['webp']],
+        'weather'=>['future_temperature_prediction',['webp']],
+        'housing'=>['house_price_prediction',['webp']],
+        'iris'=>['iris_flower_classification',['webp']],
+        'diabetes'=>['diabetes_prediction_using_training_data',['webp']],
+        'flights'=>['flight-delay-analysis',['webp','jpg']],
+        'sentiment'=>['sentiment-classification',['webp','jpg']],
+        'pipeline'=>['machine_learning_pipeline',['webp']],
+        'py-hello'=>['personalized_welcome_card',['webp']],
+        'py-receipt'=>['shopping_cost_calculator',['webp']],
+        'py-temperature'=>['celsius_to_fahrenheit_converter',['webp']],
+        'py-conditions'=>['student_pass_fail_prediction',['webp']],
+        'py-loops'=>['even_numbers_filtering_and_summation',['webp']],
+        'py-lists'=>['measurement_summary_statistics',['webp']],
+        'py-strings'=>['text_word_counter',['webp']],
+        'py-search'=>['book_title_search',['webp']],
+        'py-dictionary'=>['inventory_management_system',['webp']],
+        'py-functions'=>['shopping_cart_with_discount',['webp']],
+        'py-boolean'=>['exam_track_rules_validation',['webp']],
+        'py-sets'=>['unique_participants_list',['webp']],
+        'py-reports'=>['class_summary_report',['webp']],
+        'py-unicode'=>['clean_numeric_ids',['webp']],
+        'py-csv'=>['csv_sales_report',['webp']],
+        'py-json'=>['upload_app_settings',['webp']],
+        'py-paths'=>['file_extension_catalog',['webp']],
+        'py-exceptions'=>['secure_text_to_integer',['webp']],
+        'py-dates'=>['deadline_countdown',['webp']],
+        'py-statistics'=>['study_time_report',['webp']],
+        'py-decimal'=>['decimal_invoice_calculator',['webp']],
+        'py-testing'=>['prime_number_boundary_test',['webp']],
+        'py-numpy'=>['numpy_numeric_report',['webp']],
+        'py-pandas'=>['pandas_expense_category_report',['webp']],
+        'py-password-audit'=>['password-strenght-checker',['webp']],
+        'py-sales-tax'=>['shopping-cart-tax-calculater',['webp']],
+        'py-text-cleaner'=>['name-list-cleaner',['webp']],
+        'py-scoreboard'=>['score-ranking',['webp']],
+        'py-frequency-table'=>['tag_frequency_table',['webp']],
+        'py-api-payload'=>['signup_payload_validator',['webp']],
+        'py-report-builder'=>['performance_report_generator',['webp']],
+        'py-task-report'=>['task_status_report',['webp']],
+        'py-text-insights'=>['text_statistics_analyzer',['webp']],
+        'py-gradebook'=>['weighted_class_grade_report',['webp']],
+        'py-csv-pivot'=>['pure_python_pivot_table',['webp']],
+        'py-text-adventure'=>['text_based_state_machine_game',['webp']],
+        'py-modular-toolkit'=>['multi_module_utility',['webp']],
+        'ml-score-regression'=>['student_final_grade_prediction',['webp']],
+        'ml-spam-detection'=>['spam_message_detection',['webp']],
+        'ml-product-quality'=>['product_quality_classification',['webp']],
+        'ml-product-clusters'=>['product_clustering',['webp']],
+        'ml-pca-housing'=>['pca_dimensionality_reduction',['webp']],
+        'ml-anomaly-machines'=>['sensor_anomaly_detection',['webp']],
+        'ml-unlabeled-structure'=>['unsupervised_data_discovery',['webp']],
+        'ml-semi-supervised'=>['semi_supervised_classification',['webp']],
+        'da-sales-report'=>['store_sales_analysis',['webp']],
+        'da-budget-review'=>['revenue_expense_analysis',['webp']],
+        'da-product-performance'=>['product_performance_analysis',['webp']],
+        'da-time-trends'=>['time_series_trend_analysis',['webp']],
+        'da-outlier-audit'=>['outlier_detection',['webp']],
+        'da-correlation-map'=>['variable_correlation_analysis',['webp']],
+        'da-joined-revenue'=>['multi_table_data_analysis',['webp']],
+        'da-transport-ops'=>['transportation_data_analysis',['webp']],
+        'da-public-health'=>['public_health_data_analysis',['webp']],
+        'da-demographics'=>['population_data_analysis',['webp']],
+        'da-finance-risk'=>['small_financial_data_analysis',['webp']],
+        'py-budget-ledger'=>['income_expense_tracker',['webp']],
+        'py-inventory-alerts'=>['inventory_expiry_alert',['webp']],
+        'py-library-oop'=>['library_late_fee',['webp']],
+        'py-expression-engine'=>['math_expression_evaluator',['webp']],
+        'py-local-index'=>['local_search_index',['webp']],
+        'py-budget-check'=>['monthly-budget-tracker',['webp']],
+        'py-expenses'=>['monthly-expence-summery',['webp']],
+        'py-contacts-dedupe'=>['contact_book_cleaner',['webp']],
+        'py-date-range'=>['date-range-day-counter',['webp']],
+        'ml-churn-classification'=>['customer_churn_prediction',['webp']],
+        'ml-loan-default'=>['loan_default_risk_prediction',['webp']],
+        'ml-health-classification'=>['health_risk_classification',['webp']],
+        'ml-salary-regression'=>['employee_salary_prediction',['webp']],
+        'ml-customer-segments'=>['customer_segmentation_kmeans',['webp']],
+        'ml-demand-forecast'=>['daily_energy_consumption_prediction',['webp']],
+        'ml-cluster-compare'=>['clustering_methods_comparison',['webp']],
+        'ml-ensemble'=>['ensemble_learning',['webp']],
+        'ml-feature-selection'=>['feature_selection',['webp']],
+        'ml-full-pipeline'=>['end_to_end_machine_learning_pipeline',['webp']],
+        'da-customer-behavior'=>['customer_behavior_analysis',['webp']],
+        'da-study-outcomes'=>['educational_data_analysis',['webp']],
+        'da-missing-data'=>['missing_data_cleaning',['webp']],
+        'da-duplicate-rows'=>['duplicate_data_management',['webp']],
+        'da-descriptive-stats'=>['descriptive_statistical_analysis',['webp']],
+        'da-business-kpis'=>['business_performance_analysis',['webp']],
+        'da-analysis-report'=>['analytical_report_creation',['webp']],
+        'da-end-to-end'=>['comprehensive_data_analysis',['webp']],
+        'py-log-parser'=>['report_level_counter',['webp']],
+        'ml-doc-clusters'=>['text_document_clustering',['webp']],
+        'ml-basket-rules'=>['market-basket-analysis',['webp']],
+    ];
+}
+function project_cover(int $index): ?array {
+    return project_covers()[(string)(PROJECTS[$index]['key'] ?? '')] ?? null;
+}
+
+// Nine cards a page: three rows of three, the grid's own shape.
+const PROJECTS_PER_PAGE=9;
+
+function project_card_markup(int $i,array $p,?array $cover,string $extraClass=''): string {
+    $picture='';
+    if ($cover) {
+        [$slug,$formats]=$cover;
+        $fallback=$formats[array_key_last($formats)];
+        $sources='';
+        foreach (array_slice($formats,0,-1) as $format) $sources.='<source srcset="/assets/'.h($slug).'.'.h($format).'" type="image/'.h($format).'">';
+        // The card names the project in its own heading, so the cover is
+        // decorative artwork and carries no alt text of its own.
+        $picture='<picture>'.$sources.'<img src="/assets/'.h($slug).'.'.h($fallback).'" alt="" loading="lazy" decoding="async"></picture>';
     }
+    $figure='<div class="project-visual visual-'.($i%4).($cover?' has-project-image':'').'">'.$picture.'<span class="visual-number">'.fa(str_pad((string)($i+1),2,'0',STR_PAD_LEFT)).'</span>'.($cover?'':'<span class="visual-glyph">'.(['{ }','◈','◇','⌘'][$i%4]).'</span>').'<span class="visual-label">'.h(strtoupper($p['topic'])).'</span></div>';
+    return '<article class="project-card'.($extraClass?' '.$extraClass:'').'">'.$figure.'<div class="project-info"><div class="meta-row"><span class="pill">'.h($p['topic']).'</span><span>'.h($p['level']).'</span></div><h3>'.h($p['title']).'</h3><p>'.h($p['description']).'</p><div class="project-bottom"><span dir="ltr">'.h($p['skills']).'</span><a href="'.h(url('project/'.$i)).'" aria-label="مشاهده پروژه '.h($p['title']).'">مشاهده پروژه ←</a></div></div></article>';
+}
+function project_cards(?int $limit=null,int $offset=0): void {
+    echo '<div class="project-grid">';
+    foreach (array_slice(PROJECTS,$offset,$limit,true) as $i=>$p) echo project_card_markup($i,$p,project_cover($i));
     echo '</div>';
 }
 
-function project_cards(int $limit=99): void {
-    $covers=[0=>['house-price-regression','House price regression prediction project'],1=>['multiclass-flower-classification','Multiclass flower classification project'],2=>['diabetes-risk-classification','Diabetes risk classification project'],3=>['sentiment-analysis','Sentiment analysis project'],4=>['flight-delay-prediction','Flight delay prediction project'],5=>['weather-temperature-forecast','Weather temperature forecasting project'],6=>['housing-price-prediction','Housing price prediction project'],7=>['iris-flower-classification','Iris flower classification project'],8=>['project-nine-neural-network','Flight delay analysis project'],9=>['flight-delay-analysis','Flight delay analysis project'],10=>['sentiment-classification','Sentiment classification project'],11=>['machine-learning-pipeline','Machine learning pipeline project'],12=>['python-welcome-card','کارت خوشامدگویی شخصی در پایتون'],13=>['python-shopping-receipt','محاسبهٔ مبلغ خرید در پایتون'],14=>['python-temperature-converter','تبدیل دمای سانتی‌گراد و فارنهایت'],15=>['python-grade-conditions','بررسی شرط قبولی نمره'],16=>['python-even-numbers','جداسازی و جمع اعداد زوج'],17=>['python-measurement-summary','خلاصه‌سازی فهرست اندازه‌گیری‌ها'],18=>['python-word-count','شمارش فراوانی واژه‌های متن'],19=>['python-book-search','جست‌وجو در عنوان کتاب‌ها'],20=>['python-inventory','تجمیع موجودی کالاها در پایتون'],21=>['python-cart-discount','سبد خرید با تخفیف'],22=>['python-boolean-rules','بررسی قواعد رشتهٔ آزمایشی'],23=>['python-unique-participants','فهرست یکتای شرکت‌کنندگان'],24=>['python-class-report','کارنامهٔ خلاصهٔ کلاس'],25=>['python-unicode-id','پاک‌ساز شناسهٔ عددی ساختگی'],26=>['python-csv-sales','گزارش فروش از متن CSV'],27=>['python-json-settings','بارگذاری تنظیمات برنامه'],28=>['python-file-extensions','فهرست‌ساز پسوند فایل‌ها'],29=>['python-safe-number','مبدل امن متن به عدد صحیح'],30=>['python-deadline-days','شمارندهٔ روز تا موعد'],31=>['python-study-statistics','گزارش مقاوم زمان مطالعه'],32=>['python-decimal-invoice','فاکتور دقیق با اعشار ده‌دهی'],33=>['python-prime-testing','تشخیص عدد اول با آزمون مرزی'],34=>['python-numpy-report','گزارش عددی با آرایهٔ NumPy'],35=>['python-pandas-expenses','گزارش دسته‌های هزینه با Pandas']];
-    echo '<div class="project-grid">'; foreach (array_slice(PROJECTS,0,$limit,true) as $i=>$p) { $image=$covers[$i] ?? null; echo '<article class="project-card"><div class="project-visual visual-'.($i%4).($i===8?' project-nine':'').($image ? ' has-project-image' : '').'">'.($image ? '<picture>'.($i<12 ? '<source srcset="/assets/'.h($image[0]).'.webp" type="image/webp">' : '').'<img src="/assets/'.h($image[0]).'.jpg" alt="'.h($image[1]).'" width="1536" height="1024" loading="lazy" decoding="async"></picture>' : '').'<span class="visual-number">'.fa(str_pad((string)($i+1),2,'0',STR_PAD_LEFT)).'</span>'.($image ? '' : '<span class="visual-glyph">'.(['{ }','◈','◇','⌘'][$i%4]).'</span>').'<span class="visual-label">'.h(strtoupper($p['topic'])).'</span></div><div class="project-info"><div class="meta-row"><span class="pill">'.h($p['topic']).'</span><span>'.h($p['level']).'</span></div><h3>'.h($p['title']).'</h3><p>'.h($p['description']).'</p><div class="project-bottom"><span dir="ltr">'.h($p['skills']).'</span><a href="'.h(url('project/'.$i)).'" aria-label="مشاهده پروژه '.h($p['title']).'">مشاهده پروژه ←</a></div></div></article>'; } echo '</div>';
+/* The catalogue paginates on the server: only the current page's nine cards are
+ * rendered, and every control is a plain GET link the browser can cache, share
+ * and follow without a second request. */
+function project_page_number(): int {
+    $raw=$_GET['page'] ?? null;
+    $page=is_string($raw) ? filter_var($raw,FILTER_VALIDATE_INT) : false;
+    return $page===false || $page<1 ? 1 : $page;
+}
+// Page one is the bare catalogue URL, so no query string is built for it.
+function project_page_url(int $page): string {
+    $params=$_GET;
+    unset($params['page']);
+    if ($page>1) $params['page']=$page;
+    return url('projects'.($params?'?'.http_build_query($params):''));
+}
+/* Which page numbers a pager shows: every page when there are few, otherwise the
+ * first, the last and the current page's neighbours, with a gap (0) between the
+ * runs. Shared by every numbered pager so the rule is written once. */
+function pager_numbers(int $page,int $pages): array {
+    if ($pages<=7) return range(1,$pages);
+    $numbers=[1];
+    if ($page>3) $numbers[]=0;
+    for ($n=max(2,$page-1);$n<=min($pages-1,$page+1);$n++) $numbers[]=$n;
+    if ($page<$pages-2) $numbers[]=0;
+    $numbers[]=$pages;
+    return $numbers;
+}
+function project_pager(int $page,int $pages): string {
+    if ($pages<2) return '';
+    // The controls carry the position themselves — the current number is marked
+    // and the steps are disabled at either end — so no separate "page N of M"
+    // line is printed above them.
+    $html='<nav class="project-pager" aria-label="صفحه‌بندی پروژه‌ها"><div class="project-pager__links">';
+    $html.=$page>1
+        ? '<a class="project-pager__step" href="'.h(project_page_url($page-1)).'" rel="prev"><span aria-hidden="true">→</span><span>صفحهٔ قبل</span></a>'
+        : '<span class="project-pager__step is-disabled" aria-disabled="true"><span aria-hidden="true">→</span><span>صفحهٔ قبل</span></span>';
+    foreach (pager_numbers($page,$pages) as $number) {
+        if ($number===0) { $html.='<span class="project-pager__gap" aria-hidden="true">…</span>'; continue; }
+        $html.=$number===$page
+            ? '<span class="project-pager__num is-current" aria-current="page">'.fa($number).'</span>'
+            : '<a class="project-pager__num" href="'.h(project_page_url($number)).'" aria-label="صفحهٔ '.fa($number).'">'.fa($number).'</a>';
+    }
+    $html.=$page<$pages
+        ? '<a class="project-pager__step" href="'.h(project_page_url($page+1)).'" rel="next"><span>صفحهٔ بعد</span><span aria-hidden="true">←</span></a>'
+        : '<span class="project-pager__step is-disabled" aria-disabled="true"><span>صفحهٔ بعد</span><span aria-hidden="true">←</span></span>';
+    return $html.'</div></nav>';
 }
 function course_cards(array $courses): void {
     if (!$courses) { echo '<div class="empty-state"><h2>هنوز دوره‌ای منتشر نشده است.</h2><p>به‌زودی مسیرهای یادگیری جدید در این بخش قرار می‌گیرند.</p></div>'; return; }
@@ -205,67 +723,18 @@ function home(array $courses): void {
 <span class="hero-code-line">scores = [<span class="code-blue">12</span>, <span class="code-blue">16</span>, <span class="code-blue">20</span>]</span>
 <span class="hero-code-line">average = <span class="code-yellow">analyze</span>(scores)</span>
 <span class="hero-code-line"><span class="code-yellow">print</span>(<span class="code-green">f"Average: {average:.1f}"</span>)</span></code></pre><div class="hero-code-terminal"><div><span class="status-dot" aria-hidden="true"></span><span>خروجی نمونه</span><span class="hero-code-terminal-tag" dir="ltr">TERMINAL</span></div><samp dir="ltr">Average: 16.0</samp></div><div class="window-footer"><span>این باکس نمایشی است؛ در میزکار کد بنویس و اجرا کن.</span><a href="/projects">شروع ساخت ←</a></div></div></div></section>';
-    echo '<section class="metrics"><div class="container metrics-inner"><div><strong>۰۱</strong><span>مقاله‌های روشن و کاربردی</span></div><div><strong>۰۲</strong><span>تمرین روی پروژه واقعی</span></div><div><strong>۰۳</strong><span>بازخورد و رشد مستمر</span></div><div><strong>∞</strong><span>مسیرهای تازه برای ساختن</span></div></div></section>';
-    echo '<section class="section container">'; section_header('روش یادگیری ما','از فهمیدن تا ساختن، یک مسیر روشن','هر مفهوم را با توضیح ساده شروع کن، در یک پروژه به کار ببر و نتیجه‌اش را ببین.'); echo '<div class="features-grid"><article class="feature"><div class="feature-icon">◇</div><span class="feature-n">01 / DISCOVER</span><h3>بخوان و بفهم</h3><p>مفهوم‌های پایتون، ماشین لرنینگ و علم داده را در مقاله‌های کوتاه و هدفمند یاد بگیر.</p></article><article class="feature"><div class="feature-icon">⌘</div><span class="feature-n">02 / BUILD</span><h3>یادگیری با ساختن</h3><p>از تحلیل داده تا مدل‌های یادگیری عمیق، مهارت‌هایت را روی مسئله‌های واقعی آزمایش کن.</p></article><article class="feature"><div class="feature-icon">✳</div><span class="feature-n">03 / GROW</span><h3>پیشرفت قابل مشاهده</h3><p>پروژه‌هایت را در میزکار دنبال کن و با گفت‌وگو در انجمن، راه‌حل‌های بهتری پیدا کن.</p></article></div></section>';
-    echo '<section class="section alt-section"><div class="container"><div class="section-row home-section-row">'; section_header('مقاله‌های آموزشی','از کجا شروع می‌کنی؟','راهنماهای مفصل و کاربردی برای هر مرحله از یادگیری.'); linkto('articles','همه مقاله‌ها ←','btn btn-outline home-section-link'); echo '</div>'; article_cards(6); echo '</div></section>';
+    echo '<section class="metrics"><div class="container metrics-inner"><div><strong>۰۱</strong><span>مسیرهای روشن و کاربردی</span></div><div><strong>۰۲</strong><span>تمرین روی پروژه واقعی</span></div><div><strong>۰۳</strong><span>بازخورد و رشد مستمر</span></div><div><strong>∞</strong><span>مسیرهای تازه برای ساختن</span></div></div></section>';
+    echo '<section class="section container">'; section_header('روش یادگیری ما','از فهمیدن تا ساختن، یک مسیر روشن','هر مفهوم را با توضیح ساده شروع کن، در یک پروژه به کار ببر و نتیجه‌اش را ببین.'); echo '<div class="features-grid"><article class="feature"><div class="feature-icon">◇</div><span class="feature-n">01 / DISCOVER</span><h3>بخوان و بفهم</h3><p>مفهوم‌های پایتون، ماشین لرنینگ و علم داده را در درس‌های کوتاه و هدفمند یاد بگیر.</p></article><article class="feature"><div class="feature-icon">⌘</div><span class="feature-n">02 / BUILD</span><h3>یادگیری با ساختن</h3><p>از تحلیل داده تا مدل‌های یادگیری عمیق، مهارت‌هایت را روی مسئله‌های واقعی آزمایش کن.</p></article><article class="feature"><div class="feature-icon">✳</div><span class="feature-n">03 / GROW</span><h3>پیشرفت قابل مشاهده</h3><p>پروژه‌هایت را در میزکار دنبال کن و با گفت‌وگو در انجمن، راه‌حل‌های بهتری پیدا کن.</p></article></div></section>';
     echo '<section class="section container"><div class="section-row home-section-row">'; section_header('یادگیری در عمل','پروژه‌هایی برای دنیای واقعی','از مسئله‌های کوچک شروع کن و به ساختن راه‌حل‌های قابل ارائه برس.'); linkto('projects','همه پروژه‌ها ←','btn btn-outline home-section-link'); echo '</div>'; project_cards(3); echo '</section>';
     echo '<section class="section dark-band"><div class="container band-inner"><div><span class="eyebrow">یادگیری که به عمل می‌رسد</span><h2>هر مفهوم،<br>یک قدم برای ساختن.</h2><p>مسئله را بفهم، راه‌حل را امتحان کن و مهارتی بساز که در موقعیت‌های تازه هم به کارت بیاید.</p>'; linkto('about','درباره رویکرد ما ←','btn btn-light'); echo '</div><div class="band-steps"><div><span>01</span><strong>درک مفهوم</strong><small>با سؤال درست شروع کن</small></div><div><span>02</span><strong>ساخت پروژه</strong><small>راه‌حل را امتحان کن</small></div><div><span>03</span><strong>انتقال مهارت</strong><small>در مسئله تازه مستقل باش</small></div></div></div></section>';
     echo '<section class="section container"><div class="section-header"><span class="eyebrow">برای شروع، نه وعدهٔ استخدام</span><h2>می‌دانی، اما هنوز نمی‌سازی؟</h2><p>Noventix برای مبتدی‌هایی است که می‌خواهند برنامه‌نویسی و هوش مصنوعی را با حل مسئله و تمرین واقعی یاد بگیرند.</p></div><div class="features-grid"><article class="feature"><h3>۱. حساب بساز</h3><p>نام، شماره و رمز را ثبت کن و همان‌جا وارد سایت شو.</p></article><article class="feature"><h3>۲. دورهٔ رایگان را شروع کن</h3><p>از صفحهٔ دوره، ثبت‌نام کن؛ جلسه‌ها و آزمون‌های موجود در پنل در دسترس‌اند. تکمیل درس به پاسخ آزمون وابسته است، نه صرفاً بازکردن ویدئو.</p></article><article class="feature"><h3>۳. تمرین کن و برگرد</h3><p>فایل‌های تمرینت را در میزکار خصوصی ذخیره کن. اجرای کد به اتصال سرویس ایزوله وابسته است؛ پخش آپارات به‌تنهایی پیشرفت خودکار ثبت نمی‌کند.</p></article></div></section>';
-    echo '<section class="section container"><div class="section-header"><span class="eyebrow">پلن‌های Noventix</span><h2>پلن مناسب مسیرت</h2><p>برنزی، نقره‌ای، طلایی و تیتانیومی؛ چهار مسیر برای شروع هدفمند، تمرین کاربردی و رشد حرفه‌ای در دنیای برنامه‌نویسی.</p></div>'; upcoming_plan_cards(); echo '<div class="home-plans-link">'; linkto('pricing#plan-features','مشاهدهٔ امکانات پلن‌ها','btn btn-outline'); echo '</div></section>';
+    echo '<section class="section container"><div class="section-header"><span class="eyebrow">پلن‌های Noventix</span><h2>پلن مناسب مسیرت</h2><p>دو پلن ساده: رایگان برای شروع و پرو برای کار جدی؛ هر کدام با منابع اجرا و سقف پروژهٔ خودش.</p></div>'; upcoming_plan_cards(); echo '<div class="home-plans-link">'; linkto('courses#plans','مشاهدهٔ امکانات پلن‌ها','btn btn-outline'); echo '</div></section>';
     echo '<section class="section container"><div class="cta-panel"><span class="eyebrow">آینده از همین قدم شروع می‌شود</span><h2>پروژه بعدی‌ات منتظر توست.</h2><p>مسیرت را انتخاب کن، یاد بگیر و چیزی بساز که بتوانی به آن افتخار کنی.</p>'; linkto('login','رایگان شروع کن ←','btn btn-light'); echo '</div></section></main>';
 }
-function panel_head(string $title,string $sub): void { echo '<div class="panel-heading"><h1>'.h($title).'</h1><p>'.h($sub).'</p></div>'; }
+function panel_head(string $title,string $sub,string $variant=''): void { echo '<div class="panel-heading'.($variant!==''?' '.h($variant):'').'"><h1>'.h($title).'</h1>'.($sub!==''?'<p>'.h($sub).'</p>':'').'</div>'; }
 function course_workspace_duration(?int $minutes): string { return $minutes===null ? 'مدت ثبت نشده' : fa($minutes).' دقیقه'; }
 function course_workspace_lesson_link(string $slug,array $lesson): string { return h(url('dashboard/course/'.$slug.'?lesson='.(int)$lesson['id'])); }
-function page_free_course(array $course): void {
-    global $me;
-    $signedIn=$me && trim($me['name'])!=='';
-    $owned=$signedIn && user_can_course($me,$course['slug']);
-    $lessons=q("SELECT id,title,content,position,duration_minutes FROM lessons WHERE course_id=? AND status='published' ORDER BY position ASC",[(int)$course['id']])->fetchAll();
-    $total=count($lessons);
-    $duration=$course['estimated_duration_minutes'];
-    if ($duration===null && $lessons) {
-        $durations=array_column($lessons,'duration_minutes');
-        $duration=!in_array(null,$durations,true) ? array_sum($durations) : null;
-    }
-    $durationLabel=$duration===null ? 'مدت ثبت نشده' : fa((int)$duration).' دقیقه';
-    $price=course_product_price($course);
-    $cartKey='course:'.$course['slug'];
-    $inCart=isset($_SESSION['cart'][$cartKey]);
-    $quizzes=0;
-    foreach ($lessons as $lesson) if (lesson_quiz_for_lesson((int)$lesson['id'])!==null) $quizzes++;
-    $passPercent=null;
-    foreach ($lessons as $lesson) { $quiz=lesson_quiz_for_lesson((int)$lesson['id']); if ($quiz!==null) { $passPercent=(int)$quiz['pass_percent']; break; } }
-    head_page($course['title'],$course['description'],false,true);
-    notice();
-    echo '<main class="course-sales"><section class="course-sales-hero"><div class="container course-sales-hero-grid"><div class="course-sales-intro"><nav class="fc-breadcrumb" aria-label="مسیر صفحه">';
-    linkto('','خانه'); echo '<span aria-hidden="true">/</span>'; linkto('courses','دوره‌ها'); echo '<span aria-hidden="true">/</span><span aria-current="page">'.h($course['title']).'</span></nav><span class="fc-eyebrow"><span aria-hidden="true"></span>دورهٔ پروژه‌محور · هوش مصنوعی</span><h1>'.h($course['title']).'</h1><p class="fc-lead">'.h($course['description']).'</p><ul class="fc-facts"><li>'.fa($total).' جلسه</li><li>'.h($durationLabel).'</li><li>آزمون پایان هر جلسه</li><li>دسترسی دائمی پس از خرید</li></ul><div class="course-sales-actions">';
-    if ($owned) linkto('dashboard/course/'.$course['slug'],'ورود به فضای یادگیری ←','btn btn-primary');
-    elseif ($inCart) linkto('cart','مشاهدهٔ سبد خرید ←','btn btn-primary');
-    else { form_start('cart/add'); echo '<input type="hidden" name="key" value="'.h($cartKey).'"><button class="btn btn-primary">افزودن به سبد خرید · '.money($price).'</button></form>'; }
-    echo '<a href="#course-sessions" class="fc-text-link">دیدن سرفصل‌ها</a></div></div><aside class="course-sales-card" aria-label="خرید دوره"><span class="course-sales-badge">دسترسی کامل به دوره</span><div class="course-sales-price">'.money($price).'<small>پرداخت یک‌باره</small></div><ul class="course-sales-includes"><li>'.fa($total).' جلسهٔ ویدیویی و متن درس</li><li>آزمون پایان هر جلسه با بازخورد نمره</li><li>فایل‌های تمرین و نوت‌بوک جلسه‌ها</li><li>دسترسی به فضای یادگیری و پیشرفت</li></ul>';
-    if ($owned) linkto('dashboard/course/'.$course['slug'],'ادامهٔ یادگیری ←','btn btn-primary full');
-    elseif ($inCart) linkto('cart','تکمیل خرید از سبد ←','btn btn-primary full');
-    else { form_start('cart/add'); echo '<input type="hidden" name="key" value="'.h($cartKey).'"><button class="btn btn-primary full">افزودن به سبد و خرید</button></form>'; }
-    echo '<p class="course-sales-note">پس از تأیید پرداخت، دسترسی به همهٔ جلسه‌ها در حساب شما فعال می‌شود.</p></aside></div></section>';
-    echo '<section class="section container course-sales-body"><div class="course-sales-main"><section class="course-sales-block"><span class="eyebrow">دربارهٔ دوره</span><h2>این دوره چه مسئله‌ای را حل می‌کند؟</h2><p>بیشتر کسانی که یادگیری هوش مصنوعی را شروع می‌کنند، چند هفته بعد وسط مسیر رها می‌کنند: فایل‌ها و ویدیوهای آموزشی این‌ور و آن‌ور پراکنده‌اند، معلوم نیست بعد از «مفاهیم پایه» چه باید خواند، و هیچ‌جا سنجیده نمی‌شود که آیا واقعاً چیزی یاد گرفته‌ای یا فقط ویدیو تماشا کرده‌ای.</p><p>این دوره با شش جلسهٔ پیوسته، این فاصله را با ترتیب مشخص پر می‌کند: از مفهوم اولیهٔ هوش مصنوعی و نصب پایتون شروع می‌شود، تا پروژه‌های واقعی تشخیص چهره، پیش‌بینی CO۲، تشخیص دیابت و خوشه‌بندی ارقام دست‌نویس جلو می‌رود. هر جلسه با آزمونی بر اساس همان محتوا بسته می‌شود و جلسهٔ بعد تا قبولی در آن آزمون باز نمی‌شود؛ بنابراین پیشرفت شما به تماشاکردن ویدیو وابسته نیست.</p><p>در پایان دوره نه فقط چند مفهوم را شنیده‌اید، بلکه با کد و دادهٔ واقعی کار کرده‌اید: داده را خوانده و پاک‌سازی کرده‌اید، یک مدل را آموزش داده‌اید، نتیجه‌اش را با معیارهای درست سنجیده‌اید و تصمیم گرفته‌اید کدام مدل برای مسئله بهتر است. همین مهارت است که در پروژه بعدی هم به کارتان می‌آید.</p></section>';
-    echo '<section class="course-sales-block"><span class="eyebrow">این دوره برای چه کسی است</span><h2>برای این افراد ساخته شده است</h2><div class="course-sales-grid"><article><h3>تازه‌کار در هوش مصنوعی</h3><p>هیچ پیش‌زمینه‌ای در هوش مصنوعی نداری و می‌خواهی از صفر، با ترتیب درست و بدون پراکندگی شروع کنی.</p></article><article><h3>دانشجو و کارآموز</h3><p>دانشگاه یا منابع پراکنده را خوانده‌ای، اما وقتی می‌خواهی خودت کد بزنی، نمی‌دانی از کدام مفهوم شروع کنی و چطور ارزیابی کنی.</p></article><article><h3>علاقه‌مند به پایتون</h3><p>پایتون را در حد مقدماتی می‌شناسی و می‌خواهی آن را در پروژه‌های واقعی داده و مدل به کار ببری.</p></article></div><p class="muted">اگر فقط دنبال تماشا کردن ویدیو بدون تمرین هستید، این دوره ممکن است برای شما مناسب نباشد؛ هر جلسه به یک تمرین و آزمون عملی ختم می‌شود.</p></section>';
-    echo '<section class="course-sales-block"><span class="eyebrow">پیش‌نیازها</span><h2>پیش از شروع چه چیزی لازم است؟</h2><ul class="course-sales-list"><li>یک کامپیوتر با اینترنت برای تماشای جلسه‌ها و اجرای تمرین‌ها</li><li>آشنایی مقدماتی با کامپیوتر و نصب نرم‌افزار</li><li>نیازی به دانش قبلی از هوش مصنوعی نیست؛ جلسهٔ اول از مفاهیم پایه آغاز می‌شود</li><li>نیازی به پیش‌زمینهٔ برنامه‌نویسی نیست؛ جلسهٔ دوم نصب پایتون و محیط مجازی را قدم‌به‌قدم توضیح می‌دهد</li></ul></section>';
-    echo '<section class="course-sales-block"><span class="eyebrow">خروجی دوره</span><h2>پس از تکمیل دوره چه توانایی‌هایی به دست می‌آوری؟</h2><div class="course-sales-grid"><article><h3>تفکیک مفاهیم</h3><p>تفاوت هوش مصنوعی، یادگیری ماشین و یادگیری عمیق، و تفاوت یادگیری نظارت‌شده با بدون نظارت را دقیق توضیح می‌دهی.</p></article><article><h3>کار با داده</h3><p>داده را با pandas می‌خوانی، مقادیر گمشده و تکراری را بررسی می‌کنی، توزیع و همبستگی را با هیستوگرام و heatmap می‌بینی.</p></article><article><h3>ساخت و ارزیابی مدل</h3><p>مدل‌های رگرسیون و دسته‌بندی را آموزش می‌دهی و با MAE، RMSE، R² و دقت مقایسه می‌کنی؛ می‌دانی چه وقت کدام معیار را ببینی.</p></article><article><h3>کار با تصویر</h3><p>تصویر را با OpenCV می‌خوانی، رنگ را تبدیل می‌کنی، تغییر اندازه و آستانه‌گذاری می‌دهی و چهره را با Haar Cascade پیدا می‌کنی.</p></article><article><h3>یادگیری بدون نظارت</h3><p>داده بدون برچسب را با KMeans خوشه‌بندی می‌کنی، با PCA بُعد را کم می‌کنی و کیفیت خوشه‌ها را با Silhouette، NMI و ARI می‌سنجی.</p></article><article><h3>انتخاب مدل</h3><p>بین LinearRegression، KNN، درخت تصمیم، RandomForest، XGBoost و SVM بر اساس معیار، نه حدس، تصمیم می‌گیری.</p></article></div></section>';
-    echo '<section id="course-sessions" class="course-sales-block"><span class="eyebrow">سرفصل‌ها</span><h2>محتوای جلسه‌ها</h2><p class="muted">'.fa($total).' جلسه، هر جلسه '.fa($quizzes).' آزمون دارد؛ جلسهٔ بعد پس از قبولی در آزمون جلسهٔ قبل باز می‌شود.</p><ol class="course-sales-sessions">';
-    foreach ($lessons as $lesson) echo '<li><span class="course-sales-session-n">'.fa(str_pad((string)((int)$lesson['position']),2,'0',STR_PAD_LEFT)).'</span><div><h3>'.h($lesson['title']).'</h3><p>'.h(mb_substr(trim(strip_tags((string)$lesson['content'])),0,150)).'…</p></div><small>'.($lesson['duration_minutes']===null?'—':fa((int)$lesson['duration_minutes']).' دقیقه').'</small></li>';
-    if (!$lessons) echo '<li><span class="course-sales-session-n">—</span><div><h3>جلسه‌ای منتشر نشده</h3><p>به‌زودی.</p></div></li>';
-    echo '</ol></section>';
-    echo '<section class="course-sales-block"><span class="eyebrow">پروژه‌ها و تمرین‌ها</span><h2>در طول دوره چه چیزی می‌سازی؟</h2><ul class="course-sales-list"><li>پروژهٔ تشخیص چهره با OpenCV و Haar Cascade — خواندن تصویر، تبدیل رنگ، تغییر اندازه و کشیدن کادر دور چهره</li><li>پیش‌بینی دی‌اکسید کربن خودرو با پنج مدل رگرسیون و مقایسه با MAE و RMSE</li><li>تشخیص دیابت با هشت مدل دسته‌بندی پس از مقیاس‌بندی داده</li><li>خوشه‌بندی ارقام دست‌نویس با KMeans و PCA، انتخاب تعداد خوشه با روش Elbow و Silhouette</li></ul></section>';
-    echo '<section class="course-sales-block"><span class="eyebrow">روش آموزش و ارزیابی</span><h2>چطور یاد می‌گیری؟</h2><p>هر جلسه یک ویدیو و متن درس دارد که همان موضوع را با کد و دادهٔ واقعی پیش می‌برد. در پایان هر جلسه یک آزمون '.fa($passPercent ?? 80).' درصدی از همان محتوا برگزار می‌شود؛ اگر قبول شوی، جلسه تکمیل و جلسهٔ بعد باز می‌شود. اگر قبول نشوی، نمره و پاسخ‌هایت ثبت می‌شود تا بدانی کدام بخش را باید مرور کنی و می‌توانی دوباره تلاش کنی.</p><p>این ساختار سه چیز را تضمین می‌کند: هر جلسه را واقعاً بفهمی، جایی برای جا ماندن بی‌صدا نباشد و پیشرفتت قابل مشاهده باشد. نمرهٔ هر آزمون و وضعیت هر جلسه در حساب شما ذخیره می‌شود.</p></section>';
-    echo '<section class="course-sales-block"><span class="eyebrow">چرا این دوره؟</span><h2>مزیت این دوره نسبت به یادگیری پراکنده</h2><div class="course-sales-grid"><article><h3>مسیر پیوسته</h3><p>جلسه‌ها به ترتیب و با پیش‌نیاز مشخص چیده شده‌اند؛ لازم نیست ترتیب یادگیری را خودت حدس بزنی.</p></article><article><h3>تمرین واقعی</h3><p>هر مفهوم با کد و دادهٔ واقعی همراه است، نه فقط اسلاید و تعریف.</p></article><article><h3>ارزیابی مرحله‌ای</h3><p>آزمون هر جلسه نشان می‌دهد کجا را فهمیده‌ای و کجا باید مرور کنی.</p></article><article><h3>پیشرفت قابل مشاهده</h3><p>وضعیت هر جلسه و نمرهٔ آزمون‌ها در پنل ذخیره می‌شود.</p></article></div><h3 class="course-sales-subhead">این دوره برای چه کسی مناسب نیست</h3><ul class="course-sales-list"><li>اگر به دنبال مدرک دانشگاهی یا گواهی رسمی هستید؛ این دوره یک مسیر آموزشی عملی است، نه مدرک رسمی.</li><li>اگر فقط می‌خواهید چند مفهوم را تماشا کنید و وقت تمرین و آزمون را ندارید.</li><li>اگر انتظار پشتیبانی اختصاصی یک‌به‌یک دارید؛ پشتیبانی آموزشی از طریق مرکز پشتیبانی و انجمن انجام می‌شود.</li></ul></section></div>';
-    echo '<aside class="course-sales-side"><section class="course-sales-buy"><span class="eyebrow">خرید دوره</span><div class="course-sales-price">'.money($price).'<small>پرداخت یک‌باره</small></div><p>دسترسی به همهٔ جلسه‌ها، آزمون‌ها و فایل‌های تمرین پس از تأیید پرداخت فعال می‌شود.</p>';
-    if ($owned) linkto('dashboard/course/'.$course['slug'],'ورود به فضای یادگیری ←','btn btn-primary full');
-    elseif ($inCart) linkto('cart','تکمیل خرید از سبد ←','btn btn-primary full');
-    else { form_start('cart/add'); echo '<input type="hidden" name="key" value="'.h($cartKey).'"><button class="btn btn-primary full">افزودن به سبد خرید</button></form>'; }
-    echo '</section><section class="course-sales-faq"><h2>پرسش‌های متداول</h2><details><summary>آیا برای دیدن دوره باید پلن بخرم؟</summary><p>نه. خرید این دوره مستقل از پلن‌های اشتراکی است و با یک پرداخت، دسترسی دائمی به دوره فعال می‌شود.</p></details><details><summary>اگر در آزمون قبول نشوم چه می‌شود؟</summary><p>نمره‌ات ثبت می‌شود و می‌توانی دوباره تلاش کنی؛ جلسهٔ بعد پس از قبولی باز می‌شود.</p></details><details><summary>دسترسی چقدر باقی می‌ماند؟</summary><p>دسترسی خریداری‌شده به حساب شما متصل است و با پایان اشتراک پلن‌ها حذف نمی‌شود.</p></details></section></aside></section></main>';
-    foot_page();
-}
+
 function page_course_workspace(?array $course,string $requestedLesson): void {
     if (!$course) { http_response_code(404); echo '<main class="panel-content workspace-error"><div class="empty-state"><span class="eyebrow">404</span><h1>Course پیدا نشد.</h1><p>این Course منتشر نشده یا دیگر در دسترس نیست.</p>'; linkto('dashboard','بازگشت به پنل ←','btn btn-primary'); echo '</div></main>'; return; }
     $selection=course_workspace_selection($course,$requestedLesson); $current=$selection['current']; $duration=course_duration_minutes($course);
@@ -287,39 +756,64 @@ function page_course_workspace(?array $course,string $requestedLesson): void {
     }
     echo '</section>';
     ws_lesson_exercises((int)$GLOBALS['me']['id'],(int)$current['id']);
-    echo '<section class="current-lesson lesson-quiz"><h2>آزمون پایان درس</h2>';
-    if ($course['quiz']) {
-        $result=$course['quiz']['result'] ?? null;
-        $passed=$result!==null && $result['score']>=(int)$course['quiz']['pass_percent'];
-        if ($result!==null) {
-            echo '<div class="quiz-result '.($passed?'is-passed':'is-failed').'"><strong>نمرهٔ شما: '.fa($result['score']).'٪</strong><span>'.($passed?'قبول — این جلسه تکمیل شد.':'قبول نشدید؛ حد قبولی '.fa($course['quiz']['pass_percent']).'٪ است. می‌توانید دوباره تلاش کنید.').'</span></div>';
-        }
-        echo '<p>برای تکمیل درس باید به حداقل '.fa($course['quiz']['pass_percent']).'٪ پرسش‌ها پاسخ درست بدهید.</p>';
-        form_start('progress/save');
-        echo '<input type="hidden" name="quiz_submit" value="1"><input type="hidden" name="lesson_id" value="'.(int)$current['id'].'">';
-        foreach ($course['quiz']['questions'] as $i=>$question) {
-            $chosen=$result!==null && isset($result['answers'][$i]) ? (int)$result['answers'][$i] : null;
-            // Correct answers are only revealed after a pass; a failed attempt
-            // shows the score alone so the quiz cannot be solved by retrying.
-            $wrong=$passed && $chosen!==null && $chosen!==$question['correct'];
-            echo '<fieldset class="lesson-quiz-question'.($wrong?' is-wrong':'').'"><legend>'.fa($i+1).'. '.h($question['prompt']).'</legend>';
-            foreach ($question['options'] as $j=>$option) {
-                $mark='';
-                if ($passed && $j===$question['correct']) $mark=' <span class="quiz-mark is-correct">✓ پاسخ درست</span>';
-                elseif ($wrong && $j===$chosen) $mark=' <span class="quiz-mark is-wrong">✗ پاسخ شما</span>';
-                echo '<label><input type="radio" name="answers['.$i.']" value="'.$j.'"'.($chosen===$j?' checked':'').' required><span>'.h($option).$mark.'</span></label>';
+    // The exam replaces the old single-page quiz. The page renders the shell;
+    // exam.js fetches the current question and posts one answer at a time, so
+    // no earlier question ever reaches the browser again.
+    echo '<section class="current-lesson lesson-quiz" data-exam data-exam-lesson="'.(int)$current['id'].'" data-exam-csrf="'.h(csrf()).'"><h2>آزمون پایان درس</h2>';
+    if ($course['exam']) {
+        $exam=$course['exam'];
+        echo '<p class="quiz-lead">پرسش‌ها به ترتیب نمایش داده می‌شوند. پس از ثبت هر پاسخ، پرسش بعدی می‌آید و پاسخ ثبت‌شده قابل تغییر نیست. حد قبولی '.fa(EXAM_PASS_PERCENT).'٪ است.</p>';
+        if (!$exam['open'] && $exam['attempts']===0) {
+            echo '<div class="exam-start"><button type="button" class="btn btn-primary" data-exam-start>شروع آزمون</button><p class="exam-note">'.fa($exam['pass_percent']).'٪ پاسخ درست برای قبولی لازم است.</p></div>';
+        } elseif ($exam['open']) {
+            // An exam left part-way keeps its place. The card says how far the
+            // learner got and draws that progress in the brand colour, so
+            // returning to the exam reads as "continue", not as a failure.
+            $open=$exam['progress'] ?? null;
+            echo '<div class="quiz-result is-progress" data-exam-result-flag="progress">';
+            echo '<strong>آزمون نیمه‌کاره مانده است.</strong>';
+            if ($open!==null && $open['total']>0) {
+                $answered=min((int)$open['answered'],(int)$open['total']);
+                $percent=(int)round($answered/max(1,(int)$open['total'])*100);
+                echo '<span>'.fa($answered).' پرسش از '.fa((int)$open['total']).' پاسخ داده شده؛ از همان‌جا ادامه بده.</span>';
+                echo '<div class="nv-progress exam-progress-bar" role="progressbar" aria-label="پیشرفت آزمون نیمه‌کاره" aria-valuemin="0" aria-valuemax="'.(int)$open['total'].'" aria-valuenow="'.$answered.'"><span class="nv-progress__bar" style="width:'.$percent.'%"></span></div>';
+            } else {
+                echo '<span>پاسخ‌های ثبت‌شده‌ات حفظ شده‌اند؛ از همان‌جا ادامه بده.</span>';
             }
-            echo '</fieldset>';
+            echo '</div>';
+            echo '<div class="exam-start"><button type="button" class="btn btn-primary" data-exam-resume>ادامهٔ آزمون جاری</button></div>';
         }
-        echo '<button type="submit" class="btn btn-primary">'.($result!==null && !$passed?'تلاش مجدد':'ثبت پاسخ‌ها').'</button></form>';
+        $latest=$exam['latest'] ?? null;
+        if ($latest!==null) {
+            if ($latest['passed']) {
+                echo '<div class="quiz-result is-passed" data-exam-result-flag="passed"><strong>آزمون را با موفقیت قبول شدی!</strong><span>نمرهٔ '.fa($latest['score']).'٪ — این درس تکمیل شد.</span></div>';
+            } else {
+                echo '<div class="quiz-result is-failed" data-exam-result-flag="failed"><strong>متأسفانه در این آزمون قبول نشدی.</strong><span>نمرهٔ '.fa($latest['score']).'٪ — با کمی تمرین بیشتر می‌توانی دوباره امتحان کنی.</span></div>';
+            }
+            echo '<button type="button" class="btn btn-outline" data-exam-retake>شرکت مجدد در آزمون</button>';
+        }
+        echo '<div class="exam-stage" data-exam-stage hidden aria-live="polite"></div>';
+        echo '<p class="exam-status" data-exam-status role="status" aria-live="polite"></p>';
+        if ($exam['history']) {
+            echo '<div class="exam-history"><h3>تاریخچهٔ تلاش‌ها</h3><div class="nv-table-wrap"><table class="nv-table"><caption class="nv-sr-only">تلاش‌های این آزمون</caption><thead><tr><th scope="col">تلاش</th><th scope="col">تاریخ</th><th scope="col">نمره</th><th scope="col">درست</th><th scope="col">وضعیت</th></tr></thead><tbody>';
+            foreach ($exam['history'] as $row) {
+                $label=$row['state']==='submitted' ? ($row['passed']?'قبول':'قبول نشده') : 'در جریان';
+                $badge=$row['state']!=='submitted' ? 'nv-badge' : ($row['passed']?'nv-badge nv-badge--success':'nv-badge nv-badge--danger');
+                echo '<tr><td class="nv-num">'.fa($row['number']).'</td><td class="nv-num">'.h(jdate((string)($row['submitted_at'] ?? $row['started_at']))).'</td><td class="nv-num">'.($row['score']===null?'—':fa($row['score']).'٪').'</td><td class="nv-num">'.($row['correct']===null?'—':fa($row['correct']).' از '.fa($exam['pass_percent']>0?count($course['quiz']['questions']):count($course['quiz']['questions']))).'</td><td><span class="'.h($badge).'">'.h($label).'</span></td></tr>';
+            }
+            echo '</tbody></table></div></div>';
+        }
     } else echo '<p>آزمون معتبری برای این درس منتشر نشده است؛ بازکردن درس یا تماشای ویدئو آن را تکمیل نمی‌کند.</p>';
     echo '</section><nav class="lesson-navigation" aria-label="ناوبری جلسه‌ها">';
     if ($selection['previous']) echo '<a class="lesson-nav-link" href="'.course_workspace_lesson_link($course['slug'],$selection['previous']).'"><span>← جلسهٔ قبلی</span><strong>'.h($selection['previous']['title']).'</strong></a>'; else echo '<span class="lesson-nav-link is-disabled"><span>← جلسهٔ قبلی</span><strong>ابتدای مسیر</strong></span>';
     if ($selection['next'] && empty($selection['next']['locked'])) echo '<a class="lesson-nav-link is-next" href="'.course_workspace_lesson_link($course['slug'],$selection['next']).'"><span>جلسهٔ بعدی →</span><strong>'.h($selection['next']['title']).'</strong></a>'; elseif ($selection['next']) echo '<span class="lesson-nav-link is-disabled is-next"><span>جلسهٔ بعدی →</span><strong>پس از قبولی در آزمون این جلسه باز می‌شود</strong></span>'; else echo '<span class="lesson-nav-link is-disabled is-next"><span>جلسهٔ بعدی →</span><strong>پایان مسیر</strong></span>';
     echo '</nav></section><aside class="workspace-sidebar" aria-label="فهرست جلسه‌ها"><div class="workspace-sidebar-head"><span class="eyebrow">سرفصل‌ها</span><strong>'.fa(count($course['lessons'])).' جلسه</strong></div><div class="workspace-lesson-list">'; foreach ($course['lessons'] as $lesson) { $active=(int)$lesson['id']===(int)$current['id']; $locked=!empty($lesson['locked']); $statusLabel=$locked?'قفل‌شده':['not_started'=>'شروع‌نشده','in_progress'=>'در حال یادگیری','completed'=>'تکمیل‌شده'][$lesson['learning_status']]; $statusClass=$locked?'locked':$lesson['learning_status']; $inner='<span class="workspace-lesson-number">'.fa((int)$lesson['position']).'</span><span class="workspace-lesson-copy"><strong>'.h($lesson['title']).'</strong><small>'.h(course_workspace_duration($lesson['duration_minutes']===null?null:(int)$lesson['duration_minutes'])).'</small><span class="workspace-lesson-status is-'.h($statusClass).'">'.h($statusLabel).'</span></span><span class="workspace-lesson-indicator" aria-hidden="true">'.($active?'●':($locked?'🔒':'')).'</span>'; if ($locked) echo '<span class="workspace-lesson is-locked" aria-disabled="true">'.$inner.'</span>'; else echo '<a class="workspace-lesson'.($active?' is-active':'').'" href="'.course_workspace_lesson_link($course['slug'],$lesson).'"'.($active?' aria-current="true"':'').'>'.$inner.'</a>'; } echo '</div></aside></div></main>';
 }
-function jdate(string $utc): string {
-    $ts=strtotime($utc.' UTC'); if (!$ts) return '—';
+// The Jalali year, month and day of a UTC timestamp. Kept apart from the
+// formatting below so a page that wants to print the date its own way can ask
+// for the numbers instead of slicing the Persian string apart.
+function jdate_parts(string $utc): array {
+    $ts=strtotime($utc.' UTC'); if (!$ts) return [0,0,0];
     $gy=(int)date('Y',$ts); $gm=(int)date('n',$ts); $gd=(int)date('j',$ts);
     $jdn=gregorian_day_number($gy,$gm,$gd);
     $jy=$gy-621;
@@ -328,6 +822,11 @@ function jdate(string $utc): string {
     $k=$jdn-gregorian_day_number($jy+621,3,jalali_march($jy+621));
     if ($k<=185) { $jm=1+intdiv($k,31); $jd=($k%31)+1; }
     else { $k-=186; $jm=7+intdiv($k,30); $jd=($k%30)+1; }
+    return [$jy,$jm,$jd];
+}
+function jdate(string $utc): string {
+    [$jy,$jm,$jd]=jdate_parts($utc);
+    if ($jy===0) return '—';
     return fa($jy).'/'.fa(str_pad((string)$jm,2,'0',STR_PAD_LEFT)).'/'.fa(str_pad((string)$jd,2,'0',STR_PAD_LEFT));
 }
 function gregorian_day_number(int $gy,int $gm,int $gd): int {
@@ -383,59 +882,106 @@ function bars(array $values,bool $gold=false): void {
     foreach ($values as $i=>$v) echo '<span style="height:'.round($v/$max*100).'%" title="'.h(fa($v)).'"></span>';
     echo '</div>';
 }
+function greeting_for(string $role,array $me): array {
+    // Only the visitor's own clock and name are used; nothing is invented.
+    $hour=(int)(new DateTimeImmutable('now',new DateTimeZone('Asia/Tehran')))->format('G');
+    $daypart=$hour<5?'شب‌بخیر':($hour<12?'صبح بخیر':($hour<17?'ظهر بخیر':($hour<20?'عصر بخیر':'شب بخیر')));
+    // Keep the whole stored name. Splitting on a space with the byte-based
+    // strpos and then trimming with mb_substr cut Persian names mid-word
+    // (پیمان دواتگران became پیمان دوات).
+    $name=trim((string)($me['name'] ?? ''));
+    $last=$name==='' ? '' : ' '.h($name);
+    return [
+        'space'=>$role==='owner'?'فضای مالک':'فضای یادگیری',
+        'daypart'=>$daypart,
+        'before'=>'سلام'.$last,
+        'verb'=>$hour<12?'روز خوبی داشته باشی':($hour<20?'ادامه بده':'خوش بگذرد'),
+    ];
+}
 function panel(string $sub): void {
     global $me,$plan;
     $role=$me['role']; echo '<main class="panel-content"'.($role==='admin'?' id="admin-main" tabindex="-1"':'').'>';
+    // A suspended member sees the notice on their own dashboard, not only where
+    // a write is refused.
+    if ($sub==='') echo community_suspension_banner($me);
     if ($sub==='' && $role==='admin') { admin_overview(); echo '</main>'; return; }
     if ($sub==='') {
-        echo '<div class="panel-welcome"><div><span class="eyebrow">'.($role==='admin'?'مدیریت Noventix':($role==='owner'?'فضای مالک':'فضای یادگیری شما')).'</span><h1>سلام'.($me['name']?' '.h($me['name']):'').'، خوش آمدی 👋</h1><p>'.($role==='admin'?'وضعیت پلتفرم را در یک نگاه ببین و کاربران را مدیریت کن.':'امروز هم یک قدم برای ساختن مهارت تازه بردار.').'</p></div><span class="pill">'.(COMMERCE_ENABLED?'پلن '.h(PLANS[$plan]['name']):'دسترسی رایگان محدود').'</span></div>';
-        if ($role==='admin') { $stats=[['کاربران',(int)q('SELECT COUNT(*) FROM users')->fetchColumn()],['اشتراک فعال',(int)q("SELECT COUNT(*) FROM subscriptions WHERE status='active' AND expires_at>?",[gmdate('Y-m-d H:i:s')])->fetchColumn()],['گفت‌وگوها',(int)q('SELECT COUNT(*) FROM community_posts')->fetchColumn()],['پیام‌ها',(int)q('SELECT COUNT(*) FROM contact_messages')->fetchColumn()]]; }
-        else { $stats=[['مقاله‌های من',(int)q('SELECT COUNT(*) FROM enrollments WHERE user_id=?',[$me['id']])->fetchColumn()],['پروژه‌های من',(int)q('SELECT COUNT(*) FROM projects WHERE user_id=?',[$me['id']])->fetchColumn()],['گفت‌وگوها',(int)q('SELECT COUNT(*) FROM community_posts WHERE user_id=?',[$me['id']])->fetchColumn()],[COMMERCE_ENABLED?'پلن فعال':'دسترسی',COMMERCE_ENABLED?PLANS[$plan]['name']:'رایگان محدود']]; }
-        echo '<div class="stat-grid">'; foreach ($stats as [$label,$value]) echo '<div class="stat-card"><span>'.h($label).'</span><strong>'.(is_int($value)?fa($value):h($value)).'</strong></div>'; echo '</div><section class="panel-card account-summary"><div><span class="eyebrow">حساب من</span><h2>اطلاعات حساب</h2></div><dl><div><dt>نام و نام خانوادگی</dt><dd>'.h(trim((string)$me['name'])!==''?$me['name']:'ثبت نشده').'</dd></div><div><dt>شماره تلفن</dt><dd dir="ltr">'.h(trim((string)$me['phone'])!==''?$me['phone']:'ثبت نشده').'</dd></div></dl></section><div class="panel-columns"><section class="panel-card"><span class="eyebrow">گام بعدی</span><h2>'.($role==='admin'?'مدیریت کاربران':'مسیرت را ادامه بده').'</h2><p>'.($role==='admin'?'ثبت‌نام و پیشرفت واقعی یادگیرندگان را بررسی کنید.':'دوره‌ها را ببین، مسیر مناسب خودت را انتخاب کن و پیشرفتت را دنبال کن.').'</p>'; linkto($role==='admin'?'dashboard/users':'course/'.FREE_COURSE_SLUG,$role==='admin'?'مدیریت کاربران ←':'دیدن دوره‌ها ←','btn btn-primary'); echo '</section><section class="panel-card soft"><span class="eyebrow">'.($role==='admin'?'جامعه':'کنار هم یاد می‌گیریم').'</span><h2>انجمن Noventix</h2><p>سؤال‌ها، تجربه‌ها و ایده‌ها را با جامعه یادگیری در میان بگذار.</p>'; linkto('community','ورود به انجمن ←','btn btn-outline'); echo '</section></div>';
-        if ($role!=='admin') {
-            $courseError=false;
-            try {
-                $courseProgress=dashboard_course_progress((int)$me['id']);
-                $activeLesson=$courseProgress ? dashboard_active_lesson((int)$me['id'],$courseProgress) : null;
-            } catch (Throwable $e) {
-                $courseError=true;
-                $courseProgress=null;
+        // Everything below is read from the learner's own records; nothing is
+        // invented. A failed query degrades to an honest empty state.
+        $courseProgress=null; $activeLesson=null; $courseError=false;
+        try {
+            $courseProgress=dashboard_course_progress((int)$me['id']);
+            $activeLesson=$courseProgress ? dashboard_active_lesson((int)$me['id'],$courseProgress) : null;
+        } catch (Throwable $e) {
+            $courseError=true;
+            $courseProgress=null;
+        }
+        $summary=null;
+        try { $summary=skill_profile_for((int)$me['id']); } catch (Throwable $e) { $summary=null; }
+        $xp=(int)($summary['level']['xp'] ?? 0);
+        $projectCount=(int)q('SELECT COUNT(*) FROM projects WHERE user_id=?',[$me['id']])->fetchColumn();
+        $postCount=(int)q("SELECT COUNT(*) FROM community_posts WHERE user_id=? AND status='published' AND deleted_at IS NULL",[$me['id']])->fetchColumn();
+        $completed=(int)($courseProgress['completed'] ?? 0);
+        $total=(int)($courseProgress['total'] ?? 0);
+        $percentage=$courseProgress ? (float)$courseProgress['percentage'] : 0.0;
+        $status=(string)($courseProgress['status'] ?? 'not_started');
+        $statusLabel=['completed'=>'تکمیل‌شده','in_progress'=>'در حال یادگیری','not_started'=>'شروع‌نشده'][$status] ?? 'شروع‌نشده';
+        $statusClass=['completed'=>'pn-status--done','in_progress'=>'pn-status--run','not_started'=>'pn-status--idle'][$status] ?? 'pn-status--idle';
+        $lesson=$activeLesson['lesson'] ?? null;
+        $lessonHref=$courseProgress && $lesson ? 'dashboard/course/'.$courseProgress['slug'].'?lesson='.(int)$lesson['id'] : '';
+
+        $greeting=greeting_for($role,$me);
+        echo '<section class="pn-hero"><div class="pn-hero__copy"><span class="pn-eyebrow">'.h($greeting['space']).' · '.h($greeting['daypart']).'</span><h1>'.$greeting['before'].'، '.h($greeting['verb']).'</h1><p>'.($courseProgress?'مسیرت را از همان‌جایی که رها کردی ادامه بده؛ هر جلسه یک قدم واقعی به جلوست.':'برای شروع، یک دوره را انتخاب کن و اولین جلسه را باز کن؛ مسیر از همان‌جا شکل می‌گیرد.').'</p><div class="pn-hero__actions">';
+        if ($lessonHref!=='') linkto($lessonHref,'ادامهٔ یادگیری','pn-btn pn-btn--primary');
+        else linkto('course/'.FREE_COURSE_SLUG,'دیدن دوره‌ها','pn-btn pn-btn--primary');
+        linkto('dashboard/learning','مسیر یادگیری من','pn-btn pn-btn--ghost');
+        echo '</div></div><div class="pn-hero__aside"><div class="pn-ring" data-pn-ring="'.h((string)$percentage).'" role="img" aria-label="پیشرفت دوره '.fa((string)round($percentage)).' درصد"><span class="pn-ring__inner"><strong>'.fa((string)round($percentage)).'٪</strong><small>پیشرفت دوره</small></span></div><span class="pn-hero__plan">'.(COMMERCE_ENABLED?'پلن '.h(PLANS[$plan]['name']):'دسترسی رایگان').'</span></div></section>';
+
+        if ($courseError) {
+            echo '<section class="pn-continue"><div class="pn-continue__head"><div><span class="pn-eyebrow">وضعیت دوره</span><h2>دریافت مسیر یادگیری ممکن نشد</h2></div></div><p>صفحه را یک‌بار دوباره باز کن؛ اگر مشکل ادامه داشت، از پشتیبانی کمک بگیر.</p></section>';
+        } elseif ($courseProgress) {
+            echo '<section class="pn-continue"><div class="pn-continue__head"><div><span class="pn-eyebrow">'.($status==='completed'?'دورهٔ تکمیل‌شده':'ادامهٔ یادگیری').'</span><h2>'.h($courseProgress['title']).'</h2></div><span class="pn-status '.$statusClass.'">'.h($statusLabel).'</span></div><div class="pn-continue__body"><div class="pn-continue__lesson"><span>'.($status==='completed'?'آخرین جلسه':'جلسهٔ جاری').'</span>';
+            if ($lesson) echo '<strong>'.h($lesson['title']).'</strong><small>'.($activeLesson['lesson_status']==='in_progress'?'در حال یادگیری':'آمادهٔ شروع').'</small>';
+            else echo '<strong>هنوز جلسه‌ای منتشر نشده است</strong><small>به‌محض انتشار، از همین‌جا ادامه بده.</small>';
+            echo '</div><div class="pn-meter"><div class="pn-bar" role="progressbar" aria-label="پیشرفت دوره" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'.h((string)round($percentage)).'"><span style="width:'.h((string)$percentage).'%"></span></div><div class="pn-meter__meta"><span><strong>'.fa($completed).'</strong> از '.fa($total).' جلسه تکمیل شده</span><span>'.fa((int)$courseProgress['remaining']).' جلسه باقی مانده</span></div></div></div><div class="pn-continue__foot">';
+            if ($status==='completed') {
+                linkto('projects','مرور پروژه‌ها','pn-btn pn-btn--primary');
+                linkto('dashboard/course/'.$courseProgress['slug'],'مرور دوبارهٔ جلسه‌ها','pn-btn pn-btn--ghost');
+            } elseif ($lessonHref!=='') {
+                linkto($lessonHref,$activeLesson['lesson_status']==='in_progress'?'ادامهٔ یادگیری':'شروع یادگیری','pn-btn pn-btn--primary');
             }
-            if ($courseError) echo '<section class="panel-card course-progress-card"><span class="eyebrow">وضعیت دوره</span><p>دریافت مسیر یادگیری ممکن نشد. لطفاً دوباره تلاش کنید.</p></section>';
-            elseif ($courseProgress) {
-                echo '<section class="panel-card course-progress-card"><span class="eyebrow">وضعیت دوره</span><h2>'.h($courseProgress['title']).'</h2><p>'.(['completed'=>'تکمیل‌شده','in_progress'=>'در حال یادگیری','not_started'=>'شروع‌نشده'][$courseProgress['status']]).'</p><div class="course-progress-details"><div><span>پیشرفت دوره</span><strong>'.fa((string)$courseProgress['percentage']).'٪</strong></div><div><span>درس‌های تکمیل‌شده</span><strong>'.fa($courseProgress['completed']).' از '.fa($courseProgress['total']).'</strong></div><div><span>درس‌های باقی‌مانده</span><strong>'.fa($courseProgress['remaining']).'</strong></div></div><div class="progress" role="progressbar" aria-label="پیشرفت دوره" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'.h($courseProgress['percentage']).'"><span style="width:'.h($courseProgress['percentage']).'%"></span></div>';
-                echo '<div class="course-active-lesson'.($courseProgress['status']==='completed'?' is-completed':'').'">';
-                if ($courseProgress['status']==='completed') {
-                    echo '<strong>تبریک! این دوره را با موفقیت به پایان رساندی.</strong><span>دوره تکمیل شده</span><p>حالا وقت آن است که آموخته‌هایت را در یک مسیر عملی ادامه بدهی.</p>';
-                    linkto('projects','مرور پروژه‌های موجود ←','btn btn-primary');
-                    linkto('dashboard/course/'.$courseProgress['slug'],'مرور دوباره درس‌ها','btn btn-outline');
-                } elseif ($activeLesson['lesson']) {
-                    echo '<p>'.fa($courseProgress['remaining']).' درس الزامی باقی مانده است.</p>';
-                    echo '<strong>'.h($activeLesson['lesson']['title']).'</strong><span>'.($activeLesson['lesson_status']==='in_progress'?'در حال یادگیری':'شروع‌نشده').'</span>';
-                    linkto('dashboard/course/'.$courseProgress['slug'].'?lesson='.(int)$activeLesson['lesson']['id'],$activeLesson['lesson_status']==='in_progress'?'ادامهٔ یادگیری ←':'شروع یادگیری ←','btn btn-primary');
-                } else echo '<span>هنوز درسی برای این دوره منتشر نشده است.</span>';
-                echo '</div></section>';
-            } else echo '<section class="panel-card course-progress-card"><span class="eyebrow">وضعیت دوره</span><p>هنوز در دوره‌ای ثبت‌نام نکرده‌اید.</p></section>';
+            echo '</div></section>';
+        } else {
+            echo '<section class="pn-continue"><div class="pn-continue__head"><div><span class="pn-eyebrow">شروع مسیر</span><h2>هنوز در دوره‌ای ثبت‌نام نکرده‌ای</h2></div><span class="pn-status pn-status--idle">شروع‌نشده</span></div><p>یک دوره را انتخاب کن تا پیشرفتت از همان جلسهٔ اول اینجا ثبت شود.</p><div class="pn-continue__foot">';
+            linkto('course/'.FREE_COURSE_SLUG,'دیدن دوره‌ها','pn-btn pn-btn--primary');
+            echo '</div></section>';
         }
-    } elseif ($sub==='profile') {
-        panel_head('پروفایل من','اطلاعات حساب و خلاصهٔ مهارت شما.');
-        $summary=skill_profile_for((int)$me['id']);
-        echo '<div class="profile-head"><div><span class="profile-avatar">'.h(mb_substr($me['name'] ?: 'ن',0,1)).'</span><div><h2>'.h($me['name'] ?: 'کاربر Noventix').'</h2><p class="muted">'.h($me['phone']).' · سطح '.fa($summary['level']['level']).' · '.fa($summary['level']['xp']).' XP</p><p class="muted">'.h($role==='admin'?'مدیر پلتفرم':($role==='owner'?'مالک پلتفرم':'سازنده‌ای در مسیر یادگیری هوش مصنوعی')).'</p></div></div>';
-        linkto('member/'.$me['id'],'دیدن پروفایل مهارتی','btn btn-primary');
-        echo '</div><div class="panel-card"><span class="eyebrow">خلاصه مهارت</span><h2>پیشرفت ثبت‌شده</h2><div class="profile-summary-stats">';
-        foreach ([['XP',fa($summary['level']['xp'])],['پروژه تأییدشده',fa(count($summary['completions']))],['درس تکمیل‌شده',fa($summary['lessons'])],['پیام خوانده‌نشده',fa(messages_unread((int)$me['id']))]] as [$label,$value]) echo '<div class="skill-stat"><span>'.h($label).'</span><strong>'.h($value).'</strong></div>';
-        echo '</div><div class="profile-summary-links">'; linkto('messages','پیام‌های من','btn btn-outline'); linkto('learners','جامعه یادگیرندگان','btn btn-outline'); echo '</div></div>';
-        echo '<div class="panel-card narrow">'; form_start('profile/account','stack-form'); echo '<label>نام نمایشی<input name="name" maxlength="100" minlength="2" required value="'.h($me['name']).'" placeholder="نام شما"></label><label>دربارهٔ من<textarea name="bio" maxlength="600" rows="5" placeholder="دربارهٔ مسیر یادگیری، علاقه‌مندی‌ها و مهارت‌هایت بنویس...">'.h((string)($me['bio'] ?? '')).'</textarea><span class="fine-print">حداکثر ۶۰۰ نویسه؛ این متن در پروفایل مهارتی شما نمایش داده می‌شود.</span></label><label>ایمیل (اختیاری)<input type="email" dir="ltr" name="email" maxlength="255" placeholder="you@example.com"></label><label>شماره موبایل<input dir="ltr" disabled value="'.h($me['phone']).'"></label><button class="btn btn-primary">ذخیره تغییرات</button></form><p class="fine-print">شماره موبایل شناسه ورود شماست و از این صفحه قابل تغییر نیست.</p></div>';
-        if ($role==='student') {
-            echo '<section class="panel-card account-danger"><h2>حذف کامل حساب</h2><p>حساب، پروفایل مهارتی، پروژه‌ها، پیشرفت آموزشی، پست‌ها، پاسخ‌ها، پیام‌ها و اطلاعات وابستهٔ شما برای همیشه حذف می‌شوند. ابتدا اجراها و دانلودهای فعال میزکار را متوقف کنید. این کار برگشت‌پذیر نیست.</p><details><summary>می‌خواهم حسابم را حذف کنم</summary>';
-            form_start('account/delete','stack-form');
-            echo '<label>رمز عبور فعلی<input type="password" name="password" dir="ltr" autocomplete="current-password" required></label><label>برای تأیید، عبارت «حذف حساب» را بنویسید<input name="confirmation" required autocomplete="off" placeholder="حذف حساب"></label><button class="btn btn-danger">حذف دائمی حساب و اطلاعات من</button></form></details></section>';
-        }
-    } elseif ($sub==='nova' && $role!=='admin') {
-        panel_head('Nova AI','به‌زودی');
-        echo '<div class="panel-card"><h2>به‌زودی</h2><p>Nova AI فعلاً غیرفعال است.</p></div>';
+
+        $activeWorkspaces=(int)q('SELECT COUNT(*) FROM project_workspaces w JOIN projects p ON p.id=w.project_id WHERE p.user_id=? AND w.deleted_at IS NULL',[$me['id']])->fetchColumn();
+        $stats=[
+            ['award','جلسهٔ تکمیل‌شده',fa($completed),$total>0?'از '.fa($total).' جلسه':'هنوز جلسه‌ای ثبت نشده','dashboard/learning'],
+            ['folder','میزکارهای فعال',fa($activeWorkspaces),'پروژه با فایل و تاریخچه','dashboard/workspace'],
+            ['users','گفت‌وگوها',fa($postCount),'پست در انجمن','dashboard/community'],
+            ['gem','امتیاز تجربه',fa($xp),'XP از فعالیت واقعی','dashboard/gamification'],
+        ];
+        echo '<div class="pn-stats">';
+        foreach ($stats as [$icon,$label,$value,$hint,$href]) echo ($href!==''?'<a class="pn-stat" href="'.h(url($href)).'">':'<div class="pn-stat">').'<span class="pn-stat__icon">'.($icon==='gem'?xp_gem(24):panel_icon($icon,18)).'</span><div><span class="pn-stat__label">'.h($label).'</span><strong>'.h($value).'</strong><small>'.h($hint).'</small></div>'.($href!==''?'</a>':'</div>');
+        echo '</div>';
+
+        echo '<div class="pn-grid-2"><section class="pn-card"><h2>'.($courseProgress?'مسیرت را ادامه بده':'اولین قدم را بردار').'</h2><p>'.($courseProgress?'جلسهٔ بعدی را باز کن و آزمون پایانش را بده؛ پیشرفت فقط با عبور از آزمون ثبت می‌شود.':'یک دوره را انتخاب کن و اولین جلسه را بخوان؛ لازم نیست چیزی نصب کنی.').'</p>';
+        if ($lessonHref!=='') linkto($lessonHref,'رفتن به جلسهٔ جاری','pn-btn pn-btn--primary');
+        else linkto('course/'.FREE_COURSE_SLUG,'انتخاب دوره','pn-btn pn-btn--primary');
+        echo '</section><section class="pn-card pn-card--gold"><h2>انجمن Noventix</h2><p>سؤال‌ها، تجربه‌ها و ایده‌ها را با جامعهٔ یادگیری در میان بگذار.</p>';
+        linkto('dashboard/community','ورود به انجمن','pn-btn pn-btn--ghost');
+        echo '</section></div>';
+
+        echo '<div class="pn-grid-2"><section class="pn-card"><h2>اطلاعات حساب</h2><div class="pn-account-id">'.profile_avatar_html((string)($me['profile_image'] ?? ''),(string)$me['name'],'profile-avatar pn-account-id__avatar',56).'<dl class="pn-account-list"><div><dt>نام و نام خانوادگی</dt><dd>'.h(trim((string)$me['name'])!==''?$me['name']:'ثبت نشده').'</dd></div><div><dt>شمارهٔ موبایل</dt><dd dir="ltr">'.h(trim((string)$me['phone'])!==''?$me['phone']:'ثبت نشده').'</dd></div></dl></div>';
+        echo '<div class="pn-account-actions">'; linkto('dashboard/settings','تنظیمات حساب','pn-btn pn-btn--ghost'); echo '</div>';
+        echo '</section><section class="pn-card"><h2>سؤالی داری؟</h2><p>برای مشکل حساب، پرداخت یا محتوا یک درخواست ثبت کن تا با سابقهٔ حسابت بررسی شود.</p>';
+        linkto('dashboard/support','مرکز پشتیبانی','pn-btn pn-btn--ghost');
+        echo '</section></div>';
     } elseif ($sub==='subscription' && $role!=='admin') {
-        panel_head('اشتراک من','پلن فعلی: '.PLANS[$plan]['name']);
+        panel_head('پلن مناسب مسیرت را انتخاب کن','');
         payment_checkout();
     } elseif ($sub==='learning' && $role!=='admin') {
         echo '<div class="panel-heading"><h1>مسیر یادگیری من</h1><p>دوره‌هایی که برای یادگیری انتخاب کرده‌اید.</p></div><div class="panel-list">';
@@ -463,55 +1009,59 @@ function panel(string $sub): void {
             }
         }
         echo '</div>';
-    } elseif ($sub==='projects' && $role!=='admin') {
-        ws_index($me);
-        echo '<div class="panel-heading"><h1>پروژه‌های من</h1><p>مسئله‌هایی که برای ساختن انتخاب کرده‌ای.</p></div><div class="panel-list">'; $rows=q('SELECT catalog_index FROM projects WHERE user_id=? ORDER BY created_at DESC',[$me['id']])->fetchAll(); if (!$rows) echo '<div class="empty-state">هنوز پروژه‌ای شروع نکردی. <a href="/projects">پروژه‌ها را ببین ←</a></div>'; foreach ($rows as $r) { $p=PROJECTS[$r['catalog_index']] ?? null; if($p) echo '<div class="list-item"><div><span class="pill">'.h($p['topic']).'</span><h3>'.h($p['title']).'</h3><p>'.h($p['description']).'</p></div><a href="'.h(url('project/'.$r['catalog_index'])).'">جزئیات ←</a></div>'; } echo '</div>';
+    } elseif ($sub==='community/new') {
+        // The composer is the community's own panel page: a breadcrumb above
+        // the title, no second description, and the same validation the server
+        // applies. A refused publish returns here with what the author typed.
+        $draft=(array)($_SESSION['community_compose_draft'] ?? []);
+        unset($_SESSION['community_compose_draft']);
+        echo community_compose_view(null,$me,(array)($draft['values'] ?? []),(array)($draft['errors'] ?? []),(string)($draft['message'] ?? ''),(int)($draft['status'] ?? 200),true);
     } elseif ($sub==='community') {
-        panel_head('Community','از سؤال کوچک تا نمایش بزرگ‌ترین پروژه‌ها.');
-        echo '<nav><a href="/dashboard/community">همهٔ پست‌ها</a> · <a href="/dashboard/community?saved=1">ذخیره‌های من</a></nav>';
+        // The member's own records in the panel: one table of the posts they
+        // published, the same shape the support centre uses. A row opens the
+        // post's own page, where the conversation, the edit and the delete
+        // live. "Saved" is the same table filtered to the posts they kept.
         $savedOnly=($_GET['saved'] ?? '')==='1';
-        $page=max(1,(int)($_GET['page'] ?? 1));
-        $offset=min($page-1,1000000)*50;
-        $posts=q('SELECT p.id,p.user_id,p.title,p.body,p.created_at,u.name,u.phone FROM community_posts p JOIN users u ON u.id=p.user_id'.($savedOnly ? " WHERE EXISTS (SELECT 1 FROM post_reactions r WHERE r.post_id=p.id AND r.user_id=? AND r.kind='save')" : '').' ORDER BY p.id DESC LIMIT 50 OFFSET '.$offset,$savedOnly?[$me['id']]:[])->fetchAll();
-        echo '<div class="panel-card narrow-left"><h2>Create Post</h2>'; form_start('community/create','stack-form'); echo '<label>عنوان<input name="title" required minlength="5" maxlength="180"></label><label>متن<textarea name="body" required minlength="10" maxlength="5000" rows="4"></textarea></label><button class="btn btn-primary">Create Post</button></form></div>';
-        echo '<div class="panel-list">'; if (!$posts) echo '<div class="empty-state">هنوز پستی ثبت نشده است.</div>';
-        foreach ($posts as $p) {
-            $saves=(int)q("SELECT COUNT(*) FROM post_reactions WHERE post_id=? AND kind='save'",[$p['id']])->fetchColumn();
-            $replies=(int)q('SELECT COUNT(*) FROM community_replies WHERE post_id=?',[$p['id']])->fetchColumn();
-            echo '<article class="post-card"><div class="meta-row"><a class="profile-link" href="'.h(url('member/'.$p['user_id'])).'">'.h($p['name'] ?: mb_substr($p['phone'],0,4).'****').'</a><span>'.h(jdate($p['created_at'])).'</span>'; if ((int)$p['user_id']!==$me['id']) { $following=q('SELECT 1 FROM user_follows WHERE follower_id=? AND followed_id=?',[$me['id'],$p['user_id']])->fetchColumn(); if ($following) echo '<span class="pill">دنبال می‌کنید</span>'; else { form_start('community/follow','react-form'); echo '<input type="hidden" name="user_id" value="'.(int)$p['user_id'].'"><button class="text-button">دنبال کردن</button></form>'; } echo '<a class="text-button" href="'.h(url('member/'.$p['user_id'])).'">پروفایل مهارتی</a>'; } echo '</div><h2>'.h($p['title']).'</h2><p>'.nl2br(h($p['body'])).'</p><div class="react-row">';
-            community_post_controls($p,$me,'dashboard/community');
-            foreach (['save'=>'ذخیره'] as $kind=>$label) { $reacted=(bool)q('SELECT 1 FROM post_reactions WHERE post_id=? AND user_id=? AND kind=?',[$p['id'],$me['id'],$kind])->fetchColumn(); if ($reacted) $label='ذخیره‌شده'; form_start('community/react','react-form'); echo '<input type="hidden" name="post_id" value="'.(int)$p['id'].'"><input type="hidden" name="kind" value="'.h($kind).'"><button class="text-button"'.($reacted?' disabled':'').'>'.h($label).' '.fa($saves).'</button></form>'; }
-            echo '<a class="text-button" href="'.h(url('community')).'">Comment '.fa($replies).'</a></div>'; echo '<div class="comment-list">'; foreach (q('SELECT r.user_id,r.body,r.created_at,u.name FROM community_replies r JOIN users u ON u.id=r.user_id WHERE r.post_id=? ORDER BY r.id',[$p['id']])->fetchAll() as $reply) echo '<div class="comment"><a class="profile-link" href="'.h(url('member/'.$reply['user_id'])).'">'.h($reply['name'] ?: 'کاربر').'</a><p>'.nl2br(h($reply['body'])).'</p></div>'; echo '</div>'; form_start('community/comment','comment-form'); echo '<input type="hidden" name="post_id" value="'.(int)$p['id'].'"><textarea name="body" required minlength="2" maxlength="2000" rows="2" placeholder="نظر خود را بنویسید…"></textarea><button class="btn btn-small btn-outline">ارسال نظر</button></form></article>';
-        }
-        echo '</div><nav>';
-        $filter=$savedOnly?'&saved=1':'';
-        if ($page>1) linkto('dashboard/community?page='.($page-1).$filter,'صفحهٔ قبل','btn btn-outline');
-        if (count($posts)===50) linkto('dashboard/community?page='.($page+1).$filter,'صفحهٔ بعد','btn btn-outline');
-        echo '</nav>';
-    } elseif ($sub==='support') {
-        panel_head('پشتیبانی','تیکت‌های باز و اولویت‌بندی آن‌ها.');
-        $open=(int)q("SELECT COUNT(*) FROM tickets WHERE user_id=? AND status='open'",[$me['id']])->fetchColumn();
-        echo '<div class="panel-card narrow-left"><span class="pill">صف درخواست‌های پشتیبانی</span><h2>'.fa($open).' تیکت باز</h2><p class="muted">تیکت‌های اولویت‌دار را بررسی یا تیکت جدیدی ایجاد کن.</p><button type="button" class="btn btn-primary" data-toggle="#ticket-form">ایجاد تیکت</button></div>';
-        echo '<div id="ticket-form" class="panel-card narrow" hidden><h2>تیکت جدید</h2>'; form_start('tickets/create','stack-form'); echo '<label>موضوع<input name="subject" required minlength="5" maxlength="180"></label><label>اولویت<select name="priority">'; foreach (TICKET_PRIORITIES as $pr) echo '<option value="'.h($pr).'">'.h($pr).'</option>'; echo '</select></label><label>شرح مشکل<textarea name="body" required minlength="10" maxlength="5000" rows="5"></textarea></label><button class="btn btn-primary">ثبت تیکت</button></form></div>';
-        echo '<div class="panel-list">'; $rows=q('SELECT * FROM tickets WHERE user_id=? ORDER BY id DESC LIMIT 30',[$me['id']])->fetchAll();
-        if (!$rows) echo '<div class="empty-state">هنوز تیکتی ثبت نکرده‌ای.</div>';
-        foreach ($rows as $t) { echo '<div class="ticket-card"><div class="meta-row"><span class="pill">'.h($t['priority']).'</span><span>'.h($t['status']==='open'?'باز':'بسته').'</span><span>'.h(jdate($t['created_at'])).'</span></div><h3>'.h($t['subject']).'</h3><div class="ticket-thread">'; foreach (q('SELECT r.body,r.created_at,r.user_id,u.name FROM ticket_replies r JOIN users u ON u.id=r.user_id WHERE r.ticket_id=? ORDER BY r.id',[$t['id']])->fetchAll() as $reply) echo '<div class="ticket-message'.((int)$reply['user_id']===(int)$me['id'] ? ' is-user' : '').'"><strong>'.((int)$reply['user_id']===(int)$me['id'] ? 'شما' : h($reply['name'] ?: 'پشتیبانی')).'</strong><p>'.nl2br(h($reply['body'])).'</p></div>'; echo '</div>'; form_start('tickets/reply','ticket-reply-form'); echo '<input type="hidden" name="ticket_id" value="'.(int)$t['id'].'"><textarea name="body" required minlength="2" maxlength="5000" rows="3" placeholder="پاسخ خود را بنویسید…"></textarea><button class="btn btn-small btn-outline">ارسال پاسخ</button></form></div>'; }
-        echo '</div>';
+        $perPage=20;
+        $visible=community_post_visible_sql('p');
+        $where=$visible.($savedOnly
+            ? " AND EXISTS (SELECT 1 FROM post_reactions r WHERE r.post_id=p.id AND r.user_id=? AND r.kind='save')"
+            : ' AND p.user_id=?');
+        $params=[(int)$me['id']];
+        $total=(int)q('SELECT COUNT(*) FROM community_posts p WHERE '.$where,$params)->fetchColumn();
+        $pages=max(1,(int)ceil($total/$perPage));
+        $page=min(max(1,(int)($_GET['page'] ?? 1)),$pages);
+        $rows=q('SELECT p.id,p.user_id,p.title,p.created_at,p.kind,p.category,u.name,
+            (SELECT COUNT(*) FROM community_replies cr WHERE cr.post_id=p.id AND cr.deleted_at IS NULL) AS replies
+            FROM community_posts p JOIN users u ON u.id=p.user_id
+            WHERE '.$where.' ORDER BY p.created_at DESC, p.id DESC LIMIT '.$perPage.' OFFSET '.min($page-1,10000)*$perPage,$params)->fetchAll();
+        echo community_panel_list_view($rows,$savedOnly ? 'saved' : 'mine',$page,$pages,$total,(int)$me['id']);
     } elseif ($sub==='payments') {
         panel_head('پرداخت‌ها','تاریخچه تراکنش‌های تأییدشده');
         payment_history($me,$role==='admin');
     } elseif ($sub==='gamification') {
-        lp_progress_view((int)$me['id']);
+        gamification_overview_page((int)$me['id']);
+    } elseif ($sub==='gamification/achievements') {
+        gamification_page((int)$me['id']);
+    } elseif ($sub==='gamification/nexa') {
+        nexa_wallet_page((int)$me['id']);
+    } elseif ($sub==='gamification/progress') {
+        gamification_progress_page((int)$me['id']);
     } elseif ($sub==='activity' && $role!=='admin') {
-        panel_head('فعالیت و Streak','هر روزی که واقعاً کار کرده باشی، در این تقویم ثبت می‌شود.');
-        $kinds=[['projects','پروژه فعال','پروژه‌هایی که به فهرست خود اضافه کرده‌ای'],['challenge_progress','چالش شروع‌شده','چالش‌هایی که به فهرست خود اضافه کرده‌ای'],['enrollments','مقاله ذخیره‌شده','مقاله‌هایی که در مسیر یادگیری ذخیره کرده‌ای'],['community_posts','گفت‌وگوی انجمن','پست‌هایی که در انجمن منتشر کرده‌ای']];
+        panel_head('فعالیت و Streak','هر روزی که واقعاً کار کرده باشی، در این تقویم ثبت می‌شود.','panel-heading--gm');
+        $kinds=[
+            ['projects','پروژه فعال','پروژه‌هایی که به فهرست خود اضافه کرده‌ای','folder'],
+            ['challenge_progress','چالش شروع‌شده','چالش‌هایی که به فهرست خود اضافه کرده‌ای','flag'],
+            ['enrollments','مقاله ذخیره‌شده','مقاله‌هایی که در مسیر یادگیری ذخیره کرده‌ای','book'],
+            ['community_posts','گفت‌وگوی انجمن','پست‌هایی که در انجمن منتشر کرده‌ای','users'],
+        ];
         $counts=[]; foreach ($kinds as [$table]) $counts[$table]=(int)q("SELECT COUNT(*) FROM $table WHERE user_id=?",[$me['id']])->fetchColumn();
         // A day is active when at least one timestamped action happened on it.
         $days=q('SELECT day,SUM(hits) AS hits FROM ('
             .'SELECT substr(created_at,1,10) AS day,1 AS hits FROM projects WHERE user_id=? '
             .'UNION ALL SELECT substr(created_at,1,10),1 FROM enrollments WHERE user_id=? '
             .'UNION ALL SELECT substr(created_at,1,10),1 FROM challenge_progress WHERE user_id=? '
-            .'UNION ALL SELECT substr(created_at,1,10),1 FROM community_posts WHERE user_id=? '
+            .'UNION ALL SELECT substr(created_at,1,10),1 FROM community_posts WHERE user_id=? AND status=\'published\' AND deleted_at IS NULL '
             .') GROUP BY day ORDER BY day DESC LIMIT 60',[$me['id'],$me['id'],$me['id'],$me['id']])->fetchAll();
         $active=array_column($days,'day');
         $run=0; $cursor=new DateTimeImmutable('today',new DateTimeZone('UTC'));
@@ -522,29 +1072,36 @@ function panel(string $sub): void {
         $week=array_fill(0,7,0);
         foreach ($days as $row) { $delta=(int)floor((time()-strtotime($row['day'].' UTC'))/86400); if ($delta>=0 && $delta<7) $week[6-$delta]+=(int)$row['hits']; }
         echo '<div class="stat-grid"><div class="stat-card"><span>Streak فعلی</span><strong>'.fa($run).' روز</strong></div><div class="stat-card"><span>روزهای فعال این ماه</span><strong>'.fa($activeMonth).'</strong></div><div class="stat-card"><span>روزهای ثبت‌شده</span><strong>'.fa(count($days)).'</strong></div><div class="stat-card"><span>کارهای این هفته</span><strong>'.fa(array_sum($week)).'</strong></div></div>';
-        echo '<div class="panel-card"><h2>فعالیت هفته</h2><p class="muted">اندازه هر ستون نشان می‌دهد آن روز چقدر درگیر تمرین بوده‌ای.</p><div class="activity-strip">';
-        $labels=[]; for ($i=6;$i>=0;$i--) $labels[]=ACTIVITY_LABELS[((int)gmdate('w',strtotime('-'.$i.' days'))+1)%7]; $top=max(1,max($week));
-        foreach ($week as $i=>$value) echo '<div class="activity-day"><span class="activity-bar" style="height:'.round($value/$top*100).'%" title="'.h($labels[$i]).' · '.fa($value).' فعالیت"></span><small>'.h($labels[$i]).'</small></div>';
-        echo '</div><p class="muted">یک روز فقط وقتی فعال شمرده می‌شود که دست‌کم یک کار واقعی در آن ثبت شده باشد؛ بازدید صفحه حساب نمی‌شود.</p></div>';
-        echo '<div class="panel-columns"><section class="panel-card"><h2>شکست فعالیت</h2><div class="panel-list">';
-        foreach ($kinds as [$table,$label,$hint]) echo '<div class="usage-row"><span>'.h($label).'<small class="muted"> · '.h($hint).'</small></span><strong>'.fa($counts[$table]).'</strong></div>';
-        echo '</div></section><section class="panel-card"><h2>Streak چطور محاسبه می‌شود؟</h2><ul class="check-list"><li>هر روزی که دست‌کم یک کار واقعی ثبت کنی، برای آن روز شمرده می‌شود.</li><li>اگر یک روز کامل بی‌فعالیت بماند، شمارنده به صفر برمی‌گردد؛ روزهای قبلی حفظ می‌شوند.</li><li>فعالیت امروز که هنوز ثبت نشده، Streak دیروز را از بین نمی‌برد.</li></ul></section></div>';
+        // Seven columns, one per day. The axis carries the full day name, the
+        // plot carries only the bar, and the value lives in the column's title,
+        // so no row of bare numbers sits on top of the chart.
+        $labels=[]; for ($i=6;$i>=0;$i--) $labels[]=ACTIVITY_LABELS[((int)gmdate('w',strtotime('-'.$i.' days'))+1)%7];
+        $top=max(1,max($week));
+        echo '<section class="panel-card act-chart-card"><header class="act-head"><h2>فعالیت هفته</h2><p class="act-caption">ارتفاع هر ستون نشان می‌دهد آن روز چقدر درگیر تمرین بوده‌ای.</p></header>';
+        echo '<div class="act-chart"><div class="act-track"><div class="act-plot" role="group" aria-label="فعالیت هر روز هفته؛ مجموع '.fa(array_sum($week)).' کار">';
+        // The tooltip cannot live inside the column: the chart scrolls sideways
+        // and clips its overflow, which is what made the tooltip disappear. The
+        // column carries the facts, and one tooltip outside the scroller shows
+        // them, placed by the panel script against the column's real position.
+        foreach ($week as $i=>$value) echo '<button type="button" class="act-col'.($value>0?' has-value':'').'" data-act-day="'.h($labels[$i]).'" data-act-count="'.fa($value).'" aria-label="'.h($labels[$i]).' · '.fa($value).' فعالیت"><span class="act-col__bar" style="height:'.round($value/$top*100).'%"></span></button>';
+        echo '</div><div class="act-axis" aria-hidden="true">';
+        foreach ($labels as $label) echo '<small class="act-col__label">'.h($label).'</small>';
+        echo '</div></div></div><div class="act-tip" data-act-tip role="tooltip" aria-hidden="true"><span class="act-tip__count" data-act-tip-count></span><span class="act-tip__unit">فعالیت</span><span class="act-tip__day" data-act-tip-day></span></div><p class="act-foot">یک روز فقط وقتی فعال شمرده می‌شود که دست‌کم یک کار واقعی در آن ثبت شده باشد؛ بازدید صفحه حساب نمی‌شود.</p></section>';
+        echo '<section class="panel-card act-kinds-card"><header class="act-head"><h2>شکست فعالیت</h2><p class="act-caption">هر کار واقعی که در حساب تو ثبت شده، در یکی از این چهار دسته شمرده می‌شود.</p></header><div class="act-kinds">';
+        foreach ($kinds as [$table,$label,$hint,$icon]) echo '<div class="act-kind"><span class="act-kind__icon" aria-hidden="true">'.panel_icon($icon,20).'</span><span class="act-kind__label">'.h($label).'</span><strong class="act-kind__value">'.fa($counts[$table]).'</strong><small class="act-kind__hint">'.h($hint).'</small></div>';
+        echo '</div></section>';
+        echo '<section class="panel-card"><header class="act-head"><h2>Streak چطور محاسبه می‌شود؟</h2></header><ul class="check-list act-rules"><li>هر روزی که دست‌کم یک کار واقعی ثبت کنی، برای آن روز شمرده می‌شود.</li><li>اگر یک روز کامل بی‌فعالیت بماند، شمارنده به صفر برمی‌گردد؛ روزهای قبلی حفظ می‌شوند.</li><li>فعالیت امروز که هنوز ثبت نشده، Streak دیروز را از بین نمی‌برد.</li></ul></section>';
     } elseif ($sub==='challenges') {
         ws_challenges($me);
     } elseif ($sub==='settings') {
-        panel_head('تنظیمات','مدیریت اطلاعات حساب و فضای یادگیری.');
-        echo '<section class="panel-card narrow"><h2>اطلاعات حساب</h2>';
-        form_start('profile/account','stack-form');
-        echo '<label>نام نمایشی<input name="name" minlength="2" maxlength="100" required value="'.h($me['name']).'"></label><label>شماره موبایل<input dir="ltr" disabled value="'.h($me['phone']).'"></label><p class="fine-print">شماره موبایل شناسهٔ ورود است و از این صفحه تغییر نمی‌کند.</p><button class="btn btn-primary">ذخیره نام</button></form></section><section class="panel-card"><h2>فضای یادگیری</h2><p>خرید اشتراک فعلاً متوقف است؛ میزکار با سهمیهٔ محدود و دورهٔ رایگان در دسترس‌اند. ارسال اعلان پیامکی و ایمیلی فعال نیست.</p>';
-        linkto('dashboard/profile','پروفایل و مهارت‌ها','btn btn-outline');
-        echo '</section>';
+        account_settings_page($me,(string)$role);
     } elseif ($role==='admin') admin_panel($sub);
     else { http_response_code(404); echo '<div class="empty-state">این بخش در دسترس نیست.</div>'; }
     echo '</main>';
 }
 function admin_panel(string $sub): void {
     if ($sub==='subscriptions') {
-        echo '<div class="panel-heading"><h1>اشتراک‌ها</h1><p>فعال‌سازی دستی فقط بعد از تأیید پرداخت از مسیر رسمی انجام شود.</p></div><div class="panel-card narrow"><h2>فعال‌سازی اشتراک ۳۰ روزه</h2>'; form_start('admin/activate','stack-form'); echo '<label>شماره موبایل کاربر<input name="phone" type="tel" dir="ltr" placeholder="09123456789" required></label><label>پلن<select name="plan">'; foreach (PLANS as $id=>$p) if($id!=='free') echo '<option value="'.h($id).'">'.h($p['name']).'</option>'; echo '</select></label><button class="btn btn-primary">فعال‌سازی پس از تأیید پرداخت</button></form></div><div class="panel-card"><h2>اشتراک‌های اخیر</h2><div class="table-wrap"><table><thead><tr><th>شماره</th><th>پلن</th><th>وضعیت</th><th>پایان (UTC)</th></tr></thead><tbody>'; foreach (q('SELECT u.phone,s.plan,s.status,s.expires_at FROM subscriptions s JOIN users u ON u.id=s.user_id ORDER BY s.id DESC LIMIT 50')->fetchAll() as $r) echo '<tr><td dir="ltr">'.h($r['phone']).'</td><td>'.h(PLANS[$r['plan']]['name'] ?? $r['plan']).'</td><td>'.h($r['status']).'</td><td dir="ltr">'.h($r['expires_at']).'</td></tr>'; echo '</tbody></table></div></div>';
+        echo '<div class="panel-heading"><h1>اشتراک‌ها</h1><p>فعال‌سازی دستی فقط بعد از تأیید پرداخت از مسیر رسمی انجام شود.</p></div><div class="panel-card narrow"><h2>فعال‌سازی اشتراک '.h(plan_period_phrase()).'</h2>'; form_start('admin/activate','stack-form'); echo '<label>شماره موبایل کاربر<input name="phone" type="tel" dir="ltr" placeholder="09123456789" required></label><label>پلن<select name="plan">'; foreach (PLANS as $id=>$p) if($id!=='free') echo '<option value="'.h($id).'">'.h($p['name']).'</option>'; echo '</select></label><button class="btn btn-primary">فعال‌سازی پس از تأیید پرداخت</button></form></div><div class="panel-card"><h2>اشتراک‌های اخیر</h2><div class="table-wrap"><table><thead><tr><th>شماره</th><th>پلن</th><th>وضعیت</th><th>پایان (UTC)</th></tr></thead><tbody>'; foreach (q('SELECT u.phone,s.plan,s.status,s.expires_at FROM subscriptions s JOIN users u ON u.id=s.user_id ORDER BY s.id DESC LIMIT 50')->fetchAll() as $r) echo '<tr><td dir="ltr">'.h($r['phone']).'</td><td>'.h(PLANS[$r['plan']]['name'] ?? $r['plan']).'</td><td>'.h($r['status']).'</td><td dir="ltr">'.h($r['expires_at']).'</td></tr>'; echo '</tbody></table></div></div>';
     } elseif ($sub==='users') {
         panel_head('کاربران','فهرست حساب‌های ثبت‌شده و وضعیت Lead و یادگیری آن‌ها.');
         try {
@@ -573,7 +1130,7 @@ function admin_panel(string $sub): void {
             echo '<div class="panel-card"><p class="muted">دریافت فهرست کاربران ممکن نشد. لطفاً دوباره تلاش کنید.</p></div>';
         }
     } elseif ($sub==='messages') {
-        echo '<div class="panel-heading"><h1>پیام‌های تماس</h1><p>پیام‌های ثبت‌شده از فرم تماس.</p></div><div class="panel-list">'; foreach (q('SELECT * FROM contact_messages ORDER BY id DESC LIMIT 50')->fetchAll() as $r) echo '<div class="list-item"><div><h3>'.h($r['name']).' · '.h($r['email']).'</h3><p>'.nl2br(h($r['message'])).'</p></div><small>'.h($r['created_at']).'</small></div>'; echo '</div>';
+        echo '<div class="panel-heading"><h1>پیام‌های تماس</h1><p>پیام‌های ثبت‌شده از فرم تماس.</p></div><div class="panel-list">'; foreach (q('SELECT * FROM contact_messages ORDER BY id DESC LIMIT 50')->fetchAll() as $r) echo '<div class="list-item"><div><h3>'.h($r['name']).' · '.h($r['phone']!=='' ? $r['phone'] : $r['email']).'</h3><div class="meta-row"><span class="pill">'.h($r['category']!=='' ? $r['category'] : 'بدون دسته').'</span></div><h4>'.h($r['subject']!=='' ? $r['subject'] : 'بدون موضوع').'</h4><p>'.nl2br(h($r['message'])).'</p></div><small>'.h($r['created_at']).'</small></div>'; echo '</div>';
     } elseif ($sub==='courses') {
         panel_head('دوره‌ها و درس‌ها','مدیریت ساختار دوره‌ها، انتشار محتوا، ویدیوی آپارات هر جلسه و ترتیب درس‌ها.');
         course_admin_forms();
@@ -614,7 +1171,7 @@ function admin_panel(string $sub): void {
         payment_history(require_user(),true);
     } elseif ($sub==='analytics') {
         $since=gmdate('Y-m-d H:i:s',time()-30*86400);
-        $rows=[['کاربران ۳۰ روز گذشته',(int)q('SELECT COUNT(*) FROM users WHERE created_at>=?',[$since])->fetchColumn()],['گفت‌وگوهای ۳۰ روز گذشته',(int)q('SELECT COUNT(*) FROM community_posts WHERE created_at>=?',[$since])->fetchColumn()],['پروژه‌های شروع‌شده',(int)q('SELECT COUNT(*) FROM projects')->fetchColumn()],['مقاله‌های ذخیره‌شده',(int)q('SELECT COUNT(*) FROM enrollments')->fetchColumn()]];
+        $rows=[['کاربران ۳۰ روز گذشته',(int)q('SELECT COUNT(*) FROM users WHERE created_at>=?',[$since])->fetchColumn()],['گفت‌وگوهای ۳۰ روز گذشته',(int)q("SELECT COUNT(*) FROM community_posts WHERE created_at>=? AND status='published' AND deleted_at IS NULL",[$since])->fetchColumn()],['پروژه‌های شروع‌شده',(int)q('SELECT COUNT(*) FROM projects')->fetchColumn()],['مقاله‌های ذخیره‌شده',(int)q('SELECT COUNT(*) FROM enrollments')->fetchColumn()]];
         panel_head('آمار و گزارش‌ها','روند فعالیت و درآمد پلتفرم.');
         echo '<div class="stat-grid">'; foreach ($rows as [$label,$value]) echo '<div class="stat-card"><span>'.h($label).'</span><strong>'.fa($value).'</strong></div>'; echo '</div>';
         $users=[]; for ($i=0;$i<8;$i++) $users[]=(int)q('SELECT COUNT(*) FROM users WHERE created_at>=? AND created_at<?',[gmdate('Y-m-d H:i:s',time()-($i+1)*7*86400),gmdate('Y-m-d H:i:s',time()-$i*7*86400)])->fetchColumn();
@@ -648,20 +1205,42 @@ function admin_panel(string $sub): void {
         echo '<div class="panel-card"><h2>توزیع پلن‌ها</h2><div class="table-wrap"><table><thead><tr><th>پلن</th><th>اشتراک فعال</th></tr></thead><tbody>'; foreach (PLANS as $id=>$p) echo '<tr><td>'.h($p['name']).'</td><td>'.fa((int)q("SELECT COUNT(*) FROM subscriptions WHERE plan=? AND status='active' AND expires_at>?",[$id,gmdate('Y-m-d H:i:s')])->fetchColumn()).'</td></tr>'; echo '</tbody></table></div></div>';
     } elseif ($sub==='subscriptions') {
         $active=(int)q("SELECT COUNT(*) FROM subscriptions WHERE status='active' AND expires_at>?",[gmdate('Y-m-d H:i:s')])->fetchColumn();
-        $limit=PLANS['titanium']['nova']; $used=min($limit,(int)$active);
-        panel_head('مدیریت اشتراک‌ها','وضعیت پلن‌ها و مصرف ظرفیت.');
-        echo '<div class="sub-layout"><section class="panel-card"><h2>Usage</h2><div class="usage-row"><span>AI Credits</span><strong>'.fa($used).' از '.fa($limit).'∞</strong></div><div class="progress"><span style="width:'.max(2,round($used/$limit*100)).'%"></span></div><div class="usage-row"><span>Projects</span><strong>نامحدود</strong></div></section>';
-        echo '<section class="plan-tile"><span class="eyebrow">Current Plan</span><h2>'.h(PLANS[$plan]['name']).'</h2><p>تمدید: '.jdate(gmdate('Y-m-d H:i:s',time()+30*86400)).'</p>'; linkto('pricing','ارتقای پلن','btn btn-gold'); echo '</section></div>';
-        echo '<div class="panel-card narrow"><h2>فعال‌سازی اشتراک ۳۰ روزه</h2>'; form_start('admin/activate','stack-form'); echo '<label>شماره موبایل کاربر<input name="phone" type="tel" dir="ltr" placeholder="09123456789" required></label><label>پلن<select name="plan">'; foreach (PLANS as $id=>$p) if($id!=='free') echo '<option value="'.h($id).'">'.h($p['name']).'</option>'; echo '</select></label><button class="btn btn-primary">فعال‌سازی پس از تأیید پرداخت</button></form></div>';
+        $proActive=(int)q("SELECT COUNT(DISTINCT user_id) FROM subscriptions WHERE plan='pro' AND status='active' AND expires_at>?",[gmdate('Y-m-d H:i:s')])->fetchColumn();
+        panel_head('مدیریت اشتراک‌ها','وضعیت اشتراک‌های فعال و پلن فروش.');
+        // Only figures the tables really hold: a subscriber count, not an
+        // invented usage meter, and the price/period the checkout charges.
+        echo '<div class="sub-layout"><section class="panel-card"><h2>اشتراک‌های فعال</h2><div class="usage-row"><span>کاربر با پلن پرو فعال</span><strong>'.fa($proActive).'</strong></div><div class="usage-row"><span>کل ردیف‌های اشتراک فعال</span><strong>'.fa($active).'</strong></div></section>';
+        echo '<section class="plan-tile"><span class="eyebrow">پلن فروش</span><h2>پلن '.h(PLANS['pro']['name']).'</h2><p>'.money((int)PLANS['pro']['price']).' برای '.h(plan_period_phrase()).'</p>'; linkto('dashboard/payment-history','تاریخچهٔ پرداخت‌ها','btn btn-gold'); echo '</section></div>';
+        echo '<div class="panel-card narrow"><h2>فعال‌سازی اشتراک '.h(plan_period_phrase()).'</h2>'; form_start('admin/activate','stack-form'); echo '<label>شماره موبایل کاربر<input name="phone" type="tel" dir="ltr" placeholder="09123456789" required></label><label>پلن<select name="plan">'; foreach (PLANS as $id=>$p) if($id!=='free') echo '<option value="'.h($id).'">'.h($p['name']).'</option>'; echo '</select></label><button class="btn btn-primary">فعال‌سازی پس از تأیید پرداخت</button></form></div>';
         echo '<div class="panel-card"><h2>اشتراک‌های اخیر</h2><div class="table-wrap"><table><thead><tr><th>شماره</th><th>پلن</th><th>وضعیت</th><th>پایان</th></tr></thead><tbody>'; foreach (q('SELECT u.phone,s.plan,s.status,s.expires_at FROM subscriptions s JOIN users u ON u.id=s.user_id ORDER BY s.id DESC LIMIT 50')->fetchAll() as $r) echo '<tr><td dir="ltr">'.h($r['phone']).'</td><td>'.h(PLANS[$r['plan']]['name'] ?? $r['plan']).'</td><td>'.h($r['status']).'</td><td>'.h(jdate($r['expires_at'])).'</td></tr>'; echo '</tbody></table></div></div>';
     } elseif ($sub==='support') {
         panel_head('پشتیبانی','تیکت‌های باز و اولویت‌بندی آن‌ها.');
-        $open=(int)q("SELECT COUNT(*) FROM tickets WHERE status='open'")->fetchColumn();
+        $open=(int)q("SELECT COUNT(*) FROM tickets WHERE status<>'closed'")->fetchColumn();
         echo '<div class="panel-card narrow-left"><span class="pill">صف درخواست‌های پشتیبانی</span><h2>'.fa($open).' تیکت باز</h2><p class="muted">تیکت‌های اولویت‌دار را بررسی یا تیکت جدیدی ایجاد کن.</p><button type="button" class="btn btn-primary" data-toggle="#ticket-form">ایجاد تیکت</button></div>';
-        echo '<div id="ticket-form" class="panel-card narrow" hidden><h2>تیکت جدید</h2>'; form_start('tickets/create','stack-form'); echo '<label>موضوع<input name="subject" required minlength="5" maxlength="180"></label><label>اولویت<select name="priority">'; foreach (TICKET_PRIORITIES as $pr) echo '<option value="'.h($pr).'">'.h($pr).'</option>'; echo '</select></label><label>شرح مشکل<textarea name="body" required minlength="10" maxlength="5000" rows="5"></textarea></label><button class="btn btn-primary">ثبت تیکت</button></form></div>';
-        echo '<div class="panel-list">'; $tickets=q('SELECT t.id,t.subject,t.priority,t.status,t.created_at,u.name,u.phone FROM tickets t JOIN users u ON u.id=t.user_id ORDER BY t.id DESC LIMIT 40')->fetchAll();
+        echo '<div id="ticket-form" class="panel-card narrow" hidden><h2>تیکت جدید</h2>'; form_start('tickets/create','stack-form'); echo '<input type="hidden" name="request_key" value="'.h(bin2hex(random_bytes(12))).'"><label>موضوع<input name="subject" required minlength="5" maxlength="180"></label><label>اولویت<select name="priority">'; foreach (TICKET_PRIORITIES as $pr) echo '<option value="'.h($pr).'">'.h($pr).'</option>'; echo '</select></label><label>شرح مشکل<textarea name="body" required minlength="10" maxlength="5000" rows="5"></textarea></label><button class="btn btn-primary">ثبت تیکت</button></form></div>';
+        echo '<div class="panel-list">'; $tickets=q('SELECT t.id,t.public_id,t.subject,t.category,t.priority,t.status,t.created_at,u.name,u.phone FROM tickets t JOIN users u ON u.id=t.user_id ORDER BY COALESCE(t.last_message_at,t.created_at) DESC, t.id DESC LIMIT 40')->fetchAll();
+        // One query for every attachment on this page, grouped by ticket, so the
+        // list stays a single round trip.
+        $filesByTicket=[];
+        if ($tickets) {
+            $ids=array_map(static fn(array $row): int => (int)$row['id'],$tickets);
+            $in=implode(',',array_fill(0,count($ids),'?'));
+            foreach (q("SELECT ticket_id,id,original_name FROM ticket_attachments WHERE ticket_id IN ($in) ORDER BY id",$ids)->fetchAll() as $file) {
+                $filesByTicket[(int)$file['ticket_id']][]=$file;
+            }
+        }
         if (!$tickets) echo '<div class="empty-state">هنوز تیکتی ثبت نشده است.</div>';
-        foreach ($tickets as $t) echo '<div class="list-item"><div><div class="meta-row"><span class="pill">'.h($t['priority']).'</span><span>'.h($t['status']==='open'?'باز':'بسته').'</span><span>'.h(jdate($t['created_at'])).'</span></div><h3>'.h($t['subject']).'</h3><p>'.h($t['name'] ?: mb_substr($t['phone'],0,4).'****').'</p></div></div>';
+        foreach ($tickets as $t) {
+            echo '<div class="list-item"><div><div class="meta-row"><span class="pill">'.h($t['priority']).'</span><span>'.h(support_status_label((string)$t['status'])).'</span><span>'.h(SUPPORT_CATEGORIES[$t['category']] ?? SUPPORT_CATEGORIES['other']).'</span><span dir="ltr">'.h($t['public_id']).'</span><span>'.h(jdate($t['created_at'])).'</span></div><h3>'.h($t['subject']).'</h3><p>'.h($t['name'] ?: mb_substr($t['phone'],0,4).'****').'</p>';
+            if (!empty($filesByTicket[(int)$t['id']])) {
+                echo '<p class="list-item__files">';
+                foreach ($filesByTicket[(int)$t['id']] as $file) {
+                    echo '<a href="'.h(url('tickets/attachment/'.(int)$file['id'])).'" target="_blank" rel="noopener">'.panel_icon('download',14).h((string)$file['original_name']).'</a> ';
+                }
+                echo '</p>';
+            }
+            echo '</div></div>';
+        }
         echo '</div>';
     } elseif ($sub==='announcements') {
         panel_head('اعلان‌ها','آخرین رخدادهای مسیر یادگیری.');
@@ -670,7 +1249,7 @@ function admin_panel(string $sub): void {
         if (!$rows) { echo '<div class="empty-state">هنوز اعلانی ثبت نشده است.</div>'; foreach (ANNOUNCEMENTS as $a) echo '<div class="announce-card"><div><h2>'.h($a['title']).'</h2><p>'.h($a['body']).'</p></div><small>'.h($a['ago']).'</small></div>'; }
         else foreach ($rows as $a) echo '<div class="announce-card"><div><h2>'.h($a['title']).'</h2><p>'.h($a['body']).'</p></div><small>'.h(jdate($a['created_at'])).'</small></div>';
         echo '</div>';
-    } elseif ($sub==='gamification') {
+    } elseif ($sub==='gamification' || $sub==='gamification/progress') {
         lp_progress_view((int)$me['id']);
     } elseif ($sub==='content') {
         panel_head('محتوا','مدیریت محتوای آموزشی و صفحات عمومی.');
@@ -688,7 +1267,7 @@ function admin_panel(string $sub): void {
         echo '</div>';
     } elseif ($sub==='messages') {
         panel_head('پیام‌های تماس','پیام‌های ثبت‌شده از فرم تماس.');
-        echo '<div class="panel-list">'; foreach (q('SELECT * FROM contact_messages ORDER BY id DESC LIMIT 50')->fetchAll() as $r) echo '<div class="list-item"><div><h3>'.h($r['name']).' · '.h($r['email']).'</h3><p>'.nl2br(h($r['message'])).'</p></div><small>'.h(jdate($r['created_at'])).'</small></div>'; echo '</div>';
+        echo '<div class="panel-list">'; foreach (q('SELECT * FROM contact_messages ORDER BY id DESC LIMIT 50')->fetchAll() as $r) echo '<div class="list-item"><div><h3>'.h($r['name']).' · '.h($r['phone']!=='' ? $r['phone'] : $r['email']).'</h3><div class="meta-row"><span class="pill">'.h($r['category']!=='' ? $r['category'] : 'بدون دسته').'</span></div><h4>'.h($r['subject']!=='' ? $r['subject'] : 'بدون موضوع').'</h4><p>'.nl2br(h($r['message'])).'</p></div><small>'.h(jdate($r['created_at'])).'</small></div>'; echo '</div>';
     } else { http_response_code(404); echo '<div class="empty-state">این بخش در دسترس نیست.</div>'; }
 }
 
@@ -697,17 +1276,26 @@ function admin_panel(string $sub): void {
 // the shared header/footer so site navigation stays intact.
 function page_landing(): void {
     global $me;
-    $courses=published_courses();
     $paid=array_filter(PLANS,static fn(array $p): bool=>$p['price']>0);
-    $planOrder=['bronze','silver','gold','titanium'];
+    $planOrder=['free','pro'];
 
     echo '<main class="lp">';
 
+    // Floating code fragments behind every section, the same decorative layer
+    // the hero has always had. Hidden from assistive tech and from reduced
+    // motion users; purely visual.
+    $floatLayer=static function(): string {
+        $chips=['import pandas as pd','model.fit(X, y)','for row in rows:','accuracy = 0.94','return result'];
+        $html='<div class="lp-float" aria-hidden="true">';
+        foreach ($chips as $chip) $html.='<span class="lp-float__chip">'.h($chip).'</span>';
+        return $html.'</div>';
+    };
+
     // 1 — Hero
-    echo '<section class="lp-hero" aria-labelledby="lp-hero-title"><div class="lp-float" aria-hidden="true"><span class="lp-float__chip">import pandas as pd</span><span class="lp-float__chip">model.fit(X, y)</span><span class="lp-float__chip">for row in rows:</span><span class="lp-float__chip">accuracy = 0.94</span><span class="lp-float__chip">return result</span></div><div class="lp__container"><div class="lp-hero__grid"><div class="lp-hero__copy"><span class="lp__eyebrow"><span class="dot" aria-hidden="true"></span> پلتفرم یادگیری و اجرای هوش مصنوعی</span><h1 class="lp-hero__title" id="lp-hero-title">در کمتر از ۵ دقیقه،<br><em>ایده‌ات را به پروژه تبدیل کن</em></h1><p class="lp-hero__lede">Noventix محیطی آماده برای نوشتن، اجرا و ارائه پروژه‌های پایتون و هوش مصنوعی است؛ بدون درگیری با پیچیدگی راه‌اندازی محیط. کد بنویس، اجرا کن و مهارتت را با پروژه‌های واقعی بساز.</p><div class="lp-hero__actions">';
+    echo '<section class="lp-hero" aria-labelledby="lp-hero-title">'.$floatLayer().'<div class="lp__container"><div class="lp-hero__grid"><div class="lp-hero__copy"><h1 class="lp-hero__title" id="lp-hero-title">در کمتر از ۵ دقیقه،<br><em>ایده‌ات را به پروژه تبدیل کن</em></h1><p class="lp-hero__lede">Noventix محیطی آماده برای نوشتن، اجرا و ارائه پروژه‌های پایتون و هوش مصنوعی است؛ بدون درگیری با پیچیدگی راه‌اندازی محیط. کد بنویس، اجرا کن و مهارتت را با پروژه‌های واقعی بساز.</p><div class="lp-hero__actions">';
     linkto('register','شروع رایگان ←','lp__btn lp__btn--primary');
     linkto('course/'.FREE_COURSE_SLUG,'دیدن دوره‌ها','lp__btn lp__btn--ghost');
-    echo '</div><ul class="lp-hero__proof"><li>میزکار کد آنلاین</li><li>مسیر پروژه‌محور</li><li>یادگیری به زبان فارسی</li></ul></div><div class="lp-hero__visual"><div class="lp-scene" aria-hidden="true"><canvas class="lp-scene__canvas" data-three-scene></canvas><span class="lp-scene__glow"></span></div><div class="lp-code" aria-label="نمونه اجرای کد پایتون در Noventix"><div class="lp-code__bar"><span class="lp-code__dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="lp-code__file"><span class="lp-code__lang" dir="ltr">PYTHON</span><span dir="ltr">first_project.py</span></span><button type="button" class="lp-code__copy" data-copy-code aria-label="کپی کد نمونه">کپی</button></div><div class="lp-code__scroll"><pre class="lp-code__body" dir="ltr" tabindex="0" aria-label="کد نمونه محاسبه میانگین نمرات"><code><span class="lp-code__line"><span class="tk-cm"># اولین پروژه: میانگین امتیازها</span></span>
+    echo '</div><ul class="lp-hero__proof"><li>میزکار کد آنلاین</li><li>مسیر پروژه‌محور</li><li>یادگیری به زبان فارسی</li></ul></div><div class="lp-hero__visual"><div class="lp-scene" aria-hidden="true"><canvas class="lp-scene__canvas" data-three-scene></canvas><span class="lp-scene__glow"></span></div><div class="lp-code" aria-label="نمونه اجرای کد پایتون در Noventix"><div class="lp-code__bar"><span class="lp-code__dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="lp-code__file"><span class="lp-code__lang" dir="ltr">PYTHON</span><span dir="ltr">first_project.py</span></span><button type="button" class="lp-code__copy" data-copy-code aria-label="کپی کد نمونه">کپی</button></div><div class="lp-code__scroll"><pre class="lp-code__body" dir="ltr" tabindex="0" data-type-code aria-label="کد نمونه محاسبه میانگین نمرات"><code><span class="lp-code__line"><span class="tk-cm"># اولین پروژه: میانگین امتیازها</span></span>
 <span class="lp-code__line"><span class="tk-kw">def</span> <span class="tk-fn">analyze</span>(scores):</span>
 <span class="lp-code__line">    total = <span class="tk-fn">sum</span>(scores)</span>
 <span class="lp-code__line">    <span class="tk-kw">return</span> total / <span class="tk-fn">len</span>(scores)</span>
@@ -723,12 +1311,18 @@ function page_landing(): void {
         foreach ($items as [$label,$mark]) $html.='<li class="lp-trust__item"><span class="lp-trust__disc" aria-hidden="true">'.h($mark).'</span><span class="lp-trust__text">'.h($label).'</span></li>';
         return $html;
     };
-    echo '<section class="lp-trust" aria-label="چه چیزهایی همین حالا در دسترس است"><div class="lp__container"><p class="lp-trust__label">همین حالا در Noventix در دسترس</p></div><div class="lp-marquee lp-marquee--trust"><div class="lp-marquee__track"><ul class="lp-marquee__group">'.$trustMarkup($trustItems).'</ul><ul class="lp-marquee__group" aria-hidden="true">'.$trustMarkup($trustItems).'</ul></div></div></section>';
-
+    echo '<section class="lp-trust" aria-label="چه چیزهایی همین حالا در دسترس است">'.$floatLayer().'<div class="lp__container"><p class="lp-trust__label">همین حالا در Noventix در دسترس</p></div><div class="lp-marquee lp-marquee--trust"><div class="lp-marquee__track"><ul class="lp-marquee__group">'.$trustMarkup($trustItems).'</ul><ul class="lp-marquee__group" aria-hidden="true">'.$trustMarkup($trustItems).'</ul></div></div></section>';
     // 3 — Differentiators
-    echo '<section class="lp__section lp__section--tinted"><div class="lp__container"><div class="lp__head lp__head--center"><span class="lp__eyebrow">چرا Noventix</span><h2 class="lp__title">کاملاً متفاوت با مسیری که تا حالا رفته‌اید</h2><p class="lp__lede">ما کارهای دشوار محیط توسعه را از سر راهتان برداشته‌ایم تا فقط روی یادگیری و ساختن تمرکز کنید.</p></div><div class="lp-diff">';
+    // A few code lines rendered as small badges; decorative only, so they are
+    // hidden from assistive tech and dropped entirely under reduced motion.
+    $codeBadges=static function(array $lines): string {
+        $html='<div class="lp-codebadges" aria-hidden="true">';
+        foreach ($lines as $line) $html.='<span class="lp-codebadges__badge" dir="ltr">'.h($line).'</span>';
+        return $html.'</div>';
+    };
+    echo '<section class="lp__section lp__section--tinted"><div class="lp__container"><div class="lp__head lp__head--center"><h2 class="lp__title">کاملاً متفاوت با مسیری که تا حالا رفته‌اید</h2><p class="lp__lede">ما کارهای دشوار محیط توسعه را از سر راهتان برداشته‌ایم تا فقط روی یادگیری و ساختن تمرکز کنید.</p></div><div class="lp-diff">';
 
-    echo '<div class="lp-diff__row"><div class="lp-diff__body"><span class="lp-diff__kicker" aria-hidden="true">۱ / محیط آماده</span><h3>میزکار کد، بدون نصب و بدون تنظیمات</h3><p>در مرورگر کد بنویس، فایل و پوشه بساز و امن اجرا کن. لازم نیست برای اولین تمرین، محیط توسعه راه بیندازی؛ منابع همان لحظه در اختیار توست.</p></div><div class="lp-diff__visual"><div class="lp-mini"><div class="lp-mini__status"><span class="lp-mini__status-dot" aria-hidden="true"></span><span>محیط اجرا آماده است</span><span class="lp-mini__status-meta">READY</span></div><div class="lp-quota"><div class="lp-quota__cell"><strong>۵ ثانیه</strong><span>زمان اجرای هر پروژه</span></div><div class="lp-quota__cell"><strong>۱۲۸ MB</strong><span>حافظهٔ اجرا</span></div><div class="lp-quota__cell"><strong>Python 3</strong><span>نسخهٔ پیش‌فرض</span></div><div class="lp-quota__cell"><strong>ذخیرهٔ خودکار</strong><span>بدون از دست رفتن کار</span></div></div></div></div></div>';
+    echo '<div class="lp-diff__row"><div class="lp-diff__body"><span class="lp-diff__kicker" aria-hidden="true">۱ / محیط آماده</span><h3>میزکار کد، بدون نصب و بدون تنظیمات</h3><p>در مرورگر کد بنویس، فایل و پوشه بساز و امن اجرا کن. لازم نیست برای اولین تمرین، محیط توسعه راه بیندازی؛ منابع همان لحظه در اختیار توست.</p></div><div class="lp-diff__visual"><div class="lp-mini"><div class="lp-mini__status"><span class="lp-mini__status-dot" aria-hidden="true"></span><span>محیط اجرا آماده است</span><span class="lp-mini__status-meta">READY</span></div><div class="lp-quota"><div class="lp-quota__cell"><strong>'.plan_number((int)PLANS['free']['quotas']['exec_seconds']).' ثانیه</strong><span>زمان اجرای هر پروژه</span></div><div class="lp-quota__cell"><strong>'.plan_size((int)PLANS['free']['quotas']['ram_mb']).'</strong><span>حافظهٔ اجرا</span></div><div class="lp-quota__cell"><strong>Python 3</strong><span>نسخهٔ پیش‌فرض</span></div><div class="lp-quota__cell"><strong>ذخیرهٔ خودکار</strong><span>بدون از دست رفتن کار</span></div></div></div></div></div>';
 
     echo '<div class="lp-diff__row"><div class="lp-diff__body"><span class="lp-diff__kicker" aria-hidden="true">۲ / مسیر روشن</span><h3>جلسه‌ها گام‌به‌گام باز می‌شوند</h3><p>هر جلسه با محتوای روشن و کوتاه شروع می‌شود و تا آزمون آن را نگذرانی، جلسهٔ بعد باز نمی‌شود. این ساختار باعث می‌شود پیشرفت واقعی و نه ظاهری داشته باشی.</p></div><div class="lp-diff__visual"><div class="lp-mini"><ul class="lp-timeline"><li class="lp-timeline__item lp-timeline__item--ok"><strong>جلسهٔ اول تکمیل شد</strong><span class="lp-timeline__meta">آزمون ۱۰۰٪ · باز شد</span></li><li class="lp-timeline__item lp-timeline__item--ok"><strong>جلسهٔ دوم تکمیل شد</strong><span class="lp-timeline__meta">آزمون ۱۰۰٪ · باز شد</span></li><li class="lp-timeline__item lp-timeline__item--run"><strong>جلسهٔ سوم — در حال یادگیری</strong><span class="lp-timeline__meta">آزمون پایان جلسه</span></li><li class="lp-timeline__item"><strong>جلسهٔ چهارم</strong><span class="lp-timeline__meta">پس از عبور از آزمون قبل</span></li></ul></div></div></div>';
 
@@ -736,83 +1330,102 @@ function page_landing(): void {
 
     echo '</div></div></section>';
 
-    // 4 — Feature rail (horizontal scroll track)
-    echo '<section class="lp__section" aria-labelledby="lp-features-title"><div class="lp__container"><div class="lp__head lp__head--center"><span class="lp__eyebrow">امکانات پلتفرم</span><h2 class="lp__title" id="lp-features-title">هر آنچه برای یادگیری و ساختن لازم داری</h2><p class="lp__lede">ابزارهای آموزش، تمرین و اجرا در یک محیط یکپارچه، بدون پراکندگی. برای دیدن همه، مسیر را افقی بکش.</p></div></div><div class="lp-rail" data-rail><div class="lp-rail__viewport"><div class="lp-rail__track">';
+    // 4 — Feature loop: the cards ride a continuous rail that never stops,
+    // duplicating the set so the loop has no seam. Hovering pauses it.
     $features=[
-        ['میزکار کد آنلاین','◇','ادیتور، مدیریت فایل و اجرای امن پایتون در مرورگر؛ بدون نصب چیزی.',''],
-        ['آزمون پایان جلسه','✦','تعمیق یادگیری با آزمون هدفمند؛ عبور از هر جلسه، پیش‌نیاز جلسهٔ بعد.','gold'],
-        ['مسیر پروژه‌محور','◈','از تمرین‌های مقدماتی تا تحلیل داده و یادگیری ماشین، روی مسئله‌های واقعی.',''],
-        ['انجمن یادگیرندگان','⌘','پرسش، هم‌اندیشی و راه‌حل‌های بهتر در کنار بقیهٔ اعضای جامعه.',''],
-        ['واژه‌نامهٔ تخصصی','◇','اصطلاحات هوش مصنوعی، یادگیری ماشین و علم داده با تعریف روشن.','gold'],
-        ['پروفایل مهارتی','✦','پیشرفت واقعی بر اساس پروژه‌های تأییدشده، نه فقط کلیک ویدیو.',''],
+        ['میزکار کد آنلاین','◇','ادیتور، مدیریت فایل و اجرای امن پایتون در مرورگر؛ بدون نصب چیزی.'],
+        ['آزمون پایان جلسه','✦','تعمیق یادگیری با آزمون هدفمند؛ عبور از هر جلسه، پیش‌نیاز جلسهٔ بعد.'],
+        ['مسیر پروژه‌محور','◈','از تمرین‌های مقدماتی تا تحلیل داده و یادگیری ماشین، روی مسئله‌های واقعی.'],
+        ['انجمن یادگیرندگان','⌘','پرسش، هم‌اندیشی و راه‌حل‌های بهتر در کنار بقیهٔ اعضای جامعه.'],
+        ['واژه‌نامهٔ تخصصی','◆','اصطلاحات هوش مصنوعی، یادگیری ماشین و علم داده با تعریف روشن.'],
+        ['پروفایل مهارتی','✳','پیشرفت واقعی بر اساس پروژه‌های تأییدشده، نه فقط کلیک ویدیو.'],
     ];
-    foreach ($features as $index=>[$title,$mark,$desc,$variant]) {
-        echo '<article class="lp-feature"><span class="lp-feature__step" aria-hidden="true">'.fa(str_pad((string)($index+1),2,'0',STR_PAD_LEFT)).'</span><span class="lp-feature__icon'.($variant?' lp-feature__icon--'.$variant:'').'" aria-hidden="true">'.h($mark).'</span><h3>'.h($title).'</h3><p>'.h($desc).'</p></article>';
-    }
-    echo '</div></div><div class="lp-rail__controls"><button type="button" class="lp-rail__btn" data-rail-prev aria-label="امکانات قبلی">‹</button><button type="button" class="lp-rail__btn" data-rail-next aria-label="امکانات بعدی">›</button></div></div></section>';
+    $featureMarkup=static function(array $items): string {
+        $html='';
+        foreach ($items as $index=>[$label,$mark,$desc]) $html.='<li class="lp-disc"><span class="lp-disc__step" aria-hidden="true">'.fa(str_pad((string)($index+1),2,'0',STR_PAD_LEFT)).'</span><span class="lp-disc__badge" aria-hidden="true">'.h($mark).'</span><strong class="lp-disc__title">'.h($label).'</strong><span class="lp-disc__desc">'.h($desc).'</span></li>';
+        return $html;
+    };
+    echo '<section class="lp__section lp__section--tinted" aria-labelledby="lp-features-title">'.$floatLayer().'<div class="lp__container"><div class="lp__head lp__head--center"><h2 class="lp__title" id="lp-features-title">هر آنچه برای یادگیری و ساختن لازم داری</h2><p class="lp__lede">ابزارهای آموزش، تمرین و اجرا در یک محیط یکپارچه، بدون پراکندگی. مسیر خودش جلو می‌رود؛ برای خواندن هر کارت، روی آن بمان.</p></div></div><div class="lp-marquee lp-marquee--features" aria-label="امکانات پلتفرم"><div class="lp-marquee__track"><ul class="lp-marquee__group">'.$featureMarkup($features).'</ul><ul class="lp-marquee__group" aria-hidden="true">'.$featureMarkup($features).'</ul></div></div></section>';
 
     // 5 — Workflow steps
-    echo '<section class="lp__section lp__section--tinted" aria-labelledby="lp-flow-title"><div class="lp__container"><div class="lp__head lp__head--center"><span class="lp__eyebrow">شروع در سه قدم</span><h2 class="lp__title" id="lp-flow-title">از ثبت‌نام تا اولین اجرا</h2><p class="lp__lede">نیازی به دانش پیش‌زمینه از زیرساخت نداری؛ مسیر روشن است.</p></div><div class="lp-steps">';
+    echo '<section class="lp__section lp__section--tinted" aria-labelledby="lp-flow-title">'.$floatLayer().'<div class="lp__container"><div class="lp__head lp__head--center"><h2 class="lp__title" id="lp-flow-title">از ثبت‌نام تا اولین اجرا</h2><p class="lp__lede">نیازی به دانش پیش‌زمینه از زیرساخت نداری؛ مسیر روشن است.</p></div>'.$codeBadges(['python3 main.py','print(result)','accuracy = 0.94']).'<ol class="lp-steps">';
     $steps=[
-        ['۱','حساب بساز','با شماره و رمز، حساب رایگانت را بساز و وارد شوید. برای شروع کامل، دورهٔ مقدماتی و پروژه‌های عمومی در دسترس‌اند.'],
+        ['۱','حساب بساز','با شماره و رمز، حساب رایگانت را بساز و وارد شو. برای شروع کامل، دورهٔ مقدماتی و پروژه‌های عمومی در دسترس‌اند.'],
         ['۲','میزکار را انتخاب کن','پروژه‌ات را از فهرست انتخاب کن یا از صفر بساز. فایل‌ها، پوشه و کد در میزکار خصوصی تو ذخیره می‌شوند.'],
         ['۳','اجرا کن و پیشرفت بگیر','کد را اجرا کن، نتیجه را ببین و با آزمون جلسه‌ها جلو برو. هر قدم یک پروژه و یک مهارت قابل ارائه.'],
     ];
-    foreach ($steps as [$num,$title,$desc]) echo '<article class="lp-step"><span class="lp-step__num" aria-hidden="true">'.h($num).'</span><h3>'.h($title).'</h3><p>'.h($desc).'</p></article>';
-    echo '</div></div></section>';
+    foreach ($steps as [$num,$title,$desc]) echo '<li class="lp-step"><span class="lp-step__num" aria-hidden="true">'.h($num).'</span><h3>'.h($title).'</h3><p>'.h($desc).'</p></li>';
+    echo '</ol></div></section>';
 
-    // 6 — Articles (reuses the real catalogue, same as the home page)
-    echo '<section class="lp__section" aria-labelledby="lp-articles-title"><div class="lp__container"><div class="lp__head lp__head--split"><div><span class="lp__eyebrow">مقاله‌های آموزشی</span><h2 class="lp__title" id="lp-articles-title">از کجا شروع می‌کنی؟</h2><p class="lp__lede">راهنماهای فارسی با پیش‌نیاز، مثال قابل اجرا و پروژهٔ مرتبط؛ مطالعهٔ مقاله‌ها رایگان است.</p></div>';
-    linkto('articles','همهٔ مقاله‌ها ←','lp__btn lp__btn--ghost lp__btn--sm');
-    echo '</div><div class="lp-read-grid">';
-    foreach (array_slice(articles(),0,3) as $article) {
-        echo '<article class="lp-read"><div class="lp-read__meta"><span class="lp-read__tag">'.h($article['category']).'</span><span>'.fa($article['reading_minutes']).' دقیقه مطالعه</span></div><h3><a href="'.h(url('articles/'.$article['slug'])).'">'.h($article['title']).'</a></h3><p>'.h($article['description']).'</p><a class="lp-read__link" href="'.h(url('articles/'.$article['slug'])).'" aria-label="'.h('مطالعهٔ '.$article['title']).'">مطالعهٔ مقاله ←</a></article>';
+    // 5b — Courses: the same card the courses pages render, so a course looks
+    // the same wherever it appears.
+    $courseRows=array_slice(courses_index_rows(),0,3);
+    if ($courseRows) {
+        echo '<section class="lp__section lp__section--popular" aria-labelledby="lp-popular-title">'.$floatLayer().'<div class="lp__container"><div class="lp__head lp__head--center"><h2 class="lp__title" id="lp-popular-title">مسیرهای پیشنهادی این ماه</h2></div><div class="lp-home-courses">';
+        $enrolled=courses_enrollments($me);
+        echo '<div class="cc-grid cc-grid--home">';
+        foreach ($courseRows as $i=>$row) echo course_card_html($row,$me,course_card_holds($row,$me,$enrolled),$i);
+        echo '</div><div class="center-link" style="margin-top:2rem">';
+        linkto('courses','دیدن همهٔ دوره‌ها ←','btn btn-outline');
+        echo '</div></div></div></section>';
     }
-    echo '</div></div></section>';
 
-    // 7 — Projects (real catalogue, same cards as the home page)
-    echo '<section class="lp__section lp__section--tinted" aria-labelledby="lp-projects-title"><div class="lp__container"><div class="lp__head lp__head--split"><div><span class="lp__eyebrow">یادگیری در عمل</span><h2 class="lp__title" id="lp-projects-title">پروژه‌هایی برای دنیای واقعی</h2><p class="lp__lede">از تمرین‌های مقدماتی پایتون تا تحلیل داده و یادگیری ماشین؛ '.fa(count(PROJECTS)).' پروژه با پیش‌نیاز، ورودی، خروجی و ارزیابی واقعی.</p></div>';
+    // 6 — Projects: the home page's own cards, same markup and look
+    echo '<section class="lp__section lp__section--tinted lp__section--home-cards" aria-labelledby="lp-projects-title">'.$floatLayer().'<div class="lp__container"><div class="lp__head lp__head--split"><div class="lp__head-copy"><div class="lp__head-row"><h2 class="lp__title" id="lp-projects-title">پروژه‌هایی برای دنیای واقعی</h2>';
     linkto('projects','همهٔ پروژه‌ها ←','lp__btn lp__btn--ghost lp__btn--sm');
-    echo '</div><div class="lp-project-grid">';
-    $covers=[['house-price-regression','House price regression prediction project'],['multiclass-flower-classification','Multiclass flower classification project'],['flight-delay-prediction','Flight delay prediction project']];
-    $projectIndex=0;
-    foreach (array_slice(PROJECTS,0,3,true) as $i=>$project) {
-        $image=$covers[$projectIndex] ?? null;
-        echo '<article class="lp-project"><a class="lp-project__media" href="'.h(url('project/'.$i)).'" tabindex="-1" aria-hidden="true">'.($image?'<img src="/assets/'.h($image[0]).'.webp" alt="" width="1536" height="1024" loading="lazy" decoding="async">':'').'</a><div class="lp-project__body"><div class="lp-project__meta"><span class="lp-read__tag">'.h($project['topic']).'</span><span>'.h($project['level']).'</span></div><h3><a href="'.h(url('project/'.$i)).'">'.h($project['title']).'</a></h3><p>'.h($project['description']).'</p><a class="lp-read__link" href="'.h(url('project/'.$i)).'" aria-label="'.h('مشاهدهٔ پروژهٔ '.$project['title']).'">مشاهدهٔ پروژه ←</a></div></article>';
-        $projectIndex++;
+    echo '</div></div></div><div class="lp-home-cards"><div class="project-grid">'.implode('',array_map(static fn(int $i): string=>project_card_markup($i,PROJECTS[$i],project_cover($i)),array_slice(array_keys(PROJECTS),0,3))).'</div></div></div></section>';
+
+    // 8 — Testimonials: one large card at a time, quote above the words,
+    // arrows on both sides stepping through the voices.
+    $voices=[
+        ['سارا محمدی','از ترم دوم دنبال جایی بودم که فقط ویدیو نباشد. اینجا اولین بار کدم را اجرا کردم و خروجی گرفتم؛ همان لحظه فهمیدم چقدر چیز یاد نگرفته بودم.'],
+        ['امیر رضایی','قبلاً برای هر تمرین باید محیط پایتون را روی لپ‌تاپم درست می‌کردم و نصف وقتم می‌رفت. حالا مستقیم می‌نویسم و اجرا می‌کنم؛ پروژه‌های تحلیل داده را همین‌جا تمام کردم.'],
+        ['نگار کریمی','آزمون پایان هر جلسه باعث شد واقعاً بفهمم، نه اینکه فقط جلو بروم. وقتی جلسهٔ بعد باز شد، مطمئن بودم جلسهٔ قبل را بلدم.'],
+    ];
+    echo '<section class="lp__section" aria-labelledby="lp-voices-title">'.$floatLayer().'<div class="lp__container"><div class="lp__head lp__head--center"><h2 class="lp__title" id="lp-voices-title">مسیرشان را چطور شروع کردند</h2></div></div><div class="lp-quotes" data-quotes role="region" aria-roledescription="اسلایدر نظرات" aria-label="تجربهٔ یادگیرندگان"><div class="lp-quotes__frame">';
+    foreach ($voices as $index=>[$name,$quote]) {
+        echo '<figure class="lp-quote" data-quote data-index="'.fa((string)($index+1)).'" role="group" aria-roledescription="نظر" aria-label="نظر '.fa((string)($index+1)).' از '.fa((string)count($voices)).'"'.($index?' hidden':'').'><span class="lp-quote__mark" aria-hidden="true"></span><blockquote class="lp-quote__text"><p>'.h($quote).'</p></blockquote><figcaption class="lp-quote__who"><strong>'.h($name).'</strong></figcaption></figure>';
     }
+    echo '</div><div class="lp-quotes__nav"><button type="button" class="lp-quotes__btn" data-quote-prev aria-label="نظر قبلی">‹</button><p class="lp-quotes__status" aria-live="polite">'.fa('1').' / '.fa((string)count($voices)).'</p><button type="button" class="lp-quotes__btn" data-quote-next aria-label="نظر بعدی">›</button></div><div class="lp-quotes__dots" data-quote-dots aria-hidden="true">';
+    foreach ($voices as $index=>$voice) echo '<span'.($index===0?' class="is-active"':'').'></span>';
     echo '</div></div></section>';
 
-    // 8 — Pricing (real PLANS data)
-    echo '<section class="lp__section" id="lp-plans" aria-labelledby="lp-plans-title"><div class="lp__container"><div class="lp__head lp__head--center"><span class="lp__eyebrow">پلن‌ها</span><h2 class="lp__title" id="lp-plans-title">برای هر هدف، یک مسیر رشد</h2><p class="lp__lede">برنزی، نقره‌ای، طلایی و تیتانیومی؛ هر پلن منابع اجرا، سقف پروژه و امکانات بیشتری را باز می‌کند.</p></div><div class="lp-pricing__grid">';
+    // 9 — Pricing (real PLANS data)
+    echo '<section class="lp__section" id="lp-plans" aria-labelledby="lp-plans-title">'.$floatLayer().'<div class="lp__container"><div class="lp__head lp__head--center"><h2 class="lp__title" id="lp-plans-title">برای هر هدف، یک مسیر رشد</h2><p class="lp__lede">دو پلن ساده: رایگان برای شروع و پرو برای کار جدی؛ هر پلن منابع اجرا و سقف پروژهٔ خودش را دارد.</p></div><div class="lp-pricing__grid">';
     foreach ($planOrder as $id) {
         $p=PLANS[$id];
-        $featured=$id==='gold';
-        echo '<article class="lp-plan'.($featured?' lp-plan--featured':'').'" data-plan="'.h($id).'"><span class="lp-plan__tag">'.h($p['tag']).'</span><h3 class="lp-plan__name">پلن '.h($p['name']).'</h3><div class="lp-plan__price">'.money((int)$p['price']).'<small> / ماه</small></div><p class="lp-plan__desc">'.h($p['summary']).'</p><ul class="lp-plan__list">';
-        foreach (array_slice($p['features'],0,4) as $feature) echo '<li>'.h($feature).'</li>';
+        $featured=$id==='pro';
+        echo '<article class="lp-plan'.($featured?' lp-plan--featured':'').'" data-plan="'.h($id).'"><span class="lp-plan__tag">'.h($p['tag']).'</span><h3 class="lp-plan__name">پلن '.h($p['name']).'</h3><div class="lp-plan__price">'.($p['price']?money((int)$p['price']).'<small> / '.plan_period_label().'</small>':'رایگان<small> برای همیشه</small>').'</div><p class="lp-plan__desc">'.h($p['summary']).'</p><ul class="lp-plan__list">';
+        foreach (array_slice(plan_features($id),0,4) as $feature) echo '<li>'.h($feature).'</li>';
         echo '</ul><div class="lp-plan__cta">';
-        if (plan_is_available($id)) { plan_purchase_button($id,'lp__btn '.($featured?'lp__btn--gold':'lp__btn--primary').' lp__btn--sm lp__btn--block'); }
-        else linkto('pricing','دیدن جزئیات پلن','lp__btn lp__btn--ghost lp__btn--sm lp__btn--block');
+        // The free plan is not for sale, so its button starts a free account
+        // instead of opening a purchase; only the paid plan says "خرید پلن".
+        if ($id==='free') { linkto($me?'dashboard':'register','شروع رایگان ←','lp__btn lp__btn--primary lp__btn--sm lp__btn--block'); }
+        elseif (plan_is_available($id)) { plan_purchase_button($id,'lp__btn '.($featured?'lp__btn--gold':'lp__btn--primary').' lp__btn--sm lp__btn--block'); }
+        else linkto('courses#plans','دیدن جزئیات پلن','lp__btn lp__btn--ghost lp__btn--sm lp__btn--block');
         echo '</div></article>';
     }
-    echo '</div><div class="center-link" style="margin-top:2rem">'; linkto('pricing','مقایسهٔ کامل امکانات پلن‌ها ←','btn btn-outline'); echo '</div></div></section>';
+    echo '</div><div class="center-link" style="margin-top:2rem">'; linkto('courses#plans','مقایسهٔ کامل امکانات پلن‌ها ←','btn btn-outline'); echo '</div></div></section>';
 
     // 9 — FAQ
-    echo '<section class="lp__section lp__section--tinted" aria-labelledby="lp-faq-title"><div class="lp__container"><div class="lp__head lp__head--center"><span class="lp__eyebrow">پرسش‌های پرتکرار</span><h2 class="lp__title" id="lp-faq-title">پیش از شروع، بدان</h2></div><div class="lp-faq">';
+    echo '<section class="lp__section lp__section--tinted" aria-labelledby="lp-faq-title">'.$floatLayer().'<div class="lp__container"><div class="lp__head lp__head--center"><h2 class="lp__title" id="lp-faq-title">پیش از شروع، بدان</h2></div><div class="lp-faq">';
     $faqs=[
-        ['میزکار کد به چه دانشی نیاز دارد؟','فقط آشنایی مقدماتی با پایتون کافی است. جلسه‌ها از مفاهیم پایه شروع می‌شوند و اگر تجربهٔ قبلی نداری، از مسیر مقدماتی و مقاله‌های آموزشی وارد شو.'],
+        ['میزکار کد به چه دانشی نیاز دارد؟','فقط آشنایی مقدماتی با پایتون کافی است. جلسه‌ها از مفاهیم پایه شروع می‌شوند و اگر تجربهٔ قبلی نداری، از مسیر مقدماتی و دوره‌های پایه وارد شو.'],
         ['اجرای کد چقدر امن است؟','کدها در محیط ایزوله و با سهمیهٔ منابع محدود اجرا می‌شوند. زمان اجرا، حافظه و حجم فایل هر پلن مشخص است و اعداد دقیق در صفحهٔ قیمت‌گذاری آمده است.'],
         ['آیا رمز عبور و اطلاعات من محافظت می‌شود؟','حساب‌ها با شماره و رمز محافظت می‌شوند و دسترسی به هر بخش با پلن یا خرید دوره تعیین می‌شود. جزئیات در صفحهٔ حریم خصوصی توضیح داده شده است.'],
-        ['هزینهٔ پلن‌ها چطور محاسبه می‌شود؟','پلن‌ها دورهٔ ۳۰ روزه دارند و قیمت هر پلن در همین صفحه نمایش داده می‌شود. برای خرید دوره‌های مستقل، مسیر سبد خرید جدا از پلن است.'],
+        ['هزینهٔ پلن‌ها چطور محاسبه می‌شود؟','پلن‌ها دورهٔ '.plan_period_phrase().' دارند و قیمت هر پلن در همین صفحه نمایش داده می‌شود. برای خرید دوره‌های مستقل، مسیر سبد خرید جدا از پلن است.'],
         ['می‌توانم بعداً پلنم را تغییر دهم؟','بله. امکانات و سقف منابعت از پلن فعلی خوانده می‌شود؛ برای ارتقا به صفحهٔ قیمت‌گذاری برو و پلن مناسب را انتخاب کن.'],
     ];
     foreach ($faqs as $i=>[$q,$a]) echo '<details class="lp-faq__item"'.($i===0?' open':'').'><summary>'.h($q).'</summary><div class="lp-faq__body"><p>'.h($a).'</p></div></details>';
     echo '</div></div></section>';
+    // FAQPage markup so the same answers can surface as rich results.
+    $faqData=['@context'=>'https://schema.org','@type'=>'FAQPage','mainEntity'=>array_map(static fn(array $faq): array=>['@type'=>'Question','name'=>$faq[0],'acceptedAnswer'=>['@type'=>'Answer','text'=>$faq[1]]],$faqs)];
+    echo '<script type="application/ld+json">'.json_encode($faqData,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT).'</script>';
 
     // 10 — Final CTA
-    echo '<section class="lp__section"><div class="lp__container"><div class="lp-cta"><h2>پروژهٔ بعدی‌ات منتظر توست</h2><p>مسیرت را انتخاب کن، یاد بگیر و چیزی بساز که بتوانی به آن افتخار کنی.</p><div class="lp-cta__actions">';
+    echo '<section class="lp__section"><div class="lp__container"><div class="lp-cta">'.$floatLayer().'<h2>پروژهٔ بعدی‌ات منتظر توست</h2><p>مسیرت را انتخاب کن، یاد بگیر و چیزی بساز که بتوانی به آن افتخار کنی.</p><div class="lp-cta__actions">';
     linkto($me?'dashboard':'register',$me?'ورود به پنل':'رایگان شروع کن ←','lp__btn lp__btn--gold');
-    linkto('pricing','مشاهدهٔ پلن‌ها','lp__btn lp__btn--ghost');
+    linkto('courses#plans','مشاهدهٔ پلن‌ها','lp__btn lp__btn--ghost');
     echo '</div></div></div></section>';
 
     echo '</main>';

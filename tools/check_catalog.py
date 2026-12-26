@@ -59,7 +59,7 @@ for p in catalog.PLANS:
     if not row:
         failures.append(f"plan row not found in PHP: {p['id']}"); continue
     body = row.group(1)
-    for field in ("price", "projects", "nova"):
+    for field in ("price", "projects"):
         m = re.search(r"'"+field+r"'=>(<?-?\d+)", body)
         if not m:
             failures.append(f"plan {p['id']}.{field} not found in PHP"); continue
@@ -93,14 +93,41 @@ for slug, c in catalog.COURSES.items():
 # --- projects
 curriculum_path = pathlib.Path(__file__).resolve().parent.parent / 'curriculum' / 'catalog.json'
 project_catalog = json.loads(curriculum_path.read_text(encoding='utf-8'))
-if len(project_catalog) != 12:
-    failures.append(f"curriculum project count is {len(project_catalog)}, expected 12")
+# The catalogue is the product's own size: 100 projects over three subjects.
+# The image-processing block was retired from the library and its files stay in
+# the repository, so it is not counted here. Every key must be unique, because a
+# key is what a completion is stored against.
+EXPECTED_PROJECTS = 100
+TOPICS = {'Python', 'Machine Learning', 'Data Analysis'}
+if len(project_catalog) != EXPECTED_PROJECTS:
+    failures.append(f"curriculum project count is {len(project_catalog)}, expected {EXPECTED_PROJECTS}")
+keys = set()
 for project in project_catalog:
     for field in ('key','title','topic','description','skills','datasets'):
-        if not project.get(field): failures.append(f"project {project.get('key', '?')} missing {field}")
-    if project.get('topic') != 'Machine Learning': failures.append(f"project {project.get('key', '?')} is not Machine Learning")
+        if project.get(field) is None: failures.append(f"project {project.get('key', '?')} missing {field}")
+    if project.get('topic') not in TOPICS: failures.append(f"project {project.get('key', '?')} has unknown topic {project.get('topic')}")
+    if project.get('key') in keys: failures.append(f"duplicate project key: {project.get('key')}")
+    keys.add(project.get('key'))
+    if not project.get('criteria'): failures.append(f"project {project.get('key', '?')} has no criteria")
     for dataset_name in project.get('datasets',[]):
         if not (curriculum_path.parent / 'data' / dataset_name).is_file(): failures.append(f"project dataset missing: {dataset_name}")
+    notebook = project.get('starter_notebook')
+    if notebook is not None:
+        target = curriculum_path.parent / notebook.get('file', '')
+        if not notebook.get('path') or not target.is_file(): failures.append(f"project {project.get('key')} starter notebook missing: {notebook}")
+    # The subject decides the solution file the assessment grades: a Python
+    # project ships main.py, the two data subjects ship their notebook only.
+    expected_notebook = {'Machine Learning': 'main.ipynb', 'Data Analysis': 'analysis.ipynb'}
+    if project.get('topic') == 'Python':
+        if notebook is not None: failures.append(f"project {project.get('key')} is Python but declares a notebook")
+    elif project.get('topic') in expected_notebook:
+        if notebook is None: failures.append(f"project {project.get('key')} has no work notebook")
+        elif notebook.get('path') != expected_notebook[project['topic']]:
+            failures.append(f"project {project.get('key')} notebook path is {notebook.get('path')}")
+        if 'main.py' in (project.get('starter_files') or {}):
+            failures.append(f"project {project.get('key')} ships main.py beside its notebook")
+    for asset in project.get('starter_assets', []):
+        if not (curriculum_path.parent / asset.get('file', '')).is_file(): failures.append(f"project {project.get('key')} starter asset missing: {asset.get('file')}")
 
 # --- challenges, badges, tracks, announcements, content, settings
 php_ch = strings_in("CHALLENGES")

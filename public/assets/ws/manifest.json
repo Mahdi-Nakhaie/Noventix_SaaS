@@ -1,0 +1,110 @@
+{
+  "_chunk-uUPq6kKc.js": {
+    "file": "chunk-uUPq6kKc.js",
+    "name": "LinearProgress",
+    "imports": [
+      "src/main.tsx"
+    ]
+  },
+  "src/app/showcase/ShowcasePage.tsx": {
+    "file": "chunk-CGjkxwKC.js",
+    "name": "ShowcasePage",
+    "src": "src/app/showcase/ShowcasePage.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "src/main.tsx",
+      "_chunk-uUPq6kKc.js"
+    ]
+  },
+  "src/charts/ChartsPane.tsx": {
+    "file": "chunk-CsdhP9o1.js",
+    "name": "ChartsPane",
+    "src": "src/charts/ChartsPane.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "src/main.tsx"
+    ],
+    "css": [
+      "ws-CAOh_BF5.css"
+    ]
+  },
+  "src/datasets/DatasetPane.tsx": {
+    "file": "chunk-vkf6YScJ.js",
+    "name": "DatasetPane",
+    "src": "src/datasets/DatasetPane.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "src/main.tsx",
+      "_chunk-uUPq6kKc.js"
+    ],
+    "css": [
+      "ws-DV5-ijYU.css"
+    ]
+  },
+  "src/explorer/index.ts": {
+    "file": "chunk-39WDanmW.js",
+    "name": "explorer",
+    "src": "src/explorer/index.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "src/main.tsx"
+    ],
+    "css": [
+      "ws-BEVPUrkh.css"
+    ]
+  },
+  "src/guide/GuidePane.tsx": {
+    "file": "chunk-B-L3gYmq.js",
+    "name": "GuidePane",
+    "src": "src/guide/GuidePane.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "src/main.tsx"
+    ],
+    "css": [
+      "ws-Xx_xQpz3.css"
+    ]
+  },
+  "src/main.tsx": {
+    "file": "ws-Bo7ebXKz.js",
+    "name": "main",
+    "src": "src/main.tsx",
+    "isEntry": true,
+    "dynamicImports": [
+      "src/explorer/index.ts",
+      "src/guide/GuidePane.tsx",
+      "src/datasets/DatasetPane.tsx",
+      "src/terminal/TerminalPane.tsx",
+      "src/charts/ChartsPane.tsx",
+      "src/notebook/NotebookPane.tsx",
+      "src/app/showcase/ShowcasePage.tsx"
+    ],
+    "css": [
+      "ws-6P_mscVb.css"
+    ]
+  },
+  "src/notebook/NotebookPane.tsx": {
+    "file": "chunk-BOi8m5lC.js",
+    "name": "NotebookPane",
+    "src": "src/notebook/NotebookPane.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "src/main.tsx"
+    ],
+    "css": [
+      "ws-B8C97P-X.css"
+    ]
+  },
+  "src/terminal/TerminalPane.tsx": {
+    "file": "chunk-dhYX38YU.js",
+    "name": "TerminalPane",
+    "src": "src/terminal/TerminalPane.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "src/main.tsx"
+    ],
+    "css": [
+      "ws-CZhY_QP9.css"
+    ]
+  }
+}

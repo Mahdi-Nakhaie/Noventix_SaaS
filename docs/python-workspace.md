@@ -67,6 +67,25 @@
 
 امنیت sandbox مطلق نیست؛ runtime میزبان و kernel باید به‌روز، میزبان runner اختصاصی و فاقد داده حساس برنامه باشد. Docker socket دسترسی بسیار قدرتمند است و نباید داخل وب‌اپ یا container دانشجو قرار بگیرد. سرویس صرفاً به نام مجوزهای container نباید تولیدی تلقی شود؛ آزمون واقعی ایزولاسیون و بازبینی عملیاتی الزامی است.
 
+### نتیجهٔ آزمون واقعی روی سرور ثبت‌شده (2026-11-18)
+
+`runsc` و cgroups v2 حاضر بودند؛ تصویر `noventix/python-runner:local` با digest pin شده. هر مورد دقیقاً از همان `execute()` واقعی runner اجرا شد:
+
+| آزمون | نتیجه | شاهد |
+|---|---|---|
+| دسترسی به فایل میزبان (`/var/www`) | منع شد | `False`؛ rootfs فقط container خودش دیده شد |
+| نوشتن بیرون از workspace | منع شد | `PermissionError` |
+| شبکهٔ خروجی | منع شد | `socket.create_connection` → `OSError` |
+| سقف حافظه | اعمال شد | `memory_limit` |
+| سقف CPU/زمان | اعمال شد | `cpu_limit` با exit ‑24 |
+| انفجار پردازه | سقف ۶۴ اعمال شد | container کشته شد؛ **باگ گزارش‌دهی اصلاح شد** تا `program_error` باشد نه `infrastructure_error` |
+| هویت | غیرریشه | `uid 0` نه؛ `uid 65532`, gid 65532، `/etc` غیرقابل نوشتن |
+| کشتن فرزند پس‌زمینه در timeout | کشته می‌شود | `killpg` گروه کامل را می‌کشد |
+| جدایی دو مالک | صف و مالکیت | خواندن/لغو job دیگری `LookupError`؛ یک execution فعال برای هر مالک |
+
+**باقی‌مانده:** `/etc/passwd` و `/proc/1/environ` داخل sandbox قابل خواندن‌اند؛ این‌ها فایل‌های container خودِ sandbox هستند (نه میزبان) و دادهٔ برنامهٔ NOVENTIX در آن‌ها نیست، اما سخت‌تر کردن آن‌ها (کاربر بی‌نام، خودداری از نمایش `/proc` به کد کاربر) بهبود آینده است. seccomp با `--security-opt=seccomp=default` سازگار نیست و `docker create` را می‌شکند؛ profile پیش‌فرض Docker با runsc به‌طور خودکار اعمال می‌شود.
+
+
 ## وابستگی‌ها و یادگیری ماشین
 
 Python 3.12.x و پروفایل ثابت:
@@ -123,17 +142,39 @@ RUNNER_IMAGE باید قبلاً توسط اپراتور در محیط امن ت
 | معیار | وضعیت این تحویل | شواهد / مانع |
 |---|---|---|
 | 1. ایجاد/ویرایش/ذخیره با حساب واردشده | PASS | آزمون واقعی PHP/HTTP و SQLite |
-| 2. اجرای واقعی Python | NOT TESTED | Docker/runsc و تصویر آماده موجود نیست |
-| 3. SyntaxError و خطای runtime واقعی | NOT TESTED | آزمون sandbox آماده اما اجرا نشده |
-| 4. CSV و آموزش sklearn | NOT TESTED | پروفایل و آزمون ML آماده؛ runtime در دسترس نیست |
+| 2. اجرای واقعی Python | PASS (روی سرور ثبت‌شده) | `runsc` + `cgroup v2` + تصویر digest-pinned؛ اجرای واقعی `main.py` |
+| 3. SyntaxError و خطای runtime واقعی | PASS (روی سرور ثبت‌شده) | traceback واقعی با `program_error` |
+| 4. CSV و آموزش sklearn | NOT TESTED | پروفایل و آزمون ML آماده؛ آزمون ML اجرا نشده |
 | 5. ماندگاری پس از خروج/ورود | NOT TESTED | reopen دیتابیس و auth جداگانه PASS؛ چرخه کامل logout/login میزکار آزموده نشده |
 | 6. جدایی کاربران در پروژه/API | PASS | دو حساب واقعی HTTP و جدایی صف؛ ایزولاسیون filesystem sandbox جداگانه NOT TESTED است |
-| 7. منع دسترسی خارج sandbox | NOT TESTED | بررسی flags PASS؛ اثبات ایزولاسیون به staging وابسته است |
-| 8. اعمال واقعی منابع/زمان | NOT TESTED | محدودیت‌ها در کد؛ آزمون container اجرا نشده |
+| 7. منع دسترسی خارج sandbox | PASS (روی سرور ثبت‌شده) | `/var/www` و مسیرهای میزبان در sandbox دیده نمی‌شوند؛ نوشتن بیرون با `PermissionError` رد شد |
+| 8. اعمال واقعی منابع/زمان | PASS (روی سرور ثبت‌شده) | حافظه ← `memory_limit`، CPU ← `cpu_limit` (exit ‑24)، شبکه ← `OSError`، صف پردازه ← خاموشی کنترل‌شده |
 | 9. افزودن الگو توسط مدیر و اجرای دانشجو | NOT TESTED | استقلال کپی در DB PASS؛ مسیر کامل HTTP/runtime اجرا نشده |
 | 10. عدم regression آزمون‌های موجود | PASS برای آزمون‌های قابل اجرا | نتیجه عددی اجرای نهایی در گزارش تحویل؛ موارد skip مستثنا هستند |
 
 هیچ معیار end-to-end صرفاً به اتکای mock، syntax parser یا بررسی رشته‌های منبع PASS نشده است. مرورگر و بررسی بصری انجام نشده‌اند.
+
+## ترمینال اختصاصی — backend متصل به Runtime ایزوله
+
+ترمینال یک مسیر دیگر برای اجرای دستور در همان sandbox گیت‌ویز است؛ هیچ دستوری روی میزبان PHP اجرا نمی‌شود. هر فرمان یک‌بار همان مسیر «ارسال اجرا ← polling وضعیت» را می‌رود، بنابراین درخواست HTTP کوتاه می‌ماند و‌PHP بلاک نمی‌شود. WebSocket انتخاب نشد چون معماری فعلی فقط JSON روی همان whitelist مسیرها دارد؛ polling همان قرارداد را بدون زیرساخت جدید فراهم می‌کند.
+
+برنامهٔ ترمینال (`services/python-runner/terminal.py`) در هر فرمان توسط PHP کنار فایل‌های پروژه تزریق و پس از اجرا از نتیجه حذف می‌شود. فقط فعل‌های مجاز (`python`, `python3`, `ls`, `cat`, `pwd`, `pip`) با quoting استاندارد اجرا می‌شوند؛ عملگرهای shell، مسیر خارج از workspace و نصب بسته رد می‌شوند. خطا به‌صورت یک خط روی stderr با کد خروج ۲ گزارش می‌شود، نه traceback. `python -c` کد را به مفسر فرزند می‌دهد تا کد خروج و stderr خود برنامه دست‌نخورده برگردد.
+
+| مسیر | متد | رفتار |
+|---|---|---|
+| `workspace/terminal-open` | POST | ایجاد نشست برای پروژهٔ مالک (`201`، `id`, `state`, `commands`, `remaining`, `policy`) |
+| `workspace/terminal-state` | POST | وضعیت و باقی‌ماندهٔ سهمیهٔ همان نشست |
+| `workspace/terminal-close` | POST | بستن صریح نشست |
+| `workspace/run` | POST | ارسال فرمان با `terminal_session`؛ `202` + `local_id` |
+| `workspace/run-state` | GET | وضعیت، `stdout`, `stderr`, `exit_code`، و علت توقف |
+| `workspace/cancel` | POST | توقف پردازه در سندباکس (وضعیت `cancelled`) |
+
+نشست‌ها در جدول `workspace_terminal_sessions` با `project_id` و `owner_id` ذخیره می‌شوند و هر خواندن/اجرا/بستن با هر سه (شناسه، مالک، پروژه) محدود می‌شود؛ نشست دیگران با `404` دیده نمی‌شود. نشست بیکار پس از `WS_TERMINAL_IDLE_MINUTES` (پیش‌فرض ۳۰) منقضی می‌شود.
+
+دسترسی از entitlements مرکزی: `free` و `bronze` غیرفعال، `silver` محدود، `gold` و `titanium` کامل. مقادیر سقف silver از جدول `settings` خوانده می‌شوند و در کد ثابت نیستند: `workspace_terminal_commands`، `workspace_terminal_seconds` و `workspace_terminal_sessions`. اگر برای silver تنظیم نشده باشند، دسترسی با پیام پیکربندی رد می‌شود؛ هیچ سقفی حدس زده نمی‌شود.
+
+آزمون کامل HTTP/sandbox: `outputs/tests-terminal.php` با دو فاز `seed` (روی سرور) و `cases` (با کاربر www-data)؛ پوشش: دسترسی پلن‌ها، سقف مرکزی silver، دستورات مجاز، stdout/stderr، کد خروج صریح، رد دستور و path traversal، مالکیت و پروژه دیگر، توقف، timeout، قطع ارتباط و اعتبارسنجی ورودی.
+
 
 ## اتصال Hugging Face Hub — MVP دیتاست عمومی
 

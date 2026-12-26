@@ -32,10 +32,11 @@ class Client:
         self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar), NoRedirect())
         self.csrf = ''
 
-    def request(self, path, data=None):
+    def request(self, path, data=None, headers=None):
         encoded = urllib.parse.urlencode(data, doseq=True).encode() if data is not None else None
+        request = urllib.request.Request(self.base + path, encoded, headers=headers or {})
         try:
-            response = self.opener.open(self.base + path, encoded, timeout=10)
+            response = self.opener.open(request, timeout=10)
         except urllib.error.HTTPError as error:
             response = error
         text = response.read().decode('utf-8')
@@ -113,7 +114,7 @@ class ReleaseHttpTest(unittest.TestCase):
 
     def register(self, client, phone, first='اکبر'):
         self.assertEqual(client.request('/login')[0], 200)
-        response = client.post('/auth/request', {'first_name': first, 'last_name': 'آزمایشی', 'phone': phone, 'password': 'FixturePass123'})
+        response = client.post('/auth/request', {'first_name': first, 'last_name': 'آزمایشی', 'phone': phone, 'password': 'FixturePass123', 'password_confirmation': 'FixturePass123'})
         self.assertEqual(response[0], 303)
         self.assertEqual(response[1].get('Location'), '/admin-login' if phone == '09990000000' else '/dashboard')
 
@@ -195,7 +196,7 @@ q("INSERT INTO enrollments(user_id,course_slug) VALUES (1,'data-analysis')");
 $template=['status'=>'published','course_id'=>1,'lesson_id'=>1];
 function accessState($template) { return [course_workspace(1,'data-analysis')!==null,authorized_progress_lesson(1,1),ws_template_allowed($template,1)]; }
 $out=['free'=>accessState($template)];
-q("INSERT INTO subscriptions(user_id,plan,status,starts_at,expires_at) VALUES (1,'bronze','active',?,?)",[gmdate('Y-m-d H:i:s',time()-60),gmdate('Y-m-d H:i:s',time()+3600)]);
+q("INSERT INTO subscriptions(user_id,plan,status,starts_at,expires_at) VALUES (1,'pro','active',?,?)",[gmdate('Y-m-d H:i:s',time()-60),gmdate('Y-m-d H:i:s',time()+3600)]);
 $out['active']=accessState($template);
 q('UPDATE subscriptions SET expires_at=?',[gmdate('Y-m-d H:i:s',time()-1)]);
 $out['expired']=accessState($template);
@@ -221,7 +222,7 @@ echo json_encode($out);
             self.assertEqual(value[state], [False, False, False], state)
         self.assertFalse(value['mismatch'])
         self.assertTrue(value['free_survives'])
-        self.assertEqual(value['matrix'], {plan: [True, False, False, False, False, False] for plan in ('free', 'bronze', 'silver', 'gold', 'titanium')})
+        self.assertEqual(value['matrix'], {plan: [True, False, False, False, False, False] for plan in ('free', 'pro')})
 
     def test_metadata_public_pages_404_and_private_policy(self):
         client = Client(self.base)

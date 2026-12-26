@@ -42,93 +42,125 @@
   // ---------------------------------------------------------------------
   // Hero: type the code out over time, once, when the block is on screen.
   // The full code is in the DOM from the start, so no-JS and reduced-motion
-  // users simply see finished code.
+  // users simply see finished code. Lines keep their highlighted markup:
+  // each line is clipped to the characters typed so far, the caret rides
+  // along at the edge, so syntax colors never flicker back to plain text.
+  // The first line is clipped right away (not after the observer fires) so
+  // the block never flashes full code and then blanks out.
   // ---------------------------------------------------------------------
   function typeCode() {
-    var lines = root.querySelectorAll(".lp-code__line");
-    if (!lines.length || motion.matches) return;
+    var body = root.querySelector("[data-type-code]");
+    if (!body || motion.matches) return;
 
-    var full = [];
+    var lines = body.querySelectorAll(".lp-code__line");
+    if (!lines.length) return;
+
+    var lengths = [];
     lines.forEach(function (line) {
-      full.push(line.innerHTML);
-      line.innerHTML = "";
+      lengths.push((line.textContent || "").length);
+      line.style.clipPath = "inset(-6px 100% -6px -6px)";
     });
-
-    root.querySelector(".lp-code").classList.add("is-typing");
-
-    var lineIndex = 0;
-    var charIndex = 0;
-    var textOf = full.map(function (html) {
-      var probe = document.createElement("div");
-      probe.innerHTML = html;
-      return probe.textContent || "";
-    });
+    body.classList.add("is-typing");
 
     var caret = document.createElement("span");
     caret.className = "lp-code__caret";
     caret.setAttribute("aria-hidden", "true");
+    lines[0].appendChild(caret);
+
+    var lineIndex = 0;
+    var charIndex = 0;
+    var speed = 14; // ms per character
+    var current = lines[0];
+
+    function paint() {
+      // 1ch in a monospace body is one character; inset() clips from the left.
+      current.style.clipPath = "inset(-6px " + (100 - charIndex / Math.max(lengths[lineIndex], 1) * 100) + "% -6px -6px)";
+    }
 
     function step() {
       if (lineIndex >= lines.length) {
         caret.remove();
-        root.querySelector(".lp-code").classList.remove("is-typing");
+        body.classList.remove("is-typing");
         return;
       }
-      var line = lines[lineIndex];
-      var target = textOf[lineIndex];
-      charIndex += 1;
-      line.textContent = target.slice(0, charIndex);
-      if (!caret.parentNode) line.appendChild(caret);
-      if (charIndex >= target.length) {
-        // Restore the highlighted markup once the line is complete.
-        line.innerHTML = full[lineIndex];
-        if (!caret.parentNode) line.appendChild(caret);
+      var target = lengths[lineIndex];
+      if (target === 0) {
+        // Empty line: drop the clip and move on quickly.
+        current.style.clipPath = "none";
         lineIndex += 1;
-        charIndex = 0;
+        if (lines[lineIndex]) { current = lines[lineIndex]; current.appendChild(caret); }
         window.setTimeout(step, 120);
         return;
       }
-      window.setTimeout(step, 18);
+      charIndex += 1;
+      paint();
+      if (charIndex >= target) {
+        current.style.clipPath = "none";
+        lineIndex += 1;
+        charIndex = 0;
+        if (lines[lineIndex]) {
+          current = lines[lineIndex];
+          current.appendChild(caret);
+        }
+        window.setTimeout(step, 140);
+        return;
+      }
+      window.setTimeout(step, speed);
     }
 
-    window.setTimeout(step, 420);
+    window.setTimeout(function () { charIndex = 0; step(); }, 380);
   }
 
   var codeBlock = root.querySelector(".lp-code");
-  if (codeBlock && "IntersectionObserver" in window) {
+  if (codeBlock && !motion.matches && "IntersectionObserver" in window) {
     var codeObserver = new IntersectionObserver(function (entries) {
       if (!entries[0].isIntersecting) return;
       codeObserver.disconnect();
+      // Hide the first line only now that the block is in view; the rest
+      // stay visible, so the editor is never blank while the page loads.
+      var firstLine = codeBlock.querySelector(".lp-code__line");
+      if (firstLine) firstLine.style.clipPath = "inset(-6px 100% -6px -6px)";
       typeCode();
     }, { threshold: 0.35 });
     codeObserver.observe(codeBlock);
   }
 
   // ---------------------------------------------------------------------
-  // Feature rail: arrow buttons scroll the track by one card.
+  // Testimonials: a single large card at a time. Both arrows step through
+  // the list, the status line and dots follow, and arrow keys work while
+  // focus is inside the slider.
   // ---------------------------------------------------------------------
-  root.querySelectorAll("[data-rail]").forEach(function (rail) {
-    var viewport = rail.querySelector(".lp-rail__viewport");
-    if (!viewport) return;
-    var step = function () {
-      var card = viewport.querySelector(".lp-feature");
-      return card ? card.getBoundingClientRect().width + 18 : viewport.clientWidth * 0.8;
-    };
-    var prev = rail.querySelector("[data-rail-prev]");
-    var next = rail.querySelector("[data-rail-next]");
-    // In RTL, scrollLeft is negative, so the visual directions are mirrored.
-    if (prev) prev.addEventListener("click", function () { viewport.scrollBy({ left: step(), behavior: "smooth" }); });
-    if (next) next.addEventListener("click", function () { viewport.scrollBy({ left: -step(), behavior: "smooth" }); });
+  root.querySelectorAll("[data-quotes]").forEach(function (slider) {
+    var slides = Array.prototype.slice.call(slider.querySelectorAll("[data-quote]"));
+    if (slides.length < 2) return;
 
-    var sync = function () {
-      var max = viewport.scrollWidth - viewport.clientWidth;
-      var pos = Math.abs(viewport.scrollLeft);
-      if (prev) prev.disabled = pos < 4;
-      if (next) next.disabled = pos > max - 4;
-    };
-    viewport.addEventListener("scroll", sync, { passive: true });
-    window.addEventListener("resize", sync, { passive: true });
-    sync();
+    var prev = slider.querySelector("[data-quote-prev]");
+    var next = slider.querySelector("[data-quote-next]");
+    var status = slider.querySelector(".lp-quotes__status");
+    var dots = Array.prototype.slice.call(slider.querySelectorAll("[data-quote-dots] span"));
+    var index = 0;
+
+    function show(target) {
+      index = (target + slides.length) % slides.length;
+      slides.forEach(function (slide, i) { slide.hidden = i !== index; });
+      dots.forEach(function (dot, i) { dot.classList.toggle("is-active", i === index); });
+      // Keep the numbers in Persian digits, like the rest of the page; this
+      // script only has to map 0-9, the labels never reach 10 here.
+      var fa = function (n) { return String(n).replace(/[0-9]/g, function (d) { return "۰۱۲۳۴۵۶۷۸۹"[+d]; }); };
+      if (status) status.textContent = fa(index + 1) + " / " + fa(slides.length);
+    }
+
+    // In RTL the arrow on the right is "previous"; keep the glyphs matching
+    // the direction the reader expects.
+    if (prev) prev.addEventListener("click", function () { show(index - 1); });
+    if (next) next.addEventListener("click", function () { show(index + 1); });
+
+    slider.addEventListener("keydown", function (event) {
+      if (event.key === "ArrowLeft") { event.preventDefault(); show(index + 1); }
+      if (event.key === "ArrowRight") { event.preventDefault(); show(index - 1); }
+    });
+
+    show(0);
   });
 
   // ---------------------------------------------------------------------
@@ -138,7 +170,7 @@
   if (motion.matches || !("IntersectionObserver" in window)) return;
 
   var targets = root.querySelectorAll(
-    ".lp-feature, .lp-step, .lp-plan, .lp-faq__item, .lp-diff__row, .lp-trust__item, .lp-read, .lp-project, .lp__head"
+    ".lp-step, .lp-plan, .lp-faq__item, .lp-diff__row, .lp__head, .cc"
   );
   if (!targets.length) return;
 

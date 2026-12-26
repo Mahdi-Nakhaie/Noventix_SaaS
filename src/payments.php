@@ -1,14 +1,48 @@
 <?php
 declare(strict_types=1);
 
-class PaymentError extends RuntimeException {}
+// The logger loads here and not only from app.php: the payments module is also
+// deployed on its own, and every payment event below should still leave a
+// trace without carrying a credential.
+require_once __DIR__.'/logger.php';
 
-// The sandbox gateway is a local, self-hosted checkout page. It never charges
-// anything and never grants access on its own: the learner must press "پرداخت
-// آزمایشی" and the order is then verified through the same server-side path as
-// a real gateway callback. It is only used when no real gateway is configured.
+class PaymentError extends RuntimeException {
+    public function __construct(string $message,public readonly int $gatewayCode=0) { parent::__construct($message); }
+}
+
+// ZarinPal expects Rial and Noventix prices are Toman. Both directions go
+// through these two functions; no payment code multiplies or divides on its own.
+function payment_toman_to_rial(int $toman): int { return $toman*10; }
+function payment_rial_to_toman(int $rial): int { return intdiv($rial,10); }
+
+function payment_event(string $level,string $event,array $context=[]): void {
+    log_write($level,'payments',$event,$event,$context);
+}
+
+// The gateway host is chosen by server configuration only: ZARINPAL_SANDBOX=1
+// selects ZarinPal's official sandbox (authorities there start with S) and is
+// never hardcoded into a request path.
+function payment_gateway_sandbox(): bool {
+    return (string)config_value('ZARINPAL_SANDBOX','0')==='1';
+}
+function payment_gateway_host(): string {
+    return payment_gateway_sandbox() ? 'sandbox.zarinpal.com' : 'payment.zarinpal.com';
+}
+// A merchant ID is a UUID. Checking the shape here keeps a half-configured
+// value from turning into a gateway request with an invalid merchant.
+function payment_merchant_id(): string { return trim((string)config_value('ZARINPAL_MERCHANT_ID','')); }
+function payment_merchant_id_valid(string $merchantId): bool {
+    return (bool)preg_match('/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/D',$merchantId);
+}
+
+// The local gateway is a self-hosted checkout page. It never charges anything
+// and never grants access on its own: the learner must press the pay button and
+// the order is then verified through the same server-side path as a real
+// gateway callback. It is only used when no real gateway is configured, and
+// only on explicit opt-in (PAYMENT_SANDBOX=1): a broken or missing merchant
+// configuration must close checkout, never fall back to a free gateway.
 function payment_sandbox_enabled(): bool {
-    return !payment_ready() && (string)config_value('PAYMENT_SANDBOX','1')==='1';
+    return !payment_ready() && (string)config_value('PAYMENT_SANDBOX','0')==='1';
 }
 // A sandbox order is only "paid" when the learner explicitly confirms it on the
 // sandbox page; the amount always comes from the stored order row.
@@ -19,216 +53,347 @@ function payment_sandbox_verify(array $order): array {
 function payment_ready(): bool {
     $base=(string)config_value('PAYMENT_BASE_URL','');
     $url=parse_url($base);
-    return (bool)config_value('ZARINPAL_MERCHANT_ID') && is_array($url) && ($url['scheme'] ?? '')==='https' && !empty($url['host']) && !isset($url['user']) && !isset($url['pass']) && !isset($url['query']) && !isset($url['fragment']) && in_array($url['path'] ?? '',['','/'],true) && function_exists('curl_init');
+    return payment_merchant_id_valid(payment_merchant_id()) && is_array($url) && ($url['scheme'] ?? '')==='https' && !empty($url['host']) && !isset($url['user']) && !isset($url['pass']) && !isset($url['query']) && !isset($url['fragment']) && in_array($url['path'] ?? '',['','/'],true) && function_exists('curl_init');
 }
 function payment_available(): bool { return payment_ready() || payment_sandbox_enabled(); }
 function payment_sandbox_authority(): string { return 'S'.bin2hex(random_bytes(17)); }
+/* Sends one JSON body to the gateway and returns the raw response body.
+   A test replaces the transport by setting $GLOBALS['payment_http'] to a
+   callable (string $url,string $body): string; production leaves it unset so
+   the request goes over HTTPS with a bounded connect and total timeout. */
+function payment_http_post(string $url,string $body): string {
+    $transport=$GLOBALS['payment_http'] ?? null;
+    if (is_callable($transport)) return (string)$transport($url,$body);
+    if (!function_exists('curl_init')) throw new PaymentError('درگاه هنوز توسط مدیر تنظیم نشده است.');
+    $response='';
+    $curl=curl_init($url);
+    curl_setopt_array($curl,[CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>$body,CURLOPT_HTTPHEADER=>['Content-Type: application/json','Accept: application/json'],CURLOPT_CONNECTTIMEOUT=>5,CURLOPT_TIMEOUT=>20,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS,CURLOPT_PROXY=>'',CURLOPT_WRITEFUNCTION=>static function($handle,string $chunk) use (&$response): int { if (strlen($response)+strlen($chunk)>65536) return 0; $response.=$chunk; return strlen($chunk); }]);
+    $ok=curl_exec($curl); $status=(int)curl_getinfo($curl,CURLINFO_RESPONSE_CODE); curl_close($curl);
+    // ZarinPal answers a refusal with HTTP 422 and a JSON body carrying
+    // errors.code, so a 4xx is a definite answer and is handed back for
+    // parsing. A 5xx, a redirect or a failed connection leaves the outcome
+    // unknown and stays an exception, keeping the order pending for a retry.
+    if ($ok===false || $status<200 || $status>=500 || ($status>=300 && $status<400)) throw new PaymentError('ارتباط با زرین‌پال ناموفق بود؛ وضعیت پرداخت نامشخص است. از تاریخچه دوباره بررسی کنید.');
+    return $response;
+}
 function payment_api(string $operation,array $payload): array {
     if (!in_array($operation,['request','verify'],true) || !payment_ready()) throw new PaymentError('درگاه هنوز توسط مدیر تنظیم نشده است.');
-    $payload['merchant_id']=(string)config_value('ZARINPAL_MERCHANT_ID');
-    $curl=curl_init('https://payment.zarinpal.com/pg/v4/payment/'.$operation.'.json');
-    $body='';
-    curl_setopt_array($curl,[CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>json_encode($payload,JSON_THROW_ON_ERROR),CURLOPT_HTTPHEADER=>['Content-Type: application/json','Accept: application/json'],CURLOPT_CONNECTTIMEOUT=>5,CURLOPT_TIMEOUT=>20,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS,CURLOPT_PROXY=>'',CURLOPT_WRITEFUNCTION=>static function($handle,string $chunk) use (&$body): int { if (strlen($body)+strlen($chunk)>65536) return 0; $body.=$chunk; return strlen($chunk); }]);
-    $ok=curl_exec($curl); $status=(int)curl_getinfo($curl,CURLINFO_RESPONSE_CODE); curl_close($curl);
-    if ($ok===false || $status<200 || $status>=300) throw new PaymentError('ارتباط با زرین‌پال ناموفق بود؛ وضعیت پرداخت نامشخص است. از تاریخچه دوباره بررسی کنید.');
-    $result=json_decode($body,true);
+    $payload['merchant_id']=payment_merchant_id();
+    $response=payment_http_post('https://'.payment_gateway_host().'/pg/v4/payment/'.$operation.'.json',json_encode($payload,JSON_THROW_ON_ERROR));
+    $result=json_decode($response,true);
     if (!is_array($result)) throw new PaymentError('پاسخ درگاه معتبر نیست؛ پرداخت تأیید نشده است.');
     return $result;
 }
-function payment_authority(string $authority): bool { return (bool)preg_match('/^A[a-zA-Z0-9]{35}$/D',$authority); }
-function payment_plan_courses(string $plan): array {
-    if (!isset(PLANS[$plan]) || $plan==='free' || $plan==='titanium') return [];
-    $courses=q("SELECT c.slug,c.title FROM courses c WHERE c.status='published' AND EXISTS (SELECT 1 FROM lessons l WHERE l.course_id=c.id AND l.status='published') ORDER BY c.id")->fetchAll();
-    return array_values(array_filter($courses,fn($course)=>can_course($course['slug'],$plan) && !can_course($course['slug'],'free')));
+// Success carries its code in data.code; a refusal carries it in errors.code.
+// Both shapes are read here so a stored verify_code always means the same
+// thing, whether the gateway accepted or refused the call.
+function payment_response_code(array $result): int {
+    $data=is_array($result['data'] ?? null) ? $result['data'] : [];
+    $errors=is_array($result['errors'] ?? null) ? $result['errors'] : [];
+    $code=$data['code'] ?? ($errors['code'] ?? 0);
+    return is_numeric($code) ? (int)$code : 0;
 }
-function plan_purchase_button(string $plan,string $class='btn btn-primary'): void {
+// Live authorities start with A and official sandbox authorities with S; both
+// are 36 characters. The fixed shape is checked before any lookup or call.
+function payment_authority(string $authority): bool { return (bool)preg_match('/^[AS][a-zA-Z0-9]{35}$/D',$authority); }
+// The single backend answer to "can this plan be bought right now?". A plan is
+// purchasable when it exists, is not Free, carries a positive price and the
+// storefront can actually take money. A plan's value is its own capabilities —
+// never a course, because buying Pro must not buy a paid course.
+function plan_is_purchasable(string $plan): bool {
+    if (!isset(PLANS[$plan]) || $plan==='free') return false;
+    if ((int)PLANS[$plan]['price']<=0) return false;
+    return COMMERCE_ENABLED && payment_available();
+}
+function plan_purchase_button(string $plan,string $class='btn btn-primary',string $label=''): void {
     form_start('payment/start');
-    echo '<input type="hidden" name="plan" value="'.h($plan).'"><input type="hidden" name="request_key" value="'.bin2hex(random_bytes(16)).'"><button class="'.h($class).'" type="submit">خرید پلن · '.money((int)PLANS[$plan]['price']).'</button></form>';
+    echo '<input type="hidden" name="plan" value="'.h($plan).'"><input type="hidden" name="request_key" value="'.bin2hex(random_bytes(16)).'"><button class="'.h($class).'" type="submit">'.h($label!=='' ? $label : 'خرید پلن · '.money((int)PLANS[$plan]['price'])).'</button></form>';
 }
 function payment_resume(): never {
     $u=require_user();
     $pending=$_SESSION['pending_plan_purchase'] ?? null;
     unset($_SESSION['pending_plan_purchase']);
-    if (!is_array($pending) || (int)($pending['expires_at'] ?? 0)<time()) redirect('pricing');
+    if (!is_array($pending) || (int)($pending['expires_at'] ?? 0)<time()) redirect('courses#plans');
     $_POST=['plan'=>$pending['plan'],'request_key'=>$pending['request_key']];
     payment_start($u);
+}
+// The same five-per-minute ceiling for plan and cart checkouts. It stops a
+// burst of order rows from a single account without blocking a real retry.
+function payment_rate_limited(int $userId): bool {
+    return (int)q('SELECT COUNT(*) FROM payment_orders WHERE user_id=? AND created_at>?',[$userId,gmdate('Y-m-d H:i:s',time()-60)])->fetchColumn()>=5;
+}
+// A plan order is payable only for a current, paid plan. This is the last
+// guard before a paid row turns into a subscription.
+function payment_plan_order_payable(array $order): bool {
+    $plan=(string)($order['plan'] ?? '');
+    return isset(PLANS[$plan]) && $plan!=='free' && (int)PLANS[$plan]['price']>0;
 }
 function payment_start(array $u): never {
     $selected=(string)($_POST['plan'] ?? ''); $key=(string)($_POST['request_key'] ?? '');
     if (!COMMERCE_ENABLED || !payment_available()) { flash('درگاه پرداخت در دسترس نیست؛ مبلغی دریافت و اشتراکی فعال نشد.','error'); redirect('dashboard/subscription'); }
     if (!isset(PLANS[$selected]) || PLANS[$selected]['price']<=0 || !preg_match('/^[a-f0-9]{32}$/D',$key)) { http_response_code(422); exit('درخواست خرید معتبر نیست.'); }
-    if (!payment_plan_courses($selected)) { flash('این پلن فعلاً محتوای پولی منتشرشده یا مزیت اضافهٔ قابل‌فروش ندارد؛ خرید غیرفعال است.','error'); redirect('dashboard/subscription'); }
-    $pdo=db(); $pdo->beginTransaction();
+    if (!plan_is_purchasable($selected)) { flash('این پلن فعلاً برای خرید در دسترس نیست.','error'); redirect('dashboard/subscription'); }
+    $pdo=db(); payment_begin_transaction($pdo);
     try {
         q('UPDATE users SET name=name WHERE id=?',[$u['id']]);
         $existing=q('SELECT * FROM payment_orders WHERE user_id=? AND request_key=?',[$u['id'],$key])->fetch();
-        if ($existing) { $pdo->commit(); if ($existing['authority'] && $existing['status']!=='paid') { payment_redirect((string)$existing['authority']); } flash('این درخواست قبلاً ثبت شده است؛ تاریخچه را بررسی کنید.'); redirect('dashboard/payment-history'); }
-        if ((int)q('SELECT COUNT(*) FROM payment_orders WHERE user_id=? AND created_at>?',[$u['id'],gmdate('Y-m-d H:i:s',time()-60)])->fetchColumn()>=5) { $pdo->commit(); flash('یک دقیقه بعد دوباره تلاش کنید.','error'); redirect('dashboard/subscription'); }
-        $amount=(int)PLANS[$selected]['price']*10;
-        q('INSERT INTO payment_orders(user_id,plan,amount_rial,request_key,status) VALUES (?,?,?,?,?)',[$u['id'],$selected,$amount,$key,'requesting']);
+        if ($existing) { $pdo->commit(); if ($existing['authority'] && in_array($existing['status'],['pending','requesting'],true)) { payment_redirect((string)$existing['authority']); } flash('این درخواست قبلاً ثبت شده است؛ تاریخچه را بررسی کنید.'); redirect('dashboard/payment-history'); }
+        if (payment_rate_limited((int)$u['id'])) { $pdo->commit(); flash('یک دقیقه بعد دوباره تلاش کنید.','error'); redirect('dashboard/subscription'); }
+        $toman=(int)PLANS[$selected]['price'];
+        $amount=payment_toman_to_rial($toman);
+        q('INSERT INTO payment_orders(user_id,plan,amount_rial,amount_toman,currency,request_key,status) VALUES (?,?,?,?,?,?,?)',[$u['id'],$selected,$amount,$toman,'IRR',$key,'requesting']);
         $id=(int)$pdo->lastInsertId(); $pdo->commit();
     } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
+    payment_begin_checkout(q('SELECT * FROM payment_orders WHERE id=?',[$id])->fetch(),$u);
+}
+// The public address ZarinPal returns the browser to after payment.
+function payment_callback_url(): string {
+    return rtrim((string)config_value('PAYMENT_BASE_URL'),'/').'/payment/zarinpal/callback';
+}
+// ZarinPal rejects a malformed mobile, so it is only sent when it is valid.
+function payment_metadata(array $u): array {
+    $mobile=(string)($u['phone'] ?? '');
+    return preg_match('/^09[0-9]{9}$/D',$mobile) ? ['mobile'=>$mobile] : [];
+}
+function payment_description(array $order): string {
+    if (($order['plan'] ?? '')==='cart') return 'خرید سبد Noventix / '.(int)$order['id'];
+    return 'اشتراک '.BILLING_PERIOD_DAYS.' روزه '.(PLANS[$order['plan']]['name'] ?? '').' / '.(int)$order['id'];
+}
+/* Asks ZarinPal for a payment for an order that already exists as a row, then
+   sends the learner to its checkout. The amount, currency and description come
+   from the stored order, never from the browser. */
+function payment_begin_checkout(array $order,array $u): never {
+    $id=(int)$order['id'];
     if (payment_sandbox_enabled()) {
         $authority=payment_sandbox_authority();
         q("UPDATE payment_orders SET authority=?,status='pending' WHERE id=?",[$authority,$id]);
         payment_redirect($authority);
     }
+    $payload=['amount'=>(int)$order['amount_rial'],'currency'=>'IRR','description'=>payment_description($order),'callback_url'=>payment_callback_url(),'order_id'=>(string)$id];
+    $metadata=payment_metadata($u);
+    if ($metadata) $payload['metadata']=$metadata;
     try {
-        $result=payment_api('request',['amount'=>$amount,'currency'=>'IRR','description'=>'اشتراک ۳۰ روزه '.PLANS[$selected]['name'].' / '.$id,'callback_url'=>rtrim((string)config_value('PAYMENT_BASE_URL'),'/').'/payment/zarinpal/callback','metadata'=>['mobile'=>$u['phone']],'order_id'=>(string)$id]);
-        $data=$result['data'] ?? [];
-        if (($data['code'] ?? 0)!==100 || !payment_authority((string)($data['authority'] ?? ''))) throw new PaymentError('ساخت پرداخت در زرین‌پال موفق نبود.');
-        q("UPDATE payment_orders SET authority=?,status='pending' WHERE id=?",[$data['authority'],$id]);
-        payment_redirect($data['authority']);
+        $result=payment_api('request',$payload);
+        $data=is_array($result['data'] ?? null) ? $result['data'] : [];
+        $code=payment_response_code($result);
+        $authority=(string)($data['authority'] ?? '');
+        if ($code!==100 || !payment_authority($authority)) throw new PaymentError('ساخت پرداخت در زرین‌پال موفق نبود.',$code);
+        q("UPDATE payment_orders SET authority=?,status='pending' WHERE id=?",[$authority,$id]);
+        payment_event('info','request.created',['order_id'=>$id,'plan'=>(string)$order['plan'],'code'=>$code]);
+        payment_redirect($authority);
     } catch (PaymentError $e) {
-        q("UPDATE payment_orders SET status='request_failed' WHERE id=? AND status='requesting'",[$id]);
-        flash($e->getMessage(),'error'); redirect('dashboard/payment-history');
+        q("UPDATE payment_orders SET status='request_failed',verify_code=? WHERE id=? AND status='requesting'",[$e->gatewayCode!==0?$e->gatewayCode:null,$id]);
+        payment_event('warning','request.failed',['order_id'=>$id,'plan'=>(string)$order['plan'],'code'=>$e->gatewayCode]);
+        flash($e->getMessage(),'error');
+        redirect(($order['plan'] ?? '')==='cart'?'cart':'dashboard/payment-history');
     }
 }
-// Sends the learner to the right checkout: the sandbox page for sandbox
-// authorities, Zarinpal for real ones.
+// Sends the learner to the right checkout: the self-hosted page while no real
+// gateway is configured, otherwise the configured ZarinPal host (live or the
+// official sandbox, whose authorities also start with S).
+function payment_checkout_url(string $authority): string {
+    if (payment_sandbox_enabled()) return url('payment/sandbox/'.$authority);
+    return 'https://'.payment_gateway_host().'/pg/StartPay/'.rawurlencode($authority);
+}
 function payment_redirect(string $authority): never {
-    if (str_starts_with($authority,'S')) { header('Location: '.url('payment/sandbox/'.$authority)); exit; }
-    header('Location: https://payment.zarinpal.com/pg/StartPay/'.$authority); exit;
+    header('Location: '.payment_checkout_url($authority)); exit;
+}
+/* The first write of a finalization transaction: moves the order to paid
+   only while it is not already paid. A duplicate callback or a concurrent
+   verification blocks on this row and then claims nothing, so the side
+   effects below run exactly once. */
+function payment_claim_order(int $id,string $refId,int $code,string $paidAt): bool {
+    return q("UPDATE payment_orders SET status='paid',ref_id=?,paid_at=?,verify_code=? WHERE id=? AND status<>'paid'",[$refId,$paidAt,$code,$id])->rowCount()===1;
+}
+/* SQLite locks the whole file, so a second write arriving during the first
+   one's transaction waits briefly for its commit instead of failing. */
+function payment_begin_transaction(PDO $pdo): void {
+    if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME)==='sqlite') $pdo->exec('PRAGMA busy_timeout=5000');
+    $pdo->beginTransaction();
 }
 function payment_grant(int $id,array $verification): bool {
-    $code=$verification['code'] ?? 0;
+    $code=(int)($verification['code'] ?? 0);
     $ref=(string)($verification['ref_id'] ?? '');
     if (!in_array($code,[100,101],true) || !preg_match('/^[0-9]{1,64}$/D',$ref)) return false;
     $order=q('SELECT * FROM payment_orders WHERE id=?',[$id])->fetch();
-    if (!$order) return false;
-    $pdo=db(); $pdo->beginTransaction();
+    if (!$order || ($order['plan'] ?? '')==='cart' || !payment_plan_order_payable($order)) return false;
+    $pdo=db(); payment_begin_transaction($pdo);
     try {
         q('UPDATE users SET name=name WHERE id=?',[$order['user_id']]);
-        $order=q('SELECT * FROM payment_orders WHERE id=?',[$id])->fetch();
-        if ($order['status']==='paid') { $pdo->commit(); return true; }
         $now=gmdate('Y-m-d H:i:s');
+        if (!payment_claim_order($id,$ref,$code,$now)) {
+            $paid=(string)q('SELECT status FROM payment_orders WHERE id=?',[$id])->fetchColumn()==='paid';
+            $pdo->commit();
+            return $paid;
+        }
+        $fromPlan=plan_for(['id'=>$order['user_id']]);
         $end=q("SELECT MAX(expires_at) FROM subscriptions WHERE user_id=? AND plan=? AND status='active' AND expires_at>?",[$order['user_id'],$order['plan'],$now])->fetchColumn();
-        $expires=gmdate('Y-m-d H:i:s',max(time(),$end?strtotime($end.' UTC'):0)+30*86400);
+        $expires=entitlement_period_end(max(time(),$end?strtotime($end.' UTC'):0));
         q("UPDATE subscriptions SET status='expired' WHERE user_id=? AND status='active'",[$order['user_id']]);
         q("INSERT INTO subscriptions(user_id,plan,status,starts_at,expires_at) VALUES (?,?,'active',?,?)",[$order['user_id'],$order['plan'],$now,$expires]);
         $subscription=(int)$pdo->lastInsertId();
-        q("UPDATE payment_orders SET status='paid',ref_id=?,subscription_id=?,paid_at=?,verify_code=? WHERE id=?",[$ref,$subscription,$now,$code,$id]);
+        ws_subscription_changed((int)$order['user_id'],$fromPlan,(string)$order['plan']);
+        q('UPDATE payment_orders SET subscription_id=? WHERE id=?',[$subscription,$id]);
         $pdo->commit(); return true;
     } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
 }
 function payment_verify_order(array $order): bool {
-    if ($order['status']==='paid') return true;
-    if (str_starts_with((string)$order['authority'],'S')) {
+    if (($order['status'] ?? '')==='paid') return true;
+    $authority=(string)($order['authority'] ?? '');
+    if ($authority==='') return false;
+    if (str_starts_with($authority,'S') && payment_sandbox_enabled()) {
         $data=payment_sandbox_verify($order);
     } else {
-        $result=payment_api('verify',['amount'=>(int)$order['amount_rial'],'authority'=>$order['authority']]);
-        $data=$result['data'] ?? [];
+        if (!payment_ready() || !payment_authority($authority)) return false;
+        // Throws on a network error or timeout: the order stays pending so the
+        // learner can check again from the payment history.
+        $result=payment_api('verify',['amount'=>(int)$order['amount_rial'],'authority'=>$authority]);
+        $data=is_array($result['data'] ?? null) ? $result['data'] : [];
+        $data['code']=payment_response_code($result);
     }
-    if (($order['plan'] ?? '')==='cart') return payment_grant_cart($order,$data);
-    if (payment_grant((int)$order['id'],$data)) return true;
-    q("UPDATE payment_orders SET verify_code=? WHERE id=? AND status<>'paid'",[(int)($data['code'] ?? 0),$order['id']]);
+    $granted=($order['plan'] ?? '')==='cart' ? payment_grant_cart($order,$data) : payment_grant((int)$order['id'],$data);
+    if ($granted) {
+        payment_event('info','verify.granted',['order_id'=>(int)$order['id'],'plan'=>(string)($order['plan'] ?? ''),'code'=>(int)($data['code'] ?? 0)]);
+        return true;
+    }
+    $code=(int)($data['code'] ?? 0);
+    if (in_array($code,[100,101],true)) {
+        // The gateway confirmed the payment but the order could not be
+        // fulfilled (for example a cart price changed). It stays pending and
+        // the record is left for an operator instead of being marked paid.
+        q("UPDATE payment_orders SET verify_code=? WHERE id=? AND status<>'paid'",[$code,(int)$order['id']]);
+        payment_event('warning','verify.unfulfilled',['order_id'=>(int)$order['id'],'plan'=>(string)($order['plan'] ?? ''),'code'=>$code]);
+    } else {
+        q("UPDATE payment_orders SET status='failed',verify_code=? WHERE id=? AND status<>'paid'",[$code,(int)$order['id']]);
+        payment_event('warning','verify.rejected',['order_id'=>(int)$order['id'],'plan'=>(string)($order['plan'] ?? ''),'code'=>$code]);
+    }
     return false;
 }
 // The sandbox checkout page. It shows the stored order (never a browser-supplied
 // amount) and only the owner of the order can confirm or cancel it.
 function payment_sandbox_page(string $authority): void {
+    if (!payment_sandbox_enabled()) { http_response_code(404); exit('سفارش پیدا نشد.'); }
     $u=require_user();
     $order=q('SELECT * FROM payment_orders WHERE authority=? AND user_id=?',[$authority,(int)$u['id']])->fetch();
     if (!$order) { http_response_code(404); exit('سفارش پیدا نشد.'); }
     if ($order['status']==='paid') { flash('این سفارش قبلاً پرداخت شده است.'); redirect('dashboard/payment-history'); }
     $items=($order['plan'] ?? '')==='cart' ? (json_decode((string)($order['cart_json'] ?? ''),true) ?: []) : [];
     $title=($order['plan'] ?? '')==='cart' ? 'سبد خرید Noventix' : 'اشتراک '.PLANS[$order['plan']]['name'];
-    head_page('درگاه پرداخت آزمایشی','صفحهٔ پرداخت آزمایشی Noventix؛ هیچ مبلغی از حساب شما کسر نمی‌شود.'); notice();
-    echo '<main class="auth-page"><div class="auth-shell"><section class="auth-card sandbox-gateway"><span class="eyebrow">درگاه پرداخت آزمایشی</span><h1>'.$title.'</h1><p class="muted">این صفحه یک درگاه آزمایشی است؛ هیچ پرداخت واقعی انجام نمی‌شود و مبلغی از حساب شما کسر نمی‌شود.</p><div class="sandbox-summary"><div><span>مبلغ قابل پرداخت</span><strong>'.money(intdiv((int)$order['amount_rial'],10)).'</strong></div><div><span>شمارهٔ سفارش</span><strong dir="ltr">'.h((string)$order['id']).'</strong></div><div><span>وضعیت</span><strong>در انتظار پرداخت</strong></div></div>';
+    head_page('پرداخت سفارش','صفحهٔ پرداخت امن Noventix برای تکمیل سفارش و فعال‌سازی دسترسی.'); notice();
+    echo '<main class="auth-page"><div class="auth-shell"><section class="auth-card sandbox-gateway"><span class="eyebrow">درگاه پرداخت</span><h1>'.$title.'</h1><p class="muted">مبلغ سفارش را بررسی کن و برای فعال‌سازی دسترسی، پرداخت را تأیید کن.</p><div class="sandbox-summary"><div><span>مبلغ قابل پرداخت</span><strong>'.money(payment_rial_to_toman((int)$order['amount_rial'])).'</strong></div><div><span>شمارهٔ سفارش</span><strong dir="ltr">'.h((string)$order['id']).'</strong></div><div><span>وضعیت</span><strong>در انتظار پرداخت</strong></div></div>';
     if ($items) { echo '<ul class="sandbox-items">'; foreach ($items as $item) echo '<li><span>'.h((string)($item['title'] ?? '')).'</span><strong>'.money((int)($item['price'] ?? 0)).'</strong></li>'; echo '</ul>'; }
     form_start('payment/sandbox/confirm','stack-form');
-    echo '<input type="hidden" name="authority" value="'.h($authority).'"><button class="btn btn-primary">پرداخت آزمایشی</button></form>';
+    echo '<input type="hidden" name="authority" value="'.h($authority).'"><button class="btn btn-primary">پرداخت و فعال‌سازی دسترسی</button></form>';
     form_start('payment/sandbox/cancel','stack-form');
     echo '<input type="hidden" name="authority" value="'.h($authority).'"><button class="btn btn-outline">انصراف از پرداخت</button></form>';
     echo '</section></div></main>'; foot_page();
 }
 function payment_sandbox_confirm(array $u): never {
+    if (!payment_sandbox_enabled()) { http_response_code(404); exit('سفارش پیدا نشد.'); }
     $authority=(string)($_POST['authority'] ?? '');
     $order=q('SELECT * FROM payment_orders WHERE authority=? AND user_id=?',[$authority,(int)$u['id']])->fetch();
     if (!$order || !str_starts_with($authority,'S')) { http_response_code(404); exit('سفارش پیدا نشد.'); }
     if ($order['status']==='paid') { flash('این سفارش قبلاً پرداخت شده است.'); redirect('dashboard/payment-history'); }
     $paid=payment_verify_order($order);
-    flash($paid?'پرداخت آزمایشی تأیید شد و دسترسی فعال شد.':'پرداخت آزمایشی تأیید نشد.','success');
+    flash($paid?'پرداخت تأیید شد و دسترسی فعال شد.':'پرداخت تأیید نشد.','success');
     redirect('dashboard/payment-history');
 }
 function payment_sandbox_cancel(array $u): never {
+    if (!payment_sandbox_enabled()) { http_response_code(404); exit('سفارش پیدا نشد.'); }
     $authority=(string)($_POST['authority'] ?? '');
     $order=q('SELECT * FROM payment_orders WHERE authority=? AND user_id=?',[$authority,(int)$u['id']])->fetch();
     if ($order && $order['status']!=='paid') q("UPDATE payment_orders SET status='cancelled' WHERE id=?",[$order['id']]);
-    flash('پرداخت لغو شد و مبلغی به حساب شما اضافه نشد.','error');
+    flash('پرداخت لغو شد و سفارش بسته شد.','error');
     redirect(($order['plan'] ?? '')==='cart'?'cart':'dashboard/subscription');
 }
 function payment_callback(): never {
     $authority=$_GET['Authority'] ?? '';
     if (!is_string($authority) || !payment_authority($authority)) { http_response_code(400); exit('شناسه پرداخت معتبر نیست.'); }
+    // Only the two documented values count. A missing or unexpected Status is a
+    // malformed callback and must not close a live order as cancelled.
+    $status=strtoupper((string)($_GET['Status'] ?? ''));
+    if (!in_array($status,['OK','NOK'],true)) { http_response_code(400); exit('وضعیت پرداخت معتبر نیست.'); }
     $order=q('SELECT * FROM payment_orders WHERE authority=?',[$authority])->fetch();
     if (!$order) { http_response_code(404); exit('پرداخت پیدا نشد.'); }
-    if (strtoupper((string)($_GET['Status'] ?? ''))!=='OK') { q("UPDATE payment_orders SET status='cancelled' WHERE id=? AND status<>'paid'",[$order['id']]); flash('پرداخت لغو شد و مبلغی به حساب شما اضافه نشد.','error'); redirect(($order['plan'] ?? '')==='cart'?'cart':'dashboard/subscription'); }
+    if ($status!=='OK') { q("UPDATE payment_orders SET status='cancelled' WHERE id=? AND status<>'paid'",[$order['id']]); payment_event('info','callback.cancelled',['order_id'=>(int)$order['id']]); flash('پرداخت لغو شد و سفارش بسته شد.','error'); redirect(($order['plan'] ?? '')==='cart'?'cart':'dashboard/subscription'); }
     try { $paid=payment_verify_order($order); $message=$paid?'پرداخت تأیید شد و دسترسی خریداری‌شده فعال شد.':'پرداخت تأیید نشد. اگر مبلغی کسر شده، تاریخچه پرداخت را بررسی کنید.'; }
-    catch (PaymentError $e) { $message=$e->getMessage(); }
+    catch (PaymentError $e) { $paid=false; $message=$e->getMessage(); payment_event('warning','callback.verify_error',['order_id'=>(int)$order['id'],'code'=>$e->gatewayCode]); }
     flash($message,isset($paid)&&$paid?'success':'error'); redirect('dashboard/payment-history');
 }
 function payment_checkout(): void {
     global $plan;
     $ready=payment_available();
-    echo '<div class="sub-hero"><div><span class="eyebrow">اشتراک Noventix</span><h1>پلن مناسب مسیرت را انتخاب کن</h1><p>هر پلن دسترسی به بخشی از محتوای منتشرشده را باز می‌کند. اشتراک ۳۰ روزه است و پس از تأیید پرداخت فعال می‌شود.</p></div><div class="sub-current"><span>پلن فعلی</span><strong>'.h(PLANS[$plan]['name']).'</strong></div></div>';
-    if (payment_sandbox_enabled()) echo '<div class="sub-notice" role="status"><strong>پرداخت در حالت آزمایشی است.</strong><span>درگاه واقعی هنوز تنظیم نشده؛ خریدها از صفحهٔ پرداخت آزمایشی عبور می‌کنند و هیچ مبلغی از حساب شما کسر نمی‌شود.</span></div>';
-    echo '<div class="sub-plans">';
-    foreach (PLANS as $key=>$p) {
-        if (!$p['price']) continue;
-        $courses=payment_plan_courses($key);
-        $featured=$key==='gold';
-        echo '<article class="sub-plan'.($featured?' is-featured':'').'">';
+    // Both plans are shown, Free first. Free is the base every account starts
+    // on, so it is not for sale: its card states the plan and marks itself as
+    // the current one when it is, instead of offering a purchase that does not
+    // exist.
+    $shown=array_values(array_filter(array_keys(PLANS),static fn(string $id): bool=>$id==='free'||plan_is_available($id)));
+    echo '<div class="sub-plans sub-plans--'.h((string)count($shown)).'">';
+    foreach ($shown as $key) {
+        $p=PLANS[$key];
+        $isFree=$key==='free';
+        $purchasable=!$isFree && plan_is_purchasable($key);
+        $featured=$key==='pro';
+        echo '<article class="sub-plan'.($featured?' is-featured':'').($isFree?' is-free-plan':'').'" data-plan="'.h($key).'">';
         if ($featured) echo '<span class="sub-plan-flag">پیشنهاد ما</span>';
         echo '<header class="sub-plan-head"><h2>'.h($p['name']).'</h2><span class="sub-plan-tag">'.h($p['tag']).'</span></header>';
         echo '<p class="sub-plan-summary">'.h($p['summary']).'</p>';
-        echo '<div class="sub-plan-price">'.money((int)$p['price']).'<small>/ ۳۰ روز</small></div>';
+        echo '<div class="sub-plan-price">'.($isFree
+            ? 'رایگان'
+            : money((int)$p['price']).'<small>/ '.plan_period_label().'</small>').'</div>';
         echo '<ul class="sub-plan-features">';
-        foreach ($p['features'] as $feature) echo '<li>'.h($feature).'</li>';
+        foreach (plan_features($key) as $feature) echo '<li>'.h($feature).'</li>';
         echo '</ul>';
-        if ($courses) {
-            echo '<div class="sub-plan-courses"><span>دوره‌های این پلن</span><ul>';
-            foreach ($courses as $course) echo '<li><a href="'.h(url('course/'.$course['slug'])).'">'.h($course['title']).'</a></li>';
-            echo '</ul></div>';
+        // A subscription buys plan capabilities; it never buys a course.
+        echo '<p class="sub-plan-note">'.($isFree
+            ? 'این پلن بدون پرداخت و بدون تاریخ پایان برای همهٔ حساب‌ها فعال است.'
+            : 'دوره‌های پولی جدا از اشتراک خریداری می‌شوند.').'</p>';
+        if ($isFree) {
+            echo '<div class="sub-plan-form"><span class="pricing-cta-note btn btn-outline full" aria-disabled="true">'.($plan==='free'?'پلن فعلی شما':'همیشه در دسترس').'</span></div>';
         } else {
-            echo '<p class="sub-plan-inactive">این پلن در حال حاضر محتوای پولی فعالی برای فروش ندارد.</p>';
+            form_start('payment/start','sub-plan-form');
+            echo '<input type="hidden" name="plan" value="'.h($key).'"><input type="hidden" name="request_key" value="'.bin2hex(random_bytes(16)).'"><button class="btn '.($featured?'btn btn-primary':'btn btn-outline').' full"'.(!$purchasable?' disabled':'').'>'.($purchasable?'خرید پلن '.h($p['name']):'این پلن به‌زودی').'</button></form>';
         }
-        form_start('payment/start','sub-plan-form');
-        echo '<input type="hidden" name="plan" value="'.h($key).'"><input type="hidden" name="request_key" value="'.bin2hex(random_bytes(16)).'"><button class="btn '.($featured?'btn-primary':'btn-outline').' full"'.(!$ready || !$courses?' disabled':'').'>'.($ready && $courses?'خرید پلن '.h($p['name']):'این پلن به‌زودی').'</button></form>';
         echo '</article>';
     }
     echo '</div>';
-    echo '<section class="sub-compare"><div class="section-header"><span class="eyebrow">مقایسهٔ پلن‌ها</span><h2>امکانات هر پلن در یک نگاه</h2></div><div class="sub-compare-scroll" role="region" tabindex="0" aria-label="جدول مقایسهٔ امکانات پلن‌ها"><table class="sub-compare-table"><caption>مقایسهٔ امکانات پلن‌های Noventix</caption><thead><tr><th scope="col">امکانات</th>';
-    foreach (PLANS as $key=>$p) if ($p['price']) echo '<th scope="col">'.h($p['name']).'</th>';
+    echo '<section class="sub-compare"><div class="section-header"><span class="eyebrow">مقایسهٔ پلن‌ها</span><h2>پلن پرو در برابر پلن رایگان</h2></div><div class="sub-compare-scroll" role="region" tabindex="0" aria-label="جدول مقایسهٔ امکانات پلن رایگان و پرو"><table class="sub-compare-table"><caption>مقایسهٔ کامل امکانات پلن رایگان و پرو</caption><thead><tr><th scope="col">امکانات</th>';
+    // One column per plan the table compares, Free and Pro alike, so a reader
+    // never sees Pro's figures under a single heading.
+    foreach ($shown as $key) echo '<th scope="col">'.h(PLANS[$key]['name']).'</th>';
+    $columns=count($shown)+1;
     echo '</tr></thead><tbody>';
-    $rows=[
-        ['قیمت ماهانه',array_map(fn($p)=>money((int)$p['price']),array_filter(PLANS,fn($p)=>$p['price']))],
-        ['پروژهٔ ذخیره‌شده',array_fill(0,4,'۲۰ پروژه')],
-        ['فضای فایل',array_fill(0,4,'۲۰ مگابایت')],
-        ['محتوای مجاز',['داده و ML','+ پردازش متن','+ یادگیری عمیق و API','همان طلایی']],
-        ['میزکار پایتون',array_fill(0,4,'دارد')],
-        ['انجمن و پروفایل مهارتی',array_fill(0,4,'دارد')],
-        ['Nova AI',array_fill(0,4,'به‌زودی')],
-    ];
-    foreach ($rows as [$label,$values]) { echo '<tr><th scope="row">'.h($label).'</th>'; foreach ($values as $value) echo '<td>'.h($value).'</td>'; echo '</tr>'; }
+    // Rows come from the same table the public page renders, figures included
+    // from PLANS, so the panel can never show a value the backend disagrees with.
+    $rows=[];
+    $table=comparison_table();
+    foreach (COMPARISON_GROUPS as $group=>$labels) {
+        $rows[]=['__group'=>$group];
+        foreach ($labels as $label) if (isset($table[$label])) $rows[]=['__row'=>[$label,$table[$label]]];
+    }
+    foreach ($rows as $row) {
+        if (isset($row['__group'])) { echo '<tr class="plan-comparison-group"><th scope="rowgroup" colspan="'.$columns.'">'.h($row['__group']).'</th></tr>'; continue; }
+        [$label,$values]=$row['__row'];
+        echo '<tr><th scope="row">'.h($label).'</th>'; foreach (array_slice($values,0,count($shown)) as $value) echo '<td>'.comparison_cell($value).'</td>'; echo '</tr>';
+    }
     echo '</tbody></table></div></section>';
     echo '<section class="sub-terms"><h2>شرایط پرداخت</h2><div class="sub-terms-grid">';
     foreach ([
-        ['مدت اشتراک','هر پرداخت یک دورهٔ ۳۰ روزه فعال می‌کند و از لحظهٔ تأیید پرداخت محاسبه می‌شود.'],
+        ['مدت اشتراک','هر پرداخت یک دورهٔ '.plan_period_phrase().' فعال می‌کند و از لحظهٔ تأیید پرداخت محاسبه می‌شود.'],
         ['تمدید','تمدید همان پلن به زمان باقی‌ماندهٔ شما اضافه می‌شود و روزی از دست نمی‌رود.'],
         ['تغییر پلن','با تغییر پلن، دورهٔ جدید از همان روز شروع می‌شود و ماندهٔ پلن قبلی منتقل نمی‌شود.'],
         ['فعال‌سازی','دسترسی فقط پس از تأیید پرداخت توسط درگاه فعال می‌شود؛ ثبت درخواست به‌تنهایی اشتراک نمی‌سازد.'],
         ['بازگشت وجه','اگر پرداخت تأیید نشود، مبلغی به حساب شما اضافه نمی‌شود. برای پیگیری از تاریخچهٔ پرداخت استفاده کنید.'],
         ['پایان دوره','با پایان دوره دسترسی به محتوای همان پلن متوقف می‌شود؛ حساب و پروژه‌های شما حذف نمی‌شوند.'],
     ] as [$title,$text]) echo '<article class="sub-term"><h3>'.h($title).'</h3><p>'.h($text).'</p></article>';
-    echo '</div><div class="sub-terms-actions">'; linkto('dashboard/payment-history','تاریخچه و بررسی مجدد پرداخت‌ها','btn btn-outline'); linkto('pricing','مشاهدهٔ صفحهٔ قیمت‌گذاری','btn btn-outline'); echo '</div></section>';
+    echo '</div><div class="sub-terms-actions">'; linkto('dashboard/payment-history','تاریخچه و بررسی مجدد پرداخت‌ها','btn btn-outline'); linkto('courses#plans','مشاهدهٔ پلن‌ها','btn btn-outline'); echo '</div></section>';
 }
 function payment_history(array $u,bool $admin=false): void {
     $rows=q('SELECT * FROM payment_orders'.($admin?'':' WHERE user_id=?').' ORDER BY id DESC LIMIT 100',$admin?[]:[$u['id']])->fetchAll();
     echo '<section class="panel-card"><h2>تاریخچهٔ سفارش‌ها و پرداخت‌ها</h2><p>هر سفارش فقط پس از تأیید پرداخت، دسترسی خریداری‌شده را فعال می‌کند.</p>';
     if (!$rows) echo '<p>هنوز تراکنشی ثبت نشده است.</p>';
     $statusLabels=['paid'=>'پرداخت‌شده','pending'=>'در انتظار پرداخت','cancelled'=>'لغوشده','failed'=>'ناموفق','request_failed'=>'ناموفق','requesting'=>'در حال ثبت'];
-    foreach ($rows as $r) { $label=($r['plan'] ?? '')==='cart' ? 'سبد خرید' : (PLANS[$r['plan']]['name'] ?? 'پرداخت'); echo '<article><h3>'.h($label).' — '.money(intdiv((int)$r['amount_rial'],10)).'</h3><p>وضعیت: '.h($statusLabels[$r['status']] ?? $r['status']).' · پیگیری: '.h($r['ref_id'] ?? '—').'</p>'; if (!$admin && $r['authority'] && $r['status']!=='paid') { form_start('payment/retry'); echo '<input type="hidden" name="id" value="'.(int)$r['id'].'"><button class="btn btn-outline">بررسی مجدد پرداخت</button></form>'; } echo '</article>'; }
+    foreach ($rows as $r) { $label=($r['plan'] ?? '')==='cart' ? 'سبد خرید' : (PLANS[$r['plan']]['name'] ?? 'پرداخت'); echo '<article><h3>'.h($label).' — '.money(payment_rial_to_toman((int)$r['amount_rial'])).'</h3><p>وضعیت: '.h($statusLabels[$r['status']] ?? $r['status']).' · پیگیری: '.h($r['ref_id'] ?? '—').'</p>'; if (!$admin && $r['authority'] && $r['status']!=='paid') { form_start('payment/retry'); echo '<input type="hidden" name="id" value="'.(int)$r['id'].'"><button class="btn btn-outline">بررسی مجدد پرداخت</button></form>'; } echo '</article>'; }
     echo '</section>';
 }
 
@@ -242,12 +407,17 @@ function course_product_price(array $course): int {
         default => 9900000,
     };
 }
-function cart_catalog(): array {
+/* The cart holds courses and nothing else: a plan's button opens the checkout
+ * directly, so a subscription is never reviewed beside a course and never waits
+ * in a basket. $withPlans exists only to re-price an order that was stored
+ * before that rule, so an older pending cart can still be verified. */
+function cart_catalog(bool $withPlans=false): array {
     $items=[];
     foreach (q("SELECT slug,title,description FROM courses WHERE status='published' ORDER BY id")->fetchAll() as $course) {
-        $items['course:'.$course['slug']]=['key'=>'course:'.$course['slug'],'type'=>'course','slug'=>$course['slug'],'title'=>$course['title'],'description'=>$course['description'],'price'=>course_product_price($course)];
+        $slug=(string)$course['slug'];
+        $items['course:'.$slug]=['key'=>'course:'.$slug,'type'=>'course','slug'=>$slug,'title'=>$course['title'],'description'=>$course['description'],'price'=>course_product_price($course),'cover'=>COURSE_PROFILES[$slug]['cover'] ?? null];
     }
-    foreach (PLANS as $key=>$plan) if ($key!=='free' && $plan['price']>0 && payment_plan_courses($key)!==[]) $items['plan:'.$key]=['key'=>'plan:'.$key,'type'=>'plan','slug'=>$key,'title'=>'پلن '.$plan['name'],'description'=>$plan['summary'],'price'=>(int)$plan['price']];
+    if ($withPlans) foreach (PLANS as $key=>$plan) if ($key!=='free' && (int)$plan['price']>0) $items['plan:'.$key]=['key'=>'plan:'.$key,'type'=>'plan','slug'=>$key,'title'=>'پلن '.$plan['name'],'description'=>$plan['summary'],'price'=>(int)$plan['price'],'cover'=>null];
     return $items;
 }
 function cart_items(): array {
@@ -256,14 +426,23 @@ function cart_items(): array {
     return $items;
 }
 function cart_total(array $items): int { return array_sum(array_column($items,'price')); }
-function cart_add(string $key): never {
+function cart_put_item(string $key): ?array {
+    // A plan is bought from its own card, straight into the gateway; a request
+    // that tries to put one in the basket is sent to the plan section instead.
+    if (str_starts_with($key,'plan:')) return ['message'=>'پلن‌ها مستقیم از صفحهٔ اشتراک خریداری می‌شوند و به سبد خرید اضافه نمی‌شوند.','type'=>'error','to'=>'courses#plans'];
     $catalog=cart_catalog();
-    if (!isset($catalog[$key])) { flash('این محصول دیگر در دسترس نیست.','error'); redirect('cart'); }
+    if (!isset($catalog[$key])) return ['message'=>'این محصول دیگر در دسترس نیست.','type'=>'error','to'=>'cart'];
     $u=user();
-    if ($u && $catalog[$key]['type']==='course' && entitlement_course_purchased($u,$catalog[$key]['slug'])) { flash('این دوره را قبلاً خریده‌اید و در مسیر یادگیری شماست.'); redirect('dashboard/learning'); }
+    if ($u && $catalog[$key]['type']==='course' && entitlement_course_purchased($u,$catalog[$key]['slug'])) return ['message'=>'این دوره را قبلاً خریده‌اید و در مسیر یادگیری شماست.','type'=>'success','to'=>'dashboard/learning'];
     $_SESSION['cart']=$_SESSION['cart'] ?? [];
-    if (count($_SESSION['cart'])>=20 && !isset($_SESSION['cart'][$key])) { flash('سبد خرید به سقف مجاز رسیده است.','error'); redirect('cart'); }
-    $_SESSION['cart'][$key]=1; flash('محصول به سبد خرید اضافه شد.'); redirect('cart');
+    if (count($_SESSION['cart'])>=20 && !isset($_SESSION['cart'][$key])) return ['message'=>'سبد خرید به سقف مجاز رسیده است.','type'=>'error','to'=>'cart'];
+    $_SESSION['cart'][$key]=1;
+    return null;
+}
+function cart_add(string $key): never {
+    $fail=cart_put_item($key);
+    if ($fail) { flash($fail['message'],$fail['type'] ?? 'error'); redirect($fail['to']); }
+    flash('محصول به سبد خرید اضافه شد.'); redirect('cart');
 }
 function cart_remove(string $key): never { unset($_SESSION['cart'][$key]); flash('محصول از سبد خرید حذف شد.'); redirect('cart'); }
 function cart_clear(): never { unset($_SESSION['cart']); flash('سبد خرید خالی شد.'); redirect('cart'); }
@@ -271,42 +450,38 @@ function payment_cart_start(array $u): never {
     if (!COMMERCE_ENABLED || !payment_available()) { flash('درگاه پرداخت در دسترس نیست؛ مبلغی دریافت نشد.','error'); redirect('cart'); }
     $items=cart_items();
     if (!$items) { flash('سبد خرید شما خالی است.','error'); redirect('cart'); }
-    $planItems=array_filter($items,fn(array $item): bool=>$item['type']==='plan');
-    if (count($planItems)>1) { flash('در هر سفارش فقط یک پلن می‌تواند انتخاب شود.','error'); redirect('cart'); }
     $key=bin2hex(random_bytes(16)); $amount=cart_total($items); $json=json_encode(array_values($items),JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
-    $pdo=db(); $pdo->beginTransaction();
+    $pdo=db(); payment_begin_transaction($pdo);
     try {
         // The amount is recomputed from the catalog inside the transaction, so a
         // tampered session or a price change can never lower the charged total.
         $fresh=cart_items();
         if (!$fresh || cart_total($fresh)!==$amount) { $pdo->rollBack(); flash('سبد خرید تغییر کرده است؛ دوباره بررسی کنید.','error'); redirect('cart'); }
-        q('INSERT INTO payment_orders(user_id,plan,amount_rial,amount_toman,request_key,status,cart_json) VALUES (?,?,?,?,?,?,?)',[$u['id'],'cart',$amount*10,$amount,$key,'requesting',$json]);
+        if (payment_rate_limited((int)$u['id'])) { $pdo->commit(); flash('یک دقیقه بعد دوباره تلاش کنید.','error'); redirect('cart'); }
+        q('INSERT INTO payment_orders(user_id,plan,amount_rial,amount_toman,currency,request_key,status,cart_json) VALUES (?,?,?,?,?,?,?,?)',[$u['id'],'cart',payment_toman_to_rial($amount),$amount,'IRR',$key,'requesting',$json]);
         $id=(int)$pdo->lastInsertId(); $pdo->commit();
     } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
-    if (payment_sandbox_enabled()) {
-        $authority=payment_sandbox_authority();
-        q("UPDATE payment_orders SET authority=?,status='pending' WHERE id=?",[$authority,$id]);
-        payment_redirect($authority);
-    }
-    try {
-        $result=payment_api('request',['amount'=>$amount*10,'currency'=>'IRR','description'=>'خرید سبد Noventix / '.$id,'callback_url'=>rtrim((string)config_value('PAYMENT_BASE_URL'),'/').'/payment/zarinpal/callback','metadata'=>['mobile'=>$u['phone']],'order_id'=>(string)$id]);
-        $data=$result['data'] ?? [];
-        if (($data['code'] ?? 0)!==100 || !payment_authority((string)($data['authority'] ?? ''))) throw new PaymentError('ساخت پرداخت در زرین‌پال موفق نبود.');
-        q("UPDATE payment_orders SET authority=?,status='pending' WHERE id=?",[$data['authority'],$id]);
-        payment_redirect($data['authority']);
-    } catch (PaymentError $e) { q("UPDATE payment_orders SET status='request_failed' WHERE id=? AND status='requesting'",[$id]); flash($e->getMessage(),'error'); redirect('cart'); }
+    payment_begin_checkout(q('SELECT * FROM payment_orders WHERE id=?',[$id])->fetch(),$u);
 }
 function payment_grant_cart(array $order,array $verification): bool {
-    if (!in_array($verification['code'] ?? 0,[100,101],true) || !preg_match('/^[0-9]{1,64}$/D',(string)($verification['ref_id'] ?? ''))) return false;
+    $code=(int)($verification['code'] ?? 0);
+    $ref=(string)($verification['ref_id'] ?? '');
+    if (!in_array($code,[100,101],true) || !preg_match('/^[0-9]{1,64}$/D',$ref)) return false;
     $items=json_decode((string)($order['cart_json'] ?? ''),true);
     if (!is_array($items) || !$items) return false;
-    $pdo=db(); $pdo->beginTransaction();
+    $id=(int)$order['id'];
+    $pdo=db(); payment_begin_transaction($pdo);
     try {
-        $existing=q('SELECT status FROM payment_orders WHERE id=?',[$order['id']])->fetchColumn();
-        if ($existing==='paid') { $pdo->commit(); return true; }
+        q('UPDATE users SET name=name WHERE id=?',[$order['user_id']]);
+        $now=gmdate('Y-m-d H:i:s');
+        if (!payment_claim_order($id,$ref,$code,$now)) {
+            $paid=(string)q('SELECT status FROM payment_orders WHERE id=?',[$id])->fetchColumn()==='paid';
+            $pdo->commit();
+            return $paid;
+        }
         // The stored cart is re-priced from the catalog; a course whose price
         // changed since checkout is refused instead of being granted for less.
-        $catalog=cart_catalog(); $plan=null;
+        $catalog=cart_catalog(true); $plan=null;
         foreach ($items as $item) {
             $key=(string)($item['key'] ?? '');
             if (!isset($catalog[$key]) || (int)$catalog[$key]['price']!==(int)($item['price'] ?? -1)) { $pdo->rollBack(); return false; }
@@ -315,37 +490,100 @@ function payment_grant_cart(array $order,array $verification): bool {
                 else q('INSERT OR IGNORE INTO enrollments(user_id,course_slug) VALUES (?,?)',[$order['user_id'],$item['slug']]);
                 // The purchase row is the permanent course entitlement; it
                 // survives a lapsed subscription and is what the admin panel reads.
-                if (db()->getAttribute(PDO::ATTR_DRIVER_NAME)==='mysql') q('INSERT IGNORE INTO course_purchases(user_id,course_slug,order_id) VALUES (?,?,?)',[$order['user_id'],$item['slug'],$order['id']]);
-                else q('INSERT OR IGNORE INTO course_purchases(user_id,course_slug,order_id) VALUES (?,?,?)',[$order['user_id'],$item['slug'],$order['id']]);
+                if (db()->getAttribute(PDO::ATTR_DRIVER_NAME)==='mysql') q('INSERT IGNORE INTO course_purchases(user_id,course_slug,order_id) VALUES (?,?,?)',[$order['user_id'],$item['slug'],$id]);
+                else q('INSERT OR IGNORE INTO course_purchases(user_id,course_slug,order_id) VALUES (?,?,?)',[$order['user_id'],$item['slug'],$id]);
             }
-            if (($item['type'] ?? '')==='plan') $plan=$item['slug'];
+            if (($item['type'] ?? '')==='plan') $plan=(string)($item['slug'] ?? '');
         }
         $subscriptionId=null;
-        if ($plan && isset(PLANS[$plan])) {
-            $now=gmdate('Y-m-d H:i:s'); $expires=gmdate('Y-m-d H:i:s',time()+30*86400);
+        if ($plan!==null) {
+            if (!isset(PLANS[$plan]) || $plan==='free' || (int)PLANS[$plan]['price']<=0) { $pdo->rollBack(); return false; }
+            $expires=entitlement_period_end(time());
+            $fromPlan=plan_for(['id'=>$order['user_id']]);
             q("UPDATE subscriptions SET status='expired' WHERE user_id=? AND status='active'",[$order['user_id']]);
             q("INSERT INTO subscriptions(user_id,plan,status,starts_at,expires_at) VALUES (?,?,'active',?,?)",[$order['user_id'],$plan,$now,$expires]);
             $subscriptionId=(int)$pdo->lastInsertId();
+            ws_subscription_changed((int)$order['user_id'],$fromPlan,$plan);
         }
-        q("UPDATE payment_orders SET status='paid',ref_id=?,subscription_id=?,paid_at=?,verify_code=? WHERE id=?",[(string)$verification['ref_id'],$subscriptionId,gmdate('Y-m-d H:i:s'),(int)$verification['code'],$order['id']]);
+        if ($subscriptionId!==null) q('UPDATE payment_orders SET subscription_id=? WHERE id=?',[$subscriptionId,$id]);
         $pdo->commit(); return true;
     } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
 }
+/* The cart wears the home page's clothes: the same `.lp` scope, code-line
+ * texture and tinted dotted band. The page opens straight on its content — the
+ * free course's start when the cart is empty, or the chosen courses when it is
+ * not — with no hero above it. public/assets/cart.css owns the cart-only
+ * layer; the legacy cart rules in style.css stay as the base under it. */
+/* The confirmation card emptying the basket opens: the delete-post dialog's
+ * own markup and stylesheet, so the question, the warning mark and the spring
+ * are the same. The trigger button opens it; the form inside posts the clear
+ * action with its CSRF token, exactly as the old inline form did. */
+function cart_clear_dialog(): string {
+    $icon='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9.5 7V4.6a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1V7"/><path d="M18.5 7l-1 12.4a1.6 1.6 0 0 1-1.6 1.5H8.1a1.6 1.6 0 0 1-1.6-1.5L5.5 7"/><path d="M10.2 11v5.6M13.8 11v5.6"/></svg>';
+    return '<dialog class="cp-dialog cp-dialog--delete cart-clear-dialog" id="cart-clear-dialog" data-cart-clear-dialog aria-labelledby="cart-clear-title" aria-describedby="cart-clear-note">'
+        .'<div class="cp-dialog__body">'
+        .'<span class="cp-dialog__mark" aria-hidden="true">'.$icon.'</span>'
+        .'<h2 id="cart-clear-title">آیا از خالی‌کردن سبد مطمئنید؟</h2>'
+        .'<p class="cp-dialog__note" id="cart-clear-note">همهٔ دوره‌های سبد حذف می‌شوند و بعد از آن امکان برگشت نیست</p>'
+        .'<form action="'.h(url('cart/clear')).'" method="post">'
+        .'<input type="hidden" name="csrf" value="'.h(csrf()).'">'
+        .'<div class="cp-dialog__actions">'
+        .'<button type="submit" class="cp-btn cp-btn--danger">خالی‌کردن سبد</button>'
+        .'<button type="button" class="cp-btn cp-btn--ghost" data-cart-clear-cancel>انصراف</button>'
+        .'</div></form></div></dialog>';
+}
+
 function cart_page(): void {
+    global $me;
     $items=cart_items(); $catalog=cart_catalog(); $total=cart_total($items); $available=array_values(array_filter($catalog,fn(array $item): bool=>!isset($items[$item['key']])));
-    echo '<main class="cart-page container section"><div class="cart-heading"><div><span class="eyebrow">سبد انتخاب‌های تو</span><h1>قبل از شروع، انتخابت را مرور کن.</h1><p>دوره‌ها و پلن‌های انتخابی‌ات را یک‌جا ببین. مبلغ نهایی پیش از انتقال به درگاه پرداخت در سمت سرور محاسبه می‌شود.</p></div><div class="cart-heading-mark" aria-hidden="true"><span>۰۱</span><strong>مرور<br>و پرداخت</strong></div></div>';
+    echo '<main class="lp cart-page">';
     if (!$items) {
-        echo '<section class="cart-empty" aria-labelledby="cart-empty-title"><div class="cart-empty-mark" aria-hidden="true">＋</div><span class="eyebrow">هنوز چیزی انتخاب نشده</span><h2 id="cart-empty-title">سبدت آمادهٔ اولین انتخاب توست.</h2><p>یک دوره یا پلن مناسب مسیرت را انتخاب کن و یادگیری را هدفمندتر ادامه بده.</p><div class="cart-empty-actions">'; linkto('course/'.FREE_COURSE_SLUG,'شروع با دورهٔ رایگان','btn btn-primary'); linkto('articles','دیدن مسیرهای یادگیری','btn btn-outline'); echo '</div></section>';
+        echo '<section class="lp__section cart-main" aria-label="سبد خرید"><div class="lp__container"><section class="cart-empty" aria-labelledby="cart-empty-title"><div class="cart-empty-mark" aria-hidden="true">＋</div><span class="eyebrow">هنوز چیزی انتخاب نشده</span><h1 id="cart-empty-title">سبدت آمادهٔ اولین انتخاب توست.</h1><p>یک دورهٔ مناسب مسیرت را انتخاب کن و یادگیری را هدفمندتر ادامه بده.</p><div class="cart-empty-actions">'; linkto('courses','دیدن دوره‌ها','lp__btn lp__btn--primary'); linkto('course/'.FREE_COURSE_SLUG,'دورهٔ رایگان','lp__btn lp__btn--ghost'); echo '</div></section></div></section>';
     } else {
-        echo '<div class="cart-layout"><section class="cart-items-card" aria-labelledby="cart-items-title"><div class="cart-card-heading"><div><span class="eyebrow">انتخاب‌های تو</span><h2 id="cart-items-title">اقلام سبد <span>('.fa(count($items)).')</span></h2></div>'; linkto('cart/clear','خالی‌کردن سبد','cart-clear-link'); echo '</div><div class="cart-items">';
+        echo '<section class="lp__section cart-main" aria-label="اقلام سبد خرید"><div class="lp__container"><div class="cart-layout"><section class="cart-items-card" aria-labelledby="cart-items-title"><div class="cart-card-heading"><h1 id="cart-items-title">دوره‌های سبد</h1>';
+        // Emptying the basket is a real destructive action, so it opens a
+        // confirmation card (the delete-post dialog's own shape) and its form
+        // posts the clear action with a CSRF token. No per-item remove button
+        // is shown; the whole basket is emptied from the dialog.
+        echo '<button class="cart-clear-link" type="button" data-cart-clear-open aria-haspopup="dialog" aria-controls="cart-clear-dialog"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg><span>خالی‌کردن سبد</span></button>';
+        echo '</div><div class="cart-course-grid">';
+        // Every item is a course card: the course's own poster, its name, one
+        // line about it and its price. The grid gives each card the same width
+        // instead of one wide row per item.
         foreach ($items as $item) {
-            $kind=$item['type']==='plan'?'پلن یادگیری':'دورهٔ آموزشی';
-            echo '<article class="cart-product"><div class="cart-product-art cart-product-art-'.h($item['type']).'" aria-hidden="true"><span>'.($item['type']==='plan'?'✦':'⌘').'</span><small>'.($item['type']==='plan'?'PLAN':'COURSE').'</small></div><div class="cart-product-main"><div class="cart-product-meta"><span class="pill">'.h($kind).'</span><span class="cart-available">دسترسی فوری</span></div><h3>'.h($item['title']).'</h3><p>'.h($item['description']).'</p><div class="cart-product-foot"><strong>'.money((int)$item['price']).'</strong><form method="post" action="'.h(url('cart/remove')).'"><input type="hidden" name="csrf" value="'.h(csrf()).'"><input type="hidden" name="key" value="'.h($item['key']).'"><button class="cart-remove" type="submit">حذف از سبد</button></form></div></div></article>';
+            $slug=(string)($item['slug'] ?? '');
+            $cover=$item['cover'] ?? null;
+            $href=url('course/'.$slug);
+            echo '<article class="cart-course">'
+                .'<a class="cart-course__cover" href="'.h($href).'" tabindex="-1" aria-hidden="true">'
+                .($cover!==null
+                    ? '<img src="'.h(url((string)$cover['src'])).'" alt="" width="'.(int)$cover['width'].'" height="'.(int)$cover['height'].'" loading="lazy" decoding="async">'
+                    : '<span class="cart-course__glyph" aria-hidden="true">⌘</span>')
+                .'</a>'
+                .'<div class="cart-course__body">'
+                .'<h3><a href="'.h($href).'">'.h($item['title']).'</a></h3>'
+                .'<p>'.h($item['description']).'</p>'
+                .'<div class="cart-course__foot"><strong>'.money((int)$item['price']).'</strong></div>'
+                .'</div></article>';
         }
-        echo '</div><div class="cart-benefits"><div><span aria-hidden="true">✓</span><p><strong>پرداخت امن</strong><small>پرداخت از مسیر درگاه امن</small></p></div><div><span aria-hidden="true">↗</span><p><strong>شروع سریع</strong><small>فعال‌سازی پس از پرداخت</small></p></div><div><span aria-hidden="true">∞</span><p><strong>بدون هزینهٔ ارسال</strong><small>تمام محصولات دیجیتال‌اند</small></p></div></div></section><aside class="cart-summary" aria-labelledby="cart-summary-title"><div class="summary-kicker"><span class="eyebrow">خلاصهٔ سفارش</span><span class="summary-secure">قفل امن</span></div><h2 id="cart-summary-title">پرداخت تو</h2><div class="summary-lines"><div><span>جمع اقلام</span><strong>'.money($total).'</strong></div><div><span>تخفیف</span><strong class="summary-muted">فعلاً ندارد</strong></div><div><span>هزینهٔ ارسال</span><strong class="summary-free">رایگان</strong></div></div><div class="summary-total"><span>مبلغ نهایی</span><strong>'.money($total).'</strong></div>';
-        if (count(array_filter($items,fn(array $item): bool=>$item['type']==='plan'))<2) { form_start('cart/checkout','cart-checkout-form'); echo '<button class="btn btn-primary cart-checkout" type="submit">ادامه و پرداخت <span aria-hidden="true">←</span></button></form>'; }
-        echo '<p class="summary-note">با ادامه، به درگاه امن پرداخت منتقل می‌شوی.</p></aside></div>';
+        echo '</div></section><aside class="cart-summary" aria-labelledby="cart-summary-title"><div class="summary-kicker"><span class="eyebrow">خلاصهٔ سفارش</span><span class="summary-secure">قفل امن</span></div><h2 id="cart-summary-title">پرداخت تو</h2><div class="summary-lines"><div><span>جمع اقلام</span><strong>'.money($total).'</strong></div><div><span>تخفیف</span><strong class="summary-muted">فعلاً ندارد</strong></div><div><span>هزینهٔ ارسال</span><strong class="summary-free">رایگان</strong></div></div><div class="summary-total"><span>مبلغ نهایی</span><strong>'.money($total).'</strong></div>';
+        form_start('cart/checkout','cart-checkout-form'); echo '<button class="btn btn-primary cart-checkout" type="submit">ادامه و پرداخت <span aria-hidden="true">←</span></button></form>';
+        echo '<p class="summary-note">با ادامه، به درگاه امن پرداخت منتقل می‌شوی.</p></aside></div></div></section>';
+        echo cart_clear_dialog();
     }
-    if ($available) { echo '<section class="cart-recommendations" aria-labelledby="cart-recommendations-title"><div class="cart-card-heading"><div><span class="eyebrow">برای مسیر بعدی</span><h2 id="cart-recommendations-title">شاید این‌ها هم به کارت بیاید</h2></div><span class="cart-scroll-hint">برای دیدن بیشتر بکشید ←</span></div><div class="cart-recommendation-track">'; foreach (array_slice($available,0,4) as $item) { echo '<article class="cart-recommendation"><div class="cart-recommendation-art" aria-hidden="true">'.($item['type']==='plan'?'✦':'⌘').'</div><div><span class="pill">'.h($item['type']==='plan'?'پلن':'دوره').'</span><h3>'.h($item['title']).'</h3><strong>'.money((int)$item['price']).'</strong>'; if ($item['type']==='plan' && plan_is_available($item['slug'])) plan_purchase_button($item['slug'],'btn btn-primary'); echo '<form method="post" action="'.h(url('cart/add')).'"><input type="hidden" name="csrf" value="'.h(csrf()).'"><input type="hidden" name="key" value="'.h($item['key']).'"><button class="btn btn-outline" type="submit">افزودن به سبد</button></form></div></article>'; } echo '</div></section>'; }
+    if ($available) {
+        // The next-step shelf sits in the home page's tinted, dotted band and
+        // renders the same course card as the courses page, so a course looks
+        // the same wherever it appears. The row is the courses page's own
+        // horizontal track: three cards in view, the rest a scroll away.
+        $availableKeys=array_flip(array_column($available,'key'));
+        $recommended=array_slice(array_values(array_filter(courses_index_rows(),static fn(array $row): bool=>isset($availableKeys['course:'.$row['slug']]))),0,4);
+        if ($recommended) {
+            $enrolled=courses_enrollments($me);
+            echo '<section class="lp__section lp__section--tinted cart-recommendations" aria-labelledby="cart-recommendations-title"><div class="lp__container"><div class="cart-card-heading"><div><span class="eyebrow">برای مسیر بعدی</span><h2 id="cart-recommendations-title">شاید این‌ها هم به کارت بیاید</h2></div><span class="cart-scroll-hint">برای دیدن بیشتر بکشید ←</span></div><div class="courses-featured__track" tabindex="0" role="region" aria-label="دوره‌های پیشنهادی">';
+            foreach ($recommended as $i=>$row) echo course_card_html($row,$me,course_card_holds($row,$me,$enrolled),$i);
+            echo '</div></div></section>';
+        }
+    }
     echo '</main>';
 }

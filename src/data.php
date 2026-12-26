@@ -7,7 +7,7 @@ const COMMERCE_ENABLED = true;
 const SMS_VERIFICATION_ENABLED = false;
 // The flagship course is sold on its own, independent of any plan. The price
 // lives here so the sales page, the cart and the order row all read one value.
-const COURSE_PRICES = ['ai-foundations'=>4900000];
+const COURSE_PRICES = ['ai-foundations'=>3490000];
 // The flagship course slug. It is no longer free: access needs a purchase or a
 // plan tier, so nothing may treat this slug as an automatic grant.
 const FREE_COURSE_SLUG = 'ai-foundations';
@@ -16,67 +16,119 @@ const FREE_COURSE_TITLE = 'مقدمه‌ای بر هوش مصنوعی برای �
 // Single source of truth for plan pricing, entitlements and quotas.
 // Both the pricing pages and the server-side guards read from here; never
 // repeat a price or a limit anywhere else.
+//
+// `quotas` holds every numeric ceiling the server enforces. `levels` is the
+// same promise expressed as capability levels, so the server checks exactly
+// what the plan table advertises:
+//   level  values: none < basic < limited < full, compared with
+//          entitlement_feature() in src/entitlements.php.
+//   run_per_5h: Python command runs allowed per rolling 5-hour window.
+const WORKSPACE_WINDOW_SECONDS = 5*3600;
+// Billing period for a paid plan, in days. Every place that writes an
+// `expires_at` reads this instead of repeating "30 days", and the plan API
+// reports it, so the period is defined once in the backend.
+const BILLING_PERIOD_DAYS = 30;
+// The product sells exactly two plans: Free and Pro. The Pro ceiling follows the
+// retired Titanium tier; the Free ceilings are the former Bronze ones so the
+// entry plan is a little more open than it used to be. Each plan carries a
+// short Persian feature list for its card (`features`) and a separate
+// `levels` map for the capability levels the server enforces. Keeping them in
+// different keys means the card never renders the levels array by mistake.
+//
+// No figure is stored twice. The project ceiling lives only in `quotas`, and
+// the card, the comparison table and the server guard all read it through the
+// helpers below, so changing a quota here changes every display of it.
 const PLANS = [
-    'free' => ['name'=>'رایگان','price'=>0,'annual'=>0,'rank'=>0,'projects'=>1,'nova'=>0,'tag'=>'برای شروع','summary'=>'شروع واقعی با دورهٔ مقدماتی و پروژه‌های عمومی Noventix',
-        'features'=>['دورهٔ مقدماتی هوش مصنوعی','پروژه‌های عمومی و واژه‌نامه','انجمن و پروفایل مهارتی','میزکار خصوصی و ذخیرهٔ پروژه'],
-        'quotas'=>['projects'=>1,'ram_mb'=>128,'file_mb'=>2,'project_mb'=>10,'storage_mb'=>20,'exec_seconds'=>5],
-        'workspace'=>['editor'=>'basic','terminal'=>false,'execution'=>false,'history'=>false],
-        'sla_hours'=>0,'nova'=>0,
-        'limits'=>[['پروژهٔ فعال','۱ پروژه'],['حافظهٔ هر اجرا','۱۲۸ مگابایت'],['حجم هر فایل','۲ مگابایت'],['فضای هر پروژه','۱۰ مگابایت'],['زمان اجرا','۵ ثانیه'],['پشتیبانی','راهنمای عمومی']]],
-    'bronze' => ['name'=>'برنزی','price'=>2500000,'annual'=>25500000,'rank'=>1,'projects'=>3,'nova'=>0,'tag'=>'پایهٔ حرفه‌ای','summary'=>'پروژه‌های مقدماتی پایتون و شروع تمرین واقعی با ارزیابی خودکار',
-        'features'=>['همهٔ امکانات رایگان','پروژه‌های مقدماتی پایتون','ارزیابی خودکار پروژه‌ها','۳ پروژهٔ فعال هم‌زمان'],
-        'quotas'=>['projects'=>3,'ram_mb'=>256,'file_mb'=>10,'project_mb'=>50,'storage_mb'=>100,'exec_seconds'=>10],
-        'workspace'=>['editor'=>'standard','terminal'=>false,'execution'=>true,'history'=>false],
-        'sla_hours'=>72,'nova'=>0,
-        'limits'=>[['پروژهٔ فعال','۳ پروژه'],['حافظهٔ هر اجرا','۲۵۶ مگابایت'],['حجم هر فایل','۱۰ مگابایت'],['فضای هر پروژه','۵۰ مگابایت'],['زمان اجرا','۱۰ ثانیه'],['پاسخ اولیهٔ پشتیبانی','۷۲ ساعت کاری']]],
-    'silver' => ['name'=>'نقره‌ای','price'=>4500000,'annual'=>45900000,'rank'=>2,'projects'=>10,'nova'=>0,'tag'=>'تمرین جدی','summary'=>'پروژه‌های متوسط پایتون و پردازش داده با ترمینال محدود',
-        'features'=>['همهٔ امکانات برنزی','پروژه‌های متوسط پایتون و داده','ترمینال محدود در میزکار','۱۰ پروژهٔ فعال هم‌زمان','دسترسی به دریچه'],
-        'quotas'=>['projects'=>10,'ram_mb'=>512,'file_mb'=>25,'project_mb'=>200,'storage_mb'=>500,'exec_seconds'=>20],
-        'workspace'=>['editor'=>'extended','terminal'=>true,'execution'=>true,'history'=>false],
-        'sla_hours'=>48,'nova'=>0,
-        'limits'=>[['پروژهٔ فعال','۱۰ پروژه'],['حافظهٔ هر اجرا','۵۱۲ مگابایت'],['حجم هر فایل','۲۵ مگابایت'],['فضای هر پروژه','۲۰۰ مگابایت'],['زمان اجرا','۲۰ ثانیه'],['پاسخ اولیهٔ پشتیبانی','۴۸ ساعت کاری']]],
-    'gold' => ['name'=>'طلایی','price'=>7500000,'annual'=>76500000,'rank'=>3,'projects'=>25,'nova'=>0,'tag'=>'پیشنهاد ما','summary'=>'پروژه‌های پیشرفتهٔ پایتون و یادگیری ماشین با تحلیل پیشرفت',
-        'features'=>['همهٔ امکانات نقره‌ای','پروژه‌های پیشرفته و یادگیری ماشین','ترمینال کامل میزکار','تحلیل پیشرفت و گزارش‌ها','۲۵ پروژهٔ فعال هم‌زمان'],
-        'quotas'=>['projects'=>25,'ram_mb'=>1024,'file_mb'=>50,'project_mb'=>500,'storage_mb'=>2000,'exec_seconds'=>40],
-        'workspace'=>['editor'=>'professional','terminal'=>true,'execution'=>true,'history'=>true],
-        'sla_hours'=>24,'nova'=>0,
-        'limits'=>[['پروژهٔ فعال','۲۵ پروژه'],['حافظهٔ هر اجرا','۱۰۲۴ مگابایت'],['حجم هر فایل','۵۰ مگابایت'],['فضای هر پروژه','۵۰۰ مگابایت'],['زمان اجرا','۴۰ ثانیه'],['پاسخ اولیهٔ پشتیبانی','۲۴ ساعت کاری']]],
-    'titanium' => ['name'=>'تیتانیومی','price'=>12500000,'annual'=>127500000,'rank'=>4,'projects'=>50,'nova'=>0,'tag'=>'حرفه‌ای','summary'=>'پروژه‌های تخصصی هوش مصنوعی با بیشترین منابع و تحلیل شکاف مهارت',
-        'features'=>['همهٔ امکانات طلایی','پروژه‌های تخصصی هوش مصنوعی','بیشترین منابع اجرا','تحلیل شکاف مهارت','۵۰ پروژهٔ فعال هم‌زمان'],
-        'quotas'=>['projects'=>50,'ram_mb'=>2048,'file_mb'=>100,'project_mb'=>1000,'storage_mb'=>5000,'exec_seconds'=>60],
-        'workspace'=>['editor'=>'professional','terminal'=>true,'execution'=>true,'history'=>true],
-        'sla_hours'=>8,'nova'=>0,
-        'limits'=>[['پروژهٔ فعال','۵۰ پروژه'],['حافظهٔ هر اجرا','۲۰۴۸ مگابایت'],['حجم هر فایل','۱۰۰ مگابایت'],['فضای هر پروژه','۱۰۰۰ مگابایت'],['زمان اجرا','۶۰ ثانیه'],['پاسخ اولیهٔ پشتیبانی','۸ ساعت کاری']]],
+    'free' => ['name'=>'رایگان','price'=>0,'rank'=>0,'tag'=>'برای شروع','summary'=>'شروع واقعی با پروژه‌های مقدماتی و ارزیابی خودکار',
+        'features'=>['همهٔ مقاله‌های آموزشی و واژه‌نامه','دوره‌های رایگان','پروژه‌های عمومی Noventix'],
+        'quotas'=>['projects'=>3,'ram_mb'=>256,'file_mb'=>10,'project_mb'=>50,'storage_mb'=>100,'exec_seconds'=>10,'cpu_millis'=>1000,'concurrent_runs'=>1,'run_per_5h'=>60,'run_history'=>60,'run_history_mb'=>16],
+        'workspace'=>['editor'=>'standard','terminal'=>false,'execution'=>true,'history'=>false,'multi_file'=>true],
+        'levels'=>['editor'=>'full','execution'=>'full','output'=>'full','errors'=>'full','files'=>'full','multi_file'=>'limited','folders'=>'full','terminal'=>'none','dependencies'=>'limited','workspace_save'=>'full','run_history'=>'limited','concurrency'=>'none',
+            'project_create'=>'full','project_manage'=>'full','project_organize'=>'none','project_categories'=>'none','file_storage'=>'full','project_notes'=>'full','project_status'=>'full','project_priority'=>'limited','project_tasks'=>'full','project_archive'=>'full','project_history'=>'none','project_restore'=>'none','active_projects'=>'full'],
+        'sla_hours'=>72],
+    'pro' => ['name'=>'پرو','price'=>8990000,'rank'=>1,'tag'=>'پیشنهاد ما','summary'=>'دسترسی کامل به میزکار، پروژه‌های تخصصی و بیشترین منابع اجرا',
+        'features'=>['همهٔ امکانات رایگان','ترمینال و تاریخچهٔ نسخه‌ها','پروژه‌های تخصصی هوش مصنوعی'],
+        'quotas'=>['projects'=>50,'ram_mb'=>2048,'file_mb'=>100,'project_mb'=>1024,'storage_mb'=>5000,'exec_seconds'=>60,'cpu_millis'=>2000,'concurrent_runs'=>4,'run_per_5h'=>2000,'run_history'=>1000,'run_history_mb'=>128],
+        'workspace'=>['editor'=>'professional','terminal'=>true,'execution'=>true,'history'=>true,'multi_file'=>true],
+        'levels'=>['editor'=>'full','execution'=>'full','output'=>'full','errors'=>'full','files'=>'full','multi_file'=>'full','folders'=>'full','terminal'=>'full','dependencies'=>'full','workspace_save'=>'full','run_history'=>'full','concurrency'=>'full',
+            'project_create'=>'full','project_manage'=>'full','project_organize'=>'full','project_categories'=>'full','file_storage'=>'full','project_notes'=>'full','project_status'=>'full','project_priority'=>'full','project_tasks'=>'full','project_archive'=>'full','project_history'=>'full','project_restore'=>'full','active_projects'=>'full'],
+        'sla_hours'=>8],
 ];
 
-// Course entitlements are independent of subscriptions. A course's tier is the
-// minimum plan that unlocks it; a purchased course stays unlocked regardless.
+// --- Plan figures for display ----------------------------------------------
+// Every number a page prints about a plan is produced here from PLANS. The
+// helpers stay free of the view layer on purpose: data.php is loaded before
+// it, and a test can read the table without rendering a page.
+const PLAN_EDITOR_LABELS = ['standard'=>'استاندارد','professional'=>'حرفه‌ای'];
+const PLAN_LEVEL_LABELS = ['none'=>'ندارد','basic'=>'دارد','limited'=>'محدود','full'=>'دارد'];
+function plan_number(int|string $value): string {
+    return strtr((string)$value,['0'=>'۰','1'=>'۱','2'=>'۲','3'=>'۳','4'=>'۴','5'=>'۵','6'=>'۶','7'=>'۷','8'=>'۸','9'=>'۹']);
+}
+function plan_toman(int $amount): string { return plan_number(number_format($amount,0,'.','٬')).' تومان'; }
+// Sizes are printed in megabytes, except an exact whole number of gigabytes,
+// which stays exact and reads better (1024 MB → ۱ گیگابایت).
+function plan_size(int $mb): string {
+    if ($mb>=1024 && $mb%1024===0) return plan_number(intdiv($mb,1024)).' گیگابایت';
+    return plan_number($mb).' مگابایت';
+}
+// The paid period, written the way the product sells it: one month. If the
+// configured period ever stops being a month the label follows the constant
+// instead of silently calling thirty days "a month".
+function plan_period_label(): string { return BILLING_PERIOD_DAYS===30 ? 'ماه' : plan_number(BILLING_PERIOD_DAYS).' روز'; }
+function plan_period_phrase(): string { return BILLING_PERIOD_DAYS===30 ? 'یک‌ماهه' : plan_number(BILLING_PERIOD_DAYS).' روزه'; }
+function plan_level_label(string $plan,string $feature): string {
+    return PLAN_LEVEL_LABELS[PLANS[$plan]['levels'][$feature] ?? 'none'] ?? 'ندارد';
+}
+// What a plan card lists: its own short lines plus the project ceiling read
+// from the quota, so the headline number and the guard cannot drift.
+function plan_features(string $plan): array {
+    $features=PLANS[$plan]['features'] ?? [];
+    $features[]=plan_number((int)PLANS[$plan]['quotas']['projects']).' پروژهٔ فعال هم‌زمان';
+    return $features;
+}
+// The exact ceilings a plan card prints, all from `quotas` and `sla_hours`.
+function plan_limits(string $plan): array {
+    $q=PLANS[$plan]['quotas'];
+    return [
+        ['پروژهٔ فعال',plan_number((int)$q['projects']).' پروژه'],
+        ['حافظهٔ هر اجرا',plan_size((int)$q['ram_mb'])],
+        ['حجم هر فایل',plan_size((int)$q['file_mb'])],
+        ['فضای هر پروژه',plan_size((int)$q['project_mb'])],
+        ['زمان اجرا',plan_number((int)$q['exec_seconds']).' ثانیه'],
+        ['پاسخ اولیهٔ پشتیبانی',plan_number((int)PLANS[$plan]['sla_hours']).' ساعت کاری'],
+    ];
+}
+
+// Course entitlements are independent of subscriptions: a subscription never
+// unlocks a paid course, and a purchased course stays unlocked for good. These
+// values are kept only for the plan-gated catalogue previews and for legacy
+// rows; the purchase row in course_purchases is the real entitlement.
 const COURSE_TIERS = [
     'python-foundations'=>'free',
-    'data-analysis'=>'bronze',
-    'ml-basics'=>'bronze',
-    'nlp-practice'=>'silver',
-    'deep-learning'=>'gold',
-    'api-deployment'=>'gold',
+    'data-analysis'=>'pro',
+    'ml-basics'=>'pro',
+    'nlp-practice'=>'pro',
+    'deep-learning'=>'pro',
+    'api-deployment'=>'pro',
 ];
 
 // Default minimum plan for each catalog project. The administrator can override
 // any entry per project; this is only the value used when one is first created.
 const PROJECT_TIERS = [
     // Machine Learning 0-5: introductory
-    0=>'gold', 1=>'gold', 2=>'gold', 3=>'gold', 4=>'gold', 5=>'gold',
+    0=>'pro', 1=>'pro', 2=>'pro', 3=>'pro', 4=>'pro', 5=>'pro',
     // Machine Learning 6-11: advanced
-    6=>'titanium', 7=>'titanium', 8=>'titanium', 9=>'titanium', 10=>'titanium', 11=>'titanium',
+    6=>'pro', 7=>'pro', 8=>'pro', 9=>'pro', 10=>'pro', 11=>'pro',
     // Python 12-25: from zero
     12=>'free', 13=>'free', 14=>'free', 15=>'free', 16=>'free', 17=>'free',
     18=>'free', 19=>'free', 20=>'free', 21=>'free', 22=>'free', 23=>'free',
     24=>'free', 25=>'free',
     // Python 26-37: beginner practical
-    26=>'bronze', 27=>'bronze', 28=>'bronze', 29=>'bronze', 30=>'bronze', 31=>'bronze',
-    32=>'bronze', 33=>'bronze', 34=>'bronze', 35=>'bronze', 36=>'bronze', 37=>'bronze',
+    26=>'pro', 27=>'pro', 28=>'pro', 29=>'pro', 30=>'pro', 31=>'pro',
+    32=>'pro', 33=>'pro', 34=>'pro', 35=>'pro', 36=>'pro', 37=>'pro',
     // Python 38-47: intermediate data processing
-    38=>'silver', 39=>'silver', 40=>'silver', 41=>'silver', 42=>'silver',
-    43=>'silver', 44=>'silver', 45=>'silver', 46=>'silver', 47=>'silver',
+    38=>'pro', 39=>'pro', 40=>'pro', 41=>'pro', 42=>'pro',
+    43=>'pro', 44=>'pro', 45=>'pro', 46=>'pro', 47=>'pro',
 ];
 
 const ACTIVITY_WEEKS = [3,5,2,6,4,7,5,8,6,9,4,7];
@@ -88,58 +140,73 @@ const ACTIVITY_KINDS = [
     ['terminal_runs','فرمان ترمینال','فرمان‌هایی که در ترمینال اجرا کردی'],
 ];
 
-// Comparison rows are generated from PLANS so a price or quota can never
-// disagree between the plan cards and this table.
+// Comparison rows for the two-plan table. Each row is [Free, Pro].
+//
+// Only the rows whose value is a word ("دارد"/"ندارد"/"محدود") are written
+// here. Every row that shows a figure — a price, a quota, a duration, a
+// capability level — is generated from PLANS by comparison_derived_rows(),
+// so the table cannot drift from the ceilings the server enforces and a plan
+// change updates the table without a second edit. comparison_table() returns
+// both halves and is what the pages render.
 const COMPARISON = [
-    'قیمت ماهانه'=>['رایگان','۲٬۵۰۰٬۰۰۰ تومان','۴٬۵۰۰٬۰۰۰ تومان','۷٬۵۰۰٬۰۰۰ تومان','۱۲٬۵۰۰٬۰۰۰ تومان'],
-    'مدیریت حساب کاربری'=>['دارد','دارد','دارد','دارد','دارد'],
-    'مدیریت امنیت حساب'=>['دارد','دارد','دارد','دارد','دارد'],
-    'پروفایل مهارتی پایه'=>['دارد','دارد','دارد','دارد','دارد'],
-    'پروفایل مهارتی پیشرفته'=>['ندارد','ندارد','دارد','دارد','دارد'],
-    'دوره‌های رایگان'=>['دارد','دارد','دارد','دارد','دارد'],
-    'دوره‌های پولی با خرید مستقل'=>['دارد','دارد','دارد','دارد','دارد'],
-    'مقالات آموزشی پایه'=>['دارد','دارد','دارد','دارد','دارد'],
-    'مقالات آموزشی پیشرفته'=>['ندارد','محدود','دارد','دارد','دارد'],
-    'واژه‌نامه پایه'=>['دارد','دارد','دارد','دارد','دارد'],
-    'واژه‌نامه پیشرفته'=>['ندارد','محدود','دارد','دارد','دارد'],
-    'آزمون جلسات و قفل مرحله‌ای'=>['دارد','دارد','دارد','دارد','دارد'],
-    'تاریخچه تلاش و نتایج آزمون'=>['دارد','دارد','دارد','دارد','دارد'],
-    'پیشرفت دوره‌ها'=>['دارد','دارد','دارد','دارد','دارد'],
-    'پروژه‌های مقدماتی'=>['دارد','دارد','دارد','دارد','دارد'],
-    'پروژه‌های متوسط'=>['ندارد','ندارد','دارد','دارد','دارد'],
-    'پروژه‌های پیشرفته'=>['ندارد','ندارد','ندارد','دارد','دارد'],
-    'پروژه‌های تخصصی'=>['ندارد','ندارد','ندارد','ندارد','دارد'],
-    'ویرایشگر کد'=>['پایه','استاندارد','توسعه‌یافته','حرفه‌ای','حرفه‌ای'],
-    'مدیریت فایل و پوشه'=>['دارد','دارد','دارد','دارد','دارد'],
-    'ذخیرهٔ خودکار'=>['دارد','دارد','دارد','دارد','دارد'],
-    'اجرای امن کد'=>['ندارد','دارد','دارد','دارد','دارد'],
-    'ترمینال میزکار'=>['ندارد','ندارد','محدود','کامل','کامل'],
-    'تاریخچه و بازیابی نسخه‌ها'=>['ندارد','ندارد','ندارد','دارد','دارد'],
-    'پروژهٔ فعال'=>['۱','۳','۱۰','۲۵','۵۰'],
-    'حافظهٔ هر اجرا'=>['۱۲۸ مگابایت','۲۵۶ مگابایت','۵۱۲ مگابایت','۱۰۲۴ مگابایت','۲۰۴۸ مگابایت'],
-    'حجم هر فایل'=>['۲ مگابایت','۱۰ مگابایت','۲۵ مگابایت','۵۰ مگابایت','۱۰۰ مگابایت'],
-    'فضای هر پروژه'=>['۱۰ مگابایت','۵۰ مگابایت','۲۰۰ مگابایت','۵۰۰ مگابایت','۱۰۰۰ مگابایت'],
-    'فضای ذخیره‌سازی'=>['۲۰ مگابایت','۱۰۰ مگابایت','۵۰۰ مگابایت','۲۰۰۰ مگابایت','۵۰۰۰ مگابایت'],
-    'زمان اجرا'=>['۵ ثانیه','۱۰ ثانیه','۲۰ ثانیه','۴۰ ثانیه','۶۰ ثانیه'],
-    'تیکت پشتیبانی'=>['دارد','دارد','دارد','دارد','دارد'],
-    'اولویت تیکت'=>['عادی','عادی','بالا','بالا','بالاترین'],
-    'پاسخ اولیهٔ پشتیبانی'=>['راهنمای عمومی','۷۲ ساعت کاری','۴۸ ساعت کاری','۲۴ ساعت کاری','۸ ساعت کاری'],
-    'پشتیبانی اختصاصی'=>['ندارد','ندارد','ندارد','دارد','دارد'],
-    'گزارش پیشرفت و فعالیت'=>['ندارد','ندارد','دارد','دارد','دارد'],
-    'نشان‌های دستاورد'=>['دارد','دارد','دارد','دارد','دارد'],
-    'گواهی تکمیل دوره'=>['ندارد','دارد','دارد','دارد','دارد'],
-    'دریچه'=>['—','—','دارد','دارد','دارد'],
+    // The comparison states what a plan changes: the workspace ceilings and the
+    // capabilities that really differ. Courses, the glossary, the account and
+    // support tickets are the same on both plans and for every account, so they
+    // are not rows: listing them would suggest a gate the backend never applies.
+    // Project Library. The catalogue tiers are set per project in
+    // PROJECT_TIERS, not by a plan quota, so they stay written here.
+    'پروژه‌های مقدماتی'=>['دارد','دارد'],
+    'پروژه‌های متوسط'=>['ندارد','دارد'],
+    'پروژه‌های پیشرفته'=>['ندارد','دارد'],
+    'پروژه‌های تخصصی'=>['ندارد','دارد'],
+    // Productivity & Knowledge Management
+    'گزارش پیشرفت و فعالیت'=>['ندارد','دارد'],
+    'دریچه (محیط تمرین پیشرفته)'=>['ندارد','دارد'],
 ];
 
-// Presentation order for the comparison table; every COMPARISON row must
-// appear in exactly one group or the pricing table silently drops it.
+// Every comparison row that carries a figure, generated from PLANS. A row here
+// overrides the same label in COMPARISON, so a figure is never stored twice.
+function comparison_derived_rows(): array {
+    $pair=static fn(callable $cell): array => [$cell('free'),$cell('pro')];
+    $quota=static fn(string $plan,string $key): int => (int)PLANS[$plan]['quotas'][$key];
+    return [
+        'قیمت ماهانه'=>$pair(static fn(string $p): string => PLANS[$p]['price'] ? plan_toman((int)PLANS[$p]['price']) : 'رایگان'),
+        'پروژهٔ فعال'=>$pair(static fn(string $p): string => plan_number($quota($p,'projects')).' پروژه'),
+        'ویرایشگر کد'=>$pair(static fn(string $p): string => PLAN_EDITOR_LABELS[PLANS[$p]['workspace']['editor']] ?? '—'),
+        'اجرای کد'=>$pair(static fn(string $p): string => plan_level_label($p,'execution')),
+        'ترمینال میزکار'=>$pair(static fn(string $p): string => PLANS[$p]['workspace']['terminal'] ? 'کامل' : 'ندارد'),
+        'حافظهٔ هر اجرا'=>$pair(static fn(string $p): string => plan_size($quota($p,'ram_mb'))),
+        'زمان اجرا'=>$pair(static fn(string $p): string => plan_number($quota($p,'exec_seconds')).' ثانیه'),
+        'اجرای هم‌زمان'=>$pair(static fn(string $p): string => plan_number($quota($p,'concurrent_runs')).' اجرا'),
+        'اجرا در هر ۵ ساعت'=>$pair(static fn(string $p): string => plan_number($quota($p,'run_per_5h')).' اجرا'),
+        'مدیریت فایل و پوشه'=>$pair(static fn(string $p): string => plan_level_label($p,'files')),
+        'ذخیرهٔ خودکار'=>$pair(static fn(string $p): string => plan_level_label($p,'workspace_save')),
+        'چند فایلی در یک پروژه'=>$pair(static fn(string $p): string => plan_level_label($p,'multi_file')),
+        'تاریخچه و بازیابی نسخه‌ها'=>$pair(static fn(string $p): string => plan_level_label($p,'project_history')),
+        // Categories and tags are a Pro feature: the create/update/delete and
+        // assign paths all go through project_category_require_paid().
+        'دسته‌بندی و سازمان‌دهی پروژه'=>$pair(static fn(string $p): string => plan_level_label($p,'project_categories')),
+        'حجم هر فایل'=>$pair(static fn(string $p): string => plan_size($quota($p,'file_mb'))),
+        'فضای هر پروژه'=>$pair(static fn(string $p): string => plan_size($quota($p,'project_mb'))),
+        'فضای ذخیره‌سازی'=>$pair(static fn(string $p): string => plan_size($quota($p,'storage_mb'))),
+        'پاسخ اولیهٔ پشتیبانی'=>$pair(static fn(string $p): string => plan_number((int)PLANS[$p]['sla_hours']).' ساعت کاری'),
+    ];
+}
+// The table a page renders: the written words plus every generated figure.
+function comparison_table(): array {
+    return array_merge(COMPARISON,comparison_derived_rows());
+}
 const COMPARISON_GROUPS = [
-    'حساب و آموزش'=>['قیمت ماهانه','مدیریت حساب کاربری','مدیریت امنیت حساب','پروفایل مهارتی پایه','پروفایل مهارتی پیشرفته','دوره‌های رایگان','دوره‌های پولی با خرید مستقل','مقالات آموزشی پایه','مقالات آموزشی پیشرفته','واژه‌نامه پایه','واژه‌نامه پیشرفته'],
-    'آزمون و پیشرفت'=>['آزمون جلسات و قفل مرحله‌ای','تاریخچه تلاش و نتایج آزمون','پیشرفت دوره‌ها','گزارش پیشرفت و فعالیت','نشان‌های دستاورد','گواهی تکمیل دوره'],
-    'میزکار و پروژه'=>['پروژه‌های مقدماتی','پروژه‌های متوسط','پروژه‌های پیشرفته','پروژه‌های تخصصی','ویرایشگر کد','مدیریت فایل و پوشه','ذخیرهٔ خودکار','اجرای امن کد','ترمینال میزکار','تاریخچه و بازیابی نسخه‌ها','پروژهٔ فعال'],
-    'منابع'=>['حافظهٔ هر اجرا','حجم هر فایل','فضای هر پروژه','فضای ذخیره‌سازی','زمان اجرا'],
-    'پشتیبانی'=>['تیکت پشتیبانی','اولویت تیکت','پاسخ اولیهٔ پشتیبانی','پشتیبانی اختصاصی'],
-    'ویژه'=>['دریچه'],
+    // The price leads: it is the one row that says what the two plans cost
+    // before any capability is read.
+    'پلن و هزینه'=>['قیمت ماهانه'],
+    'کتابخانهٔ پروژه'=>['پروژه‌های مقدماتی','پروژه‌های متوسط','پروژه‌های پیشرفته','پروژه‌های تخصصی','پروژهٔ فعال'],
+    'محیط توسعهٔ پایتون'=>['ویرایشگر کد','اجرای کد','ترمینال میزکار','حافظهٔ هر اجرا','زمان اجرا','اجرای هم‌زمان','اجرا در هر ۵ ساعت'],
+    'میزکار و مدیریت پروژه'=>['مدیریت فایل و پوشه','ذخیرهٔ خودکار','چند فایلی در یک پروژه','تاریخچه و بازیابی نسخه‌ها','دسته‌بندی و سازمان‌دهی پروژه','حجم هر فایل','فضای هر پروژه','فضای ذخیره‌سازی'],
+    'بهره‌وری و مدیریت دانش'=>['گزارش پیشرفت و فعالیت','دریچه (محیط تمرین پیشرفته)'],
+    // How fast support answers is the one support figure that differs by plan;
+    // raising a ticket is open to every account, so it is not a row.
+    'پشتیبانی'=>['پاسخ اولیهٔ پشتیبانی'],
 ];
 
 const COURSES = [

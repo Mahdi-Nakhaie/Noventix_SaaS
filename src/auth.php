@@ -12,13 +12,47 @@ function validate_captcha(): bool {
     unset($_SESSION['captcha']);
     return $expected!=='' && hash_equals($expected,$given);
 }
-function validate_csrf(): void { $given=$_POST['csrf'] ?? null; if (!is_string($given) || !hash_equals(csrf(),$given)) { http_response_code(419); exit('درخواست نامعتبر است. صفحه را دوباره بارگذاری کنید.'); } }
+function csrf_valid(?string $given): bool { return is_string($given) && $given!=='' && hash_equals(csrf(),$given); }
+// A plain form posts the token in the body. A JSON client (the support API the
+// student and admin panels will use) sends the same session token in a custom
+// header, which a cross-origin page cannot set without a CORS preflight.
+function csrf_request_token(): ?string {
+    $given=$_POST['csrf'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null;
+    return is_string($given) ? $given : null;
+}
+function validate_csrf(): void {
+    if (csrf_valid(csrf_request_token())) return;
+    http_response_code(419);
+    // A JSON client must receive a JSON refusal, not the HTML page a browser
+    // form gets. The token is still required; only the shape changes.
+    $requestPath=(string)(parse_url($_SERVER['REQUEST_URI'] ?? '',PHP_URL_PATH) ?: '');
+    if (str_starts_with($requestPath,'/api/')) {
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['ok'=>false,'error'=>['code'=>'csrf_invalid','message'=>'توکن امنیتی معتبر نیست؛ صفحه را دوباره بارگذاری کنید.']],JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    // The in-place community delete asks for JSON so its dialog can show the
+    // refusal next to the button; a plain form still gets the browser message.
+    $deleteFetch=($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')==='community-delete'
+        && preg_match('~(?:^|/)community/delete$~',$requestPath)===1;
+    if ($deleteFetch) {
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['ok'=>false,'error'=>'توکن امنیتی معتبر نیست؛ صفحه را دوباره بارگذاری کنید.'],JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    exit('درخواست نامعتبر است. صفحه را دوباره بارگذاری کنید.');
+}
 function redirect(string $path): never { header('Location: '.url($path),true,303); exit; }
 function flash(string $message, string $kind='success'): void { $_SESSION['flash']=['text'=>$message,'kind'=>$kind]; }
 function user(): ?array {
     if (empty($_SESSION['uid'])) return null;
-    $u=q('SELECT id,phone,name,role,phone_verified_at,profile_image,bio FROM users WHERE id=?',[(int)$_SESSION['uid']])->fetch();
+    $u=q('SELECT id,phone,name,role,phone_verified_at,profile_image,bio,email,status,suspended_until,first_name,last_name,created_at,directory_visible,profile_visible FROM users WHERE id=?',[(int)$_SESSION['uid']])->fetch();
     if (!$u || (SMS_VERIFICATION_ENABLED && $u['phone_verified_at']===null)) return null;
+    // An indefinite suspension (no end date) is the owner's block: the account
+    // is treated as signed out on every request. A dated moderation suspension
+    // keeps the session so the member can read the notice and their own status;
+    // every write path refuses new content while it is active.
+    if (user_blocked_by_suspension($u)) return null;
     if ($u && $u['role']==='admin') {
         $version=(int)(q('SELECT password_version FROM admin_credentials WHERE user_id=?',[$u['id']])->fetchColumn() ?: 0);
         if (!hash_equals((string)config_value('ADMIN_PHONE'),$u['phone']) || ($_SESSION['admin_verified_uid'] ?? null)!==(int)$u['id'] || (int)($_SESSION['admin_password_version'] ?? 0)!==$version) $u['role']='student';
@@ -31,15 +65,69 @@ function member_phone_condition(string $column='phone_verified_at'): string {
 }
 function require_user(): array {
     $u=user();
+    if (!$u && !empty($_SESSION['uid']) && user_is_suspended((int)$_SESSION['uid'])) {
+        unset($_SESSION['uid'],$_SESSION['admin_verified_uid']);
+        flash(user_suspension_message((int)$_SESSION['uid']),'error');
+        redirect('login');
+    }
     if (!$u || trim($u['name'])==='') {
+        // A session that existed but no longer resolves has expired; say so
+        // instead of dropping the learner on the login form without a reason.
+        if (!empty($_SESSION['uid'])) flash('نشست شما منقضی شده است؛ برای ادامه دوباره وارد حساب شو.','info');
         unset($_SESSION['uid'],$_SESSION['admin_verified_uid']);
         // Only a known-safe destination is restored after login; an arbitrary
         // next= value would turn the login page into an open redirect.
         $next=trim(parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH) ?: '/','/');
-        if (in_array($next,['cart/checkout','cart'],true)) $_SESSION['auth_return_to']=$next;
-        redirect('login?next='.rawurlencode($next));
+        // Checkout is a POST; after sign-in the shopper lands on the cart page
+        // where they can continue payment, never on a GET of cart/checkout.
+        if (in_array($next,['cart/checkout','cart'],true)) $_SESSION['auth_return_to']='cart';
+        redirect('login?next='.rawurlencode($next==='cart/checkout' ? 'cart' : $next));
     }
     return $u;
+}
+// An account the owner blocked indefinitely cannot sign in at all. A dated
+// moderation suspension does not close the session; the moderation gate does.
+function user_blocked_by_suspension(array $row): bool {
+    return (string)($row['status'] ?? 'active')==='suspended' && ($row['suspended_until'] ?? null)===null;
+}
+// The same rule as a SQL predicate, for a listing that joins users. It keeps
+// a member on a dated suspension visible in the directory and follow lists —
+// their profile is still readable — while an indefinite block removes them.
+function user_not_blocked_sql(string $alias='u'): string {
+    return '('.$alias.".status<>'suspended' OR ".$alias.'.suspended_until IS NOT NULL)';
+}
+// Whether the account behind a session is blocked. Read on its own so the
+// guard can explain why the session stopped working instead of showing the
+// generic login redirect.
+function user_is_suspended(int $userId): bool {
+    try {
+        $row=q('SELECT status,suspended_until FROM users WHERE id=?',[$userId])->fetch();
+        return $row ? user_blocked_by_suspension($row) : false;
+    } catch (Throwable $e) {
+        app_error_log('User status check failed',$e);
+        return false;
+    }
+}
+// The reason the owner recorded when suspending the account, so the learner is
+// told why instead of meeting a generic refusal. It is only read after the
+// account is already known to the caller (a verified password or a live
+// session), never as a way to probe another phone number.
+function user_suspension_reason(int $userId): ?string {
+    try {
+        $reason=(string)q('SELECT suspended_reason FROM users WHERE id=?',[$userId])->fetchColumn();
+        $reason=trim($reason);
+        return $reason!=='' ? $reason : null;
+    } catch (Throwable $e) {
+        app_error_log('User suspension reason failed',$e);
+        return null;
+    }
+}
+// One sentence, used by both the login refusal and the ended-session guard.
+function user_suspension_message(int $userId): string {
+    $reason=user_suspension_reason($userId);
+    $base='دسترسی این حساب توسط مدیریت پلتفرم تعلیق شده است.';
+    if ($reason!==null) return $base.' دلیل تعلیق: «'.$reason.'». برای پیگیری با پشتیبانی تماس بگیرید.';
+    return $base.' برای پیگیری با پشتیبانی تماس بگیرید.';
 }
 function require_admin(): array {
     $u=require_user();
@@ -123,7 +211,13 @@ function send_verification_code(string $phone, string $code): bool {
     curl_close($ch);
     $body=is_string($result) ? json_decode($result,true) : null;
     if ($status===200 && is_array($body) && (int)($body['status'] ?? 0)===1) return true;
-    error_log('SMS.ir verify send failed: HTTP '.$status.', status '.(is_array($body) ? (string)($body['status'] ?? 'unknown') : 'invalid-response'));
+    // The provider's answer, never the phone number or the code that was sent:
+    // this line exists to explain a delivery failure, not to record a login.
+    log_warning('auth','sms_verify','SMS.ir verify send failed',[
+        'http_status'=>$status,
+        'provider_status'=>is_array($body) ? (string)($body['status'] ?? 'unknown') : 'invalid-response',
+        'provider_message'=>is_array($body) && isset($body['message']) && is_string($body['message']) ? $body['message'] : null,
+    ]);
     return false;
 }
 function delete_account(int $userId): bool {
@@ -140,6 +234,20 @@ function delete_account(int $userId): bool {
         q('DELETE FROM darycheh_attempts WHERE user_id=?',[$userId]);
         q('DELETE FROM project_completions WHERE user_id=?',[$userId]);
         q('DELETE FROM workspace_dataset_imports WHERE owner=?',[$userId]);
+        // Spaces that hold a running job are refused above, so every open
+        // reservation here belongs to an account that is leaving; it goes with
+        // the runs it paid for instead of blocking the account deletion.
+        q('DELETE FROM workspace_usage WHERE owner_id=?',[$userId]);
+        q('DELETE FROM project_tag_links WHERE owner_id=?',[$userId]);
+        q('DELETE FROM project_tags WHERE user_id=?',[$userId]);
+        q('DELETE FROM project_notes WHERE owner_id=?',[$userId]);
+        q('DELETE FROM project_tasks WHERE owner_id=?',[$userId]);
+        q('DELETE FROM project_categories WHERE user_id=?',[$userId]);
+        q('DELETE FROM workspace_versions WHERE owner_id=? OR project_id IN (SELECT id FROM projects WHERE user_id=?)',[$userId,$userId]);
+        // The shared content of those versions belongs to the account alone, so
+        // it leaves with the rows that named it.
+        q('DELETE FROM workspace_version_blobs WHERE owner_id=?',[$userId]);
+        q('DELETE FROM workspace_terminal_sessions WHERE owner_id=? OR project_id IN (SELECT id FROM projects WHERE user_id=?)',[$userId,$userId]);
         q('DELETE FROM workspace_runs WHERE project_id IN (SELECT id FROM projects WHERE user_id=?)',[$userId]);
         q('DELETE FROM project_workspaces WHERE project_id IN (SELECT id FROM projects WHERE user_id=?)',[$userId]);
         q('DELETE FROM workspace_hub_rates WHERE owner=?',[$userId]);
@@ -148,10 +256,22 @@ function delete_account(int $userId): bool {
         q('DELETE FROM tickets WHERE user_id=?',[$userId]);
         q('DELETE FROM post_reactions WHERE user_id=? OR post_id IN (SELECT id FROM community_posts WHERE user_id=?)',[$userId,$userId]);
         q('DELETE FROM community_replies WHERE user_id=? OR post_id IN (SELECT id FROM community_posts WHERE user_id=?)',[$userId,$userId]);
+        // A post's picture is a file, not a row: collect its name before the
+        // rows go and remove the file with them, so no upload outlives its post.
+        foreach (q('SELECT image FROM community_posts WHERE user_id=? AND image<>\'\'',[$userId])->fetchAll(PDO::FETCH_COLUMN) as $image) {
+            $image=(string)$image;
+            if (preg_match('~^[a-f0-9]{32}\.(?:jpg|png|webp)$~D',$image)===1) @unlink(dirname(__DIR__).'/public/uploads/community/'.$image);
+        }
         q('DELETE FROM community_posts WHERE user_id=?',[$userId]);
+        // Gamification rows belong to the account alone: its XP ledger, its
+        // collected achievements and the read marks it left on comments.
+        foreach (['xp_transactions','user_achievements','notification_reads'] as $table) q('DELETE FROM '.$table.' WHERE user_id=?',[$userId]);
         q('DELETE FROM user_follows WHERE follower_id=? OR followed_id=?',[$userId,$userId]);
         foreach (['direct_messages','message_requests'] as $table) q('DELETE FROM '.$table.' WHERE sender_id=? OR recipient_id=?',[$userId,$userId]);
-        foreach (['payment_orders','subscriptions','enrollments','lesson_progress','activities','nova_messages','nova_usage','challenge_progress'] as $table) q('DELETE FROM '.$table.' WHERE user_id=?',[$userId]);
+        foreach (['payment_orders','subscriptions','enrollments','lesson_progress','activities','nova_messages','nova_usage','challenge_progress','course_purchases','quiz_attempts'] as $table) q('DELETE FROM '.$table.' WHERE user_id=?',[$userId]);
+        // Admin-built drafts keep their last editor only while that account
+        // exists; the draft itself belongs to the curriculum, not to the editor.
+        q('DELETE FROM darycheh_drafts WHERE updated_by=?',[$userId]);
         foreach (['otp_codes','otp_requests','leads'] as $table) q('DELETE FROM '.$table.' WHERE phone=(SELECT phone FROM users WHERE id=?)',[$userId]);
         q('UPDATE glossary_revisions SET editor_id=NULL WHERE editor_id=?',[$userId]);
         q('DELETE FROM users WHERE id=?',[$userId]);
@@ -198,8 +318,12 @@ function remember_restore(): ?int {
         return null;
     }
     $userId=(int)$row['user_id'];
-    $role=(string)(q('SELECT role FROM users WHERE id=?',[$userId])->fetchColumn() ?: '');
-    if ($role==='' || $role==='admin') { remember_revoke_all($userId); return null; }
+    $account=q('SELECT role,status,suspended_until FROM users WHERE id=?',[$userId])->fetch();
+    $role=(string)($account['role'] ?? '');
+    // A blocked account keeps its row but loses its remember-me token, so a
+    // browser that was signed in before the block cannot slide back in. A
+    // dated moderation suspension keeps the token: the member may still read.
+    if ($role==='' || $role==='admin' || user_blocked_by_suspension((array)$account)) { remember_revoke_all($userId); return null; }
     $now=time();
     $validator=bin2hex(random_bytes(32));
     q('UPDATE auth_tokens SET validator_hash=?,last_used_at=?,expires_at=? WHERE id=?',[hash('sha256',$validator),$now,$now+remember_ttl_seconds(),(int)$row['id']]);
@@ -231,6 +355,10 @@ function sms_free_registration(string $phone, string $first, string $last, strin
         q('INSERT INTO users(phone,name,password_hash,phone_verified_at,acquisition_source,acquisition_campaign) VALUES (?,?,?,NULL,?,?)',[$phone,$first.' '.$last,password_hash($password,PASSWORD_DEFAULT),acquisition_source($_SESSION['registration_source'] ?? null),acquisition_campaign($_SESSION['registration_campaign'] ?? null)]);
         $userId=(int)$db->lastInsertId();
         record_activity_event($userId,'user_registered');
+        // The initial Copper rank is written in the same transaction as the
+        // account, so a registered user never exists without a medal. An
+        // existing higher rank is never touched by this call.
+        if (function_exists('medal_initialize_user')) medal_initialize_user($userId);
         $db->commit();
     } catch (PDOException $e) {
         if ($db->inTransaction()) $db->rollBack();
@@ -297,11 +425,16 @@ function handle_auth_post(string $path): bool {
         $phoneRaw=registration_input('phone');
         $phone=$phoneRaw===null ? null : normalized_phone($phoneRaw);
         $password=registration_input('password') ?? '';
-        $u=$phone ? q('SELECT id,password_hash,phone_verified_at FROM users WHERE phone=?',[$phone])->fetch() : false;
+        $u=$phone ? q('SELECT id,password_hash,phone_verified_at,status,suspended_until FROM users WHERE phone=?',[$phone])->fetch() : false;
         $dummyHash=password_hash('invalid-account',PASSWORD_DEFAULT);
         $hash=$u && $u['password_hash']!=='' ? (string)$u['password_hash'] : $dummyHash;
         $passwordValid=password_verify($password,$hash);
         if (!$u || (SMS_VERIFICATION_ENABLED && $u['phone_verified_at']===null) || !$passwordValid) { flash('شماره موبایل یا رمز عبور صحیح نیست.','error'); redirect('login'); }
+        // The block is only revealed after the password checks out, so the
+        // login form cannot be used to discover which numbers are blocked. A
+        // dated suspension is allowed through: the member must be able to see
+        // their own status and end date.
+        if (user_blocked_by_suspension($u)) { flash(user_suspension_message((int)$u['id']),'error'); redirect('login'); }
         if (!session_regenerate_id(true)) throw new RuntimeException('Session renewal failed.');
         $_SESSION['uid']=(int)$u['id']; unset($_SESSION['admin_verified_uid']);
         record_activity_event((int)$u['id'],'user_logged_in');
@@ -341,6 +474,9 @@ function handle_auth_post(string $path): bool {
             $userId=(int)$db->lastInsertId();
             record_activity_event($userId,'user_registered');
             record_activity_event($userId,'user_verified');
+            // Initial Copper inside the verification transaction, identical to
+            // the SMS-free path; an already-higher rank is preserved.
+            if (function_exists('medal_initialize_user')) medal_initialize_user($userId);
             $db->commit();
         } catch (PDOException $e) {
             if ($db->inTransaction()) $db->rollBack();

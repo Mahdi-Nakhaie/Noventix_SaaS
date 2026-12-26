@@ -91,11 +91,12 @@ function messages_inbox(int $userId): array {
     $names=[];
     if ($threads) {
         $ids=implode(',',array_map('intval',array_keys($threads)));
-        foreach (q('SELECT id,name FROM users WHERE id IN ('.$ids.')')->fetchAll() as $user) $names[(int)$user['id']]=trim((string)$user['name']);
+        foreach (q('SELECT id,name,profile_image FROM users WHERE id IN ('.$ids.')')->fetchAll() as $user) $names[(int)$user['id']]=['name'=>trim((string)$user['name']),'image'=>(string)($user['profile_image'] ?? '')];
     }
     $list=[];
     foreach ($threads as $thread) {
-        $list[]=['peer'=>$thread['peer'],'peer_name'=>($names[$thread['peer']] ?? '')!=='' ? $names[$thread['peer']] : 'عضو Noventix','last'=>(string)$thread['last']['body'],'at'=>(string)$thread['last']['created_at'],'unread'=>$thread['unread'],'count'=>$thread['count']];
+        $identity=$names[$thread['peer']] ?? ['name'=>'','image'=>''];
+        $list[]=['peer'=>$thread['peer'],'peer_name'=>$identity['name']!=='' ? $identity['name'] : 'عضو Noventix','peer_image'=>$identity['image'],'last'=>(string)$thread['last']['body'],'at'=>(string)$thread['last']['created_at'],'unread'=>$thread['unread'],'count'=>$thread['count']];
     }
     return $list;
 }

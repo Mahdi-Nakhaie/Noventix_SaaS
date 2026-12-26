@@ -1,0 +1,517 @@
+/* ---- Account settings -----------------------------------------------------
+   The member settings page (dashboard/settings), its edit, change-password and
+   profile-image dialogs. Every rule is scoped to the member panel so the admin
+   shell, which reuses dashboard/settings for system settings, is untouched.
+   Colours and motion come from the shared --pn-* / --nv-* tokens; nothing
+   here hard-codes a palette. */
+
+/* The page is one grid: the main column holds account, profile image and
+   security, the side column holds subscription, support and legal links. */
+body.is-panel:not(.is-admin) .as-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: var(--nv-s5);
+  align-items: start;
+  inline-size: 100%;
+}
+
+body.is-panel:not(.is-admin) .as-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-s5);
+  min-inline-size: 0;
+}
+
+body.is-panel:not(.is-admin) .as-col--side { position: sticky; top: calc(var(--nv-topbar) + var(--nv-s5)); }
+
+/* --- Cards --------------------------------------------------------------- */
+body.is-panel:not(.is-admin) .as-card { padding: var(--nv-s5); }
+
+body.is-panel:not(.is-admin) .as-card__head { margin-block-end: var(--nv-s4); }
+
+/* A heading with its action beside it: the title stays on the right and the
+   button sits on the left edge of the card. */
+body.is-panel:not(.is-admin) .as-card__head--row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--nv-s3);
+}
+
+body.is-panel:not(.is-admin) .as-card__head--row h2 { margin: 0; }
+
+body.is-panel:not(.is-admin) .as-card__head h2 {
+  margin: 2px 0 0;
+  font-size:var(--text-h5-size);
+  line-height:var(--line-height-h5);
+}
+
+body.is-panel:not(.is-admin) .as-card__head p {
+  margin: var(--nv-s1) 0 0;
+  max-inline-size: 60ch;
+  color: var(--pn-muted);
+  font-size:var(--text-body-size);
+  line-height:var(--line-height-body-sm);
+}
+
+body.is-panel:not(.is-admin) .as-card__actions { margin-block-start: var(--nv-s4); }
+
+/* Card-level actions follow the same smaller reading size as the cards. */
+body.is-panel:not(.is-admin) .as-card .pp-btn {
+  min-block-size: 48px;
+  padding: 0.7rem 1.5rem;
+  font-size:var(--text-body-lg-size);
+}
+
+body.is-panel:not(.is-admin) .as-card .pp-btn--sm { min-block-size: 44px; padding: 0.55rem 1.15rem; font-size:var(--text-body-size); }
+
+/* --- Profile image card --------------------------------------------------- */
+/* The current picture sits on the right, the edit action on the left. */
+body.is-panel:not(.is-admin) .as-photo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--nv-s4);
+}
+
+body.is-panel:not(.is-admin) .as-photo__avatar { display: inline-flex; flex: none; }
+body.is-panel:not(.is-admin) .as-photo__action { display: flex; }
+
+body.is-panel:not(.is-admin) .as-avatar {
+  inline-size: 96px;
+  block-size: 96px;
+  font-size:var(--text-display-size);
+}
+
+/* Facts: a compact definition list. The stacked variant is the "اشتراک من"
+   rhythm: label on the right, value on the left, one row per fact. */
+body.is-panel:not(.is-admin) .as-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: var(--nv-s3) var(--nv-s5);
+  margin: var(--nv-s3) 0 0;
+}
+
+body.is-panel:not(.is-admin) .as-facts--stack {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  margin: 0;
+}
+
+body.is-panel:not(.is-admin) .as-facts > div { min-inline-size: 0; }
+
+body.is-panel:not(.is-admin) .as-facts--stack > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nv-s2) var(--nv-s4);
+  padding-block: var(--nv-s3);
+  border-block-end: 1px solid var(--pn-line);
+}
+
+body.is-panel:not(.is-admin) .as-facts--stack > div:last-child { border-block-end: 0; padding-block-end: 0; }
+body.is-panel:not(.is-admin) .as-facts--stack > div:first-child { padding-block-start: 0; }
+
+body.is-panel:not(.is-admin) .as-facts dt {
+  color: var(--pn-muted);
+  font-size:var(--text-body-size);
+}
+
+body.is-panel:not(.is-admin) .as-facts dd {
+  margin: 2px 0 0;
+  color: var(--pn-ink);
+  font-size:var(--text-body-lg-size);
+  font-weight:var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+body.is-panel:not(.is-admin) .as-facts--stack dd { margin: 0; text-align: end; }
+
+/* --- Forms --------------------------------------------------------------- */
+body.is-panel:not(.is-admin) .as-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-s4);
+}
+
+body.is-panel:not(.is-admin) .as-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--nv-s2);
+}
+
+body.is-panel:not(.is-admin) .as-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+body.is-panel:not(.is-admin) .as-field > span {
+  color: var(--pn-ink);
+  font-size:var(--text-body-lg-size);
+  font-weight:var(--font-weight-semibold);
+}
+
+body.is-panel:not(.is-admin) .as-field > small {
+  color: var(--pn-muted);
+  font-size:var(--text-body-size);
+  line-height:var(--line-height-body-sm);
+}
+
+body.is-panel:not(.is-admin) .as-form__message {
+  margin: 0;
+  padding: var(--nv-s3) var(--nv-s4);
+  border-radius: var(--nv-r-md);
+  border: 1px solid var(--nv-info-line);
+  background: var(--nv-info-soft);
+  color: var(--nv-info);
+  font-size:var(--text-body-size);
+  line-height:var(--line-height-body-sm);
+}
+
+body.is-panel:not(.is-admin) .as-form__message[hidden] { display: none; }
+body.is-panel:not(.is-admin) .as-form__message[data-tone="error"] { border-color: var(--nv-danger-line); background: var(--nv-danger-soft); color: var(--nv-danger); }
+body.is-panel:not(.is-admin) .as-form__message[data-tone="success"] { border-color: var(--nv-success-line); background: var(--nv-success-soft); color: var(--nv-success); }
+
+/* --- Link lists (support, legal) ----------------------------------------- */
+body.is-panel:not(.is-admin) .as-links { display: flex; flex-direction: column; gap: var(--nv-s2); }
+
+body.is-panel:not(.is-admin) .as-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nv-s3);
+  min-block-size: var(--nv-touch);
+  padding: var(--nv-s3) var(--nv-s4);
+  border: 1px solid var(--pn-line);
+  border-radius: var(--nv-r-md);
+  background: var(--nv-surface-2);
+  color: var(--pn-ink);
+  font-size:var(--text-body-lg-size);
+  font-weight:var(--font-weight-semibold);
+  text-decoration: none;
+  transition: border-color var(--pn-mo-hover) var(--pn-mo-ease), background-color var(--pn-mo-hover) var(--pn-mo-ease), color var(--pn-mo-hover) var(--pn-mo-ease);
+}
+
+body.is-panel:not(.is-admin) .as-link::after {
+  content: "←";
+  color: var(--pn-muted);
+  font-weight:var(--font-weight-regular);
+  transition: transform var(--pn-mo-hover) var(--pn-mo-ease), color var(--pn-mo-hover) var(--pn-mo-ease);
+}
+
+/* In RTL the row reads right-to-left, so the arrow points left (forward). */
+body.is-panel:not(.is-admin) .as-link:hover {
+  border-color: var(--nv-purple-line);
+  background: var(--pn-brand-soft);
+  color: var(--pn-brand);
+}
+
+body.is-panel:not(.is-admin) .as-link:hover::after { transform: translateX(-3px); color: var(--pn-brand); }
+body.is-panel:not(.is-admin) .as-link:focus-visible { outline: 2px solid var(--pn-brand); outline-offset: 2px; }
+
+/* The security card's one action is a button that looks like the link rows:
+   lock icon and text on the right, no forward arrow. */
+body.is-panel:not(.is-admin) .as-link--button {
+  inline-size: 100%;
+  justify-content: flex-start;
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+body.is-panel:not(.is-admin) .as-link--button::after { content: none; }
+body.is-panel:not(.is-admin) .as-link--button svg { flex: none; color: var(--pn-brand); }
+body.is-panel:not(.is-admin) .as-link--button:hover svg { color: inherit; }
+
+body.is-panel:not(.is-admin) .as-note {
+  margin: var(--nv-s3) 0 0;
+  color: var(--pn-muted);
+  font-size:var(--text-body-size);
+  line-height:var(--line-height-body);
+}
+
+/* --- Danger card (delete the account) ------------------------------------ */
+body.is-panel:not(.is-admin) .as-card--danger { border-color: var(--nv-danger-line); }
+body.is-panel:not(.is-admin) .as-card--danger .as-card__head h2 { color: var(--nv-danger); }
+
+body.is-panel:not(.is-admin) .as-btn--danger-outline {
+  border-color: var(--nv-danger-line);
+  background: var(--nv-surface-1);
+  color: var(--nv-danger);
+}
+body.is-panel:not(.is-admin) .as-btn--danger-outline:hover { background: var(--nv-danger-soft); border-color: var(--nv-danger); color: var(--nv-danger); }
+
+body.is-panel:not(.is-admin) .as-btn--danger-solid { background: var(--nv-danger); color: #fff; }
+body.is-panel:not(.is-admin) .as-btn--danger-solid:hover { background: var(--nv-danger); filter: brightness(0.94); color: #fff; }
+
+/* --- Edit-account and change-password dialogs ---------------------------- */
+body.is-panel:not(.is-admin) .as-edit { gap: var(--nv-s5); }
+
+body.is-panel:not(.is-admin) .as-edit__row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--nv-s4);
+}
+
+body.is-panel:not(.is-admin) .as-password-modal { width: min(560px, calc(100vw - 2rem)); }
+
+body.is-panel:not(.is-admin) .as-modal[open] .pp-modal__body,
+body.is-panel:not(.is-admin) .as-password-modal[open] .pp-modal__body { overscroll-behavior: contain; }
+
+body.is-panel:not(.is-admin) .as-modal :is(.nv-input, .nv-textarea)[aria-invalid="true"],
+body.is-panel:not(.is-admin) .as-password-modal .nv-input[aria-invalid="true"] { border-color: var(--nv-danger); }
+
+/* --- Profile-image editor ------------------------------------------------ */
+body.is-panel:not(.is-admin) .as-image-modal { width: min(760px, calc(100vw - 2rem)); }
+
+body.is-panel:not(.is-admin) .as-editor { gap: var(--nv-s4); }
+
+body.is-panel:not(.is-admin) .as-editor__pick {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-s3);
+  padding: var(--nv-s4);
+  border: 1.5px dashed var(--nv-purple-line);
+  border-radius: var(--nv-r-lg);
+  background: var(--pn-brand-soft);
+  color: var(--pn-ink);
+  cursor: pointer;
+  transition: border-color var(--pn-mo-hover) var(--pn-mo-ease), background-color var(--pn-mo-hover) var(--pn-mo-ease);
+}
+
+body.is-panel:not(.is-admin) .as-editor__pick:hover { border-color: var(--pn-brand); }
+body.is-panel:not(.is-admin) .as-editor__pick svg { flex: none; color: var(--pn-brand); }
+body.is-panel:not(.is-admin) .as-editor__pick span { display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; }
+body.is-panel:not(.is-admin) .as-editor__pick strong { font-size:var(--text-body-lg-size); font-weight:var(--font-weight-bold); }
+body.is-panel:not(.is-admin) .as-editor__pick small { color: var(--pn-muted); font-size:var(--text-body-size); line-height:var(--line-height-body-sm); }
+
+body.is-panel:not(.is-admin) .as-editor__pick:focus-within { outline: 2px solid var(--pn-brand); outline-offset: 2px; }
+
+body.is-panel:not(.is-admin) .as-editor__work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 17rem;
+  gap: var(--nv-s5);
+  align-items: start;
+}
+
+body.is-panel:not(.is-admin) .as-editor__work[hidden] { display: none; }
+
+/* The crop viewport: a square stage whose visible centre is the circle the
+   ring draws. The canvas paints the image with its current pan, zoom and
+   rotation; the ring and the dimmed corners are pure CSS so they never scale
+   with the picture. */
+body.is-panel:not(.is-admin) .as-editor__crop {
+  position: relative;
+  inline-size: 100%;
+  max-inline-size: 420px;
+  aspect-ratio: 1;
+  justify-self: center;
+  overflow: hidden;
+  border-radius: var(--nv-r-lg);
+  background: var(--nv-surface-3);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+body.is-panel:not(.is-admin) .as-editor__crop.is-dragging { cursor: grabbing; }
+body.is-panel:not(.is-admin) .as-editor__crop:focus-visible { outline: 2px solid var(--pn-brand); outline-offset: 2px; }
+
+body.is-panel:not(.is-admin) .as-editor__crop canvas {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+/* Dim outside the circle. The radial gradient is transparent inside the
+   circle and dark outside it, so the round crop reads immediately. */
+body.is-panel:not(.is-admin) .as-editor__ring {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: radial-gradient(circle at center, transparent 0 calc(50% - 1.5px), rgb(8 5 14 / 0.62) calc(50% - 0.5px) 100%);
+}
+
+body.is-panel:not(.is-admin) .as-editor__ring::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.9);
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+body.is-panel:not(.is-admin) .as-editor__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-s4);
+  min-inline-size: 0;
+}
+
+body.is-panel:not(.is-admin) .as-editor__preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--nv-s2);
+  padding: var(--nv-s4);
+  border: 1px solid var(--pn-line);
+  border-radius: var(--nv-r-lg);
+  background: var(--nv-surface-2);
+}
+
+body.is-panel:not(.is-admin) .as-editor__preview span { color: var(--pn-muted); font-size:var(--text-body-size); }
+
+body.is-panel:not(.is-admin) .as-editor__preview canvas {
+  inline-size: 96px;
+  block-size: 96px;
+  border-radius: 50%;
+  background: var(--nv-surface-3);
+  box-shadow: 0 0 0 1px var(--pn-line);
+}
+
+body.is-panel:not(.is-admin) .as-editor__controls { display: flex; flex-direction: column; gap: var(--nv-s3); }
+
+body.is-panel:not(.is-admin) .as-zoom { display: flex; flex-direction: column; gap: 6px; }
+body.is-panel:not(.is-admin) .as-zoom > label { color: var(--pn-ink); font-size:var(--text-body-size); font-weight:var(--font-weight-semibold); }
+
+body.is-panel:not(.is-admin) .as-zoom__row { display: flex; align-items: center; gap: var(--nv-s2); }
+
+body.is-panel:not(.is-admin) .as-zoom input[type="range"] {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  inline-size: 100%;
+  accent-color: var(--pn-brand);
+  cursor: pointer;
+}
+
+body.is-panel:not(.is-admin) .as-tool {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  padding: 0;
+  border: 1px solid var(--pn-line);
+  border-radius: var(--nv-r-md);
+  background: var(--nv-surface-1);
+  color: var(--pn-ink);
+  font-size:var(--text-h4-size);
+  font-weight:var(--font-weight-bold);
+  line-height:1;
+  cursor: pointer;
+  transition: border-color var(--pn-mo-hover) var(--pn-mo-ease), background-color var(--pn-mo-hover) var(--pn-mo-ease), color var(--pn-mo-hover) var(--pn-mo-ease);
+}
+
+body.is-panel:not(.is-admin) .as-tool:hover { border-color: var(--nv-purple-line); background: var(--pn-brand-soft); color: var(--pn-brand); }
+body.is-panel:not(.is-admin) .as-tool:focus-visible { outline: 2px solid var(--pn-brand); outline-offset: 2px; }
+body.is-panel:not(.is-admin) .as-tool:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Rotate and reset stack full width, one above the other, with the same
+   rhythm as the rest of the editor column. */
+body.is-panel:not(.is-admin) .as-editor__tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--nv-s2);
+}
+
+body.is-panel:not(.is-admin) .as-editor__tools .pp-btn {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 44px;
+  padding-inline: 0.5rem;
+  gap: 6px;
+  font-size:var(--text-body-lg-size);
+  white-space: nowrap;
+}
+
+body.is-panel:not(.is-admin) .as-editor__tools .pp-btn svg { flex: none; inline-size: 16px; block-size: 16px; }
+
+body.is-panel:not(.is-admin) .as-editor__foot { flex-wrap: wrap; }
+body.is-panel:not(.is-admin) .as-editor__spacer { flex: 1 1 auto; }
+
+/* "Remove picture" is destructive, so it reads in the danger colour without
+   filling the whole footer with red. */
+body.is-panel:not(.is-admin) .as-btn--danger { color: var(--nv-danger); border-color: var(--nv-danger-line); }
+body.is-panel:not(.is-admin) .as-btn--danger:hover { background: var(--nv-danger-soft); border-color: var(--nv-danger); color: var(--nv-danger); }
+body.is-panel:not(.is-admin) .as-btn--danger:disabled { opacity: 0.5; }
+
+body.is-panel:not(.is-admin) .as-visually-hidden {
+  position: absolute !important;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* --- Responsive ---------------------------------------------------------- */
+@media (max-width: 1080px) {
+  body.is-panel:not(.is-admin) .as-page { grid-template-columns: minmax(0, 1fr); }
+  body.is-panel:not(.is-admin) .as-col--side { position: static; }
+}
+
+@media (max-width: 720px) {
+  body.is-panel:not(.is-admin) .as-card { padding: var(--nv-s4); }
+
+  body.is-panel:not(.is-admin) .as-avatar { inline-size: 76px; block-size: 76px; font-size:var(--text-h2-size); }
+
+  body.is-panel:not(.is-admin) .as-photo { flex-wrap: nowrap; align-items: flex-start; }
+  body.is-panel:not(.is-admin) .as-photo__action { flex: 1 1 auto; min-inline-size: 0; }
+  body.is-panel:not(.is-admin) .as-photo__action .pp-btn { inline-size: 100%; justify-content: center; }
+
+  /* On a phone the label and its value still sit opposite each other: the
+     label on the right, the value on the left, wrapping only when the value
+     is long. */
+  body.is-panel:not(.is-admin) .as-facts--stack > div { flex-direction: row; flex-wrap: nowrap; align-items: baseline; justify-content: space-between; gap: 0.4rem 0.75rem; }
+  body.is-panel:not(.is-admin) .as-facts--stack dt { flex: none; }
+  body.is-panel:not(.is-admin) .as-facts--stack dd { text-align: end; }
+
+  body.is-panel:not(.is-admin) .as-form__actions .pp-btn { inline-size: 100%; justify-content: center; }
+
+  body.is-panel:not(.is-admin) .as-edit__row { grid-template-columns: minmax(0, 1fr); }
+
+  /* Dialogs become bottom sheets on a phone: the editor's two columns stack,
+     and the footer buttons share the width evenly. */
+  body.is-panel:not(.is-admin) .as-modal,
+  body.is-panel:not(.is-admin) .as-password-modal,
+  body.is-panel:not(.is-admin) .as-image-modal {
+    inline-size: 100vw;
+    max-inline-size: 100vw;
+    max-block-size: 92dvh;
+    margin: auto 0 0;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  body.is-panel:not(.is-admin) .as-modal .pp-modal__panel,
+  body.is-panel:not(.is-admin) .as-password-modal .pp-modal__panel,
+  body.is-panel:not(.is-admin) .as-image-modal .pp-modal__panel {
+    max-block-size: 92dvh;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  body.is-panel:not(.is-admin) .as-editor__work { grid-template-columns: minmax(0, 1fr); }
+  body.is-panel:not(.is-admin) .as-editor__side { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  body.is-panel:not(.is-admin) .as-editor__controls { flex: 1 1 12rem; }
+  body.is-panel:not(.is-admin) .as-editor__foot .pp-btn { flex: 1 1 auto; justify-content: center; }
+  body.is-panel:not(.is-admin) .as-editor__spacer { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.is-panel:not(.is-admin) .as-link,
+  body.is-panel:not(.is-admin) .as-link::after,
+  body.is-panel:not(.is-admin) .as-editor__pick,
+  body.is-panel:not(.is-admin) .as-tool { transition: none; }
+}

@@ -25,10 +25,41 @@ class CoreSchemaTest(unittest.TestCase):
         self.assertTrue({"users", "courses", "lessons", "lesson_quizzes"} <= tables(SQLITE_SCHEMA))
         self.assertTrue({'workspace_templates', 'project_workspaces', 'workspace_runs', 'workspace_dataset_imports', 'workspace_hub_rates'} <= tables(SQLITE_SCHEMA))
         self.assertIn('project_completions', tables(SQLITE_SCHEMA))
+        self.assertTrue({'xp_transactions', 'user_achievements', 'notification_reads'} <= tables(SQLITE_SCHEMA))
         self.assertTrue({'direct_messages', 'message_requests'} <= tables(SQLITE_SCHEMA))
         self.assertIn('auth_tokens', tables(SQLITE_SCHEMA))
         self.assertTrue({'course_purchases', 'project_access', 'entitlement_settings'} <= tables(SQLITE_SCHEMA))
-        self.assertEqual(len(tables(SQLITE_SCHEMA)), 39)
+        # The gamification event engine (task 02): the fact table and its audit
+        # trail. Rejected events are audited, never stored as facts.
+        self.assertTrue({'gamification_events', 'gamification_audit_logs'} <= tables(SQLITE_SCHEMA))
+        # Task 03: the reward configuration, the level formula version and the
+        # level history the XP domain reads and writes.
+        self.assertTrue({'gamification_config', 'reward_rules', 'xp_level_history'} <= tables(SQLITE_SCHEMA))
+        # Task 05: the automatic Skill Medal engine's policy, evidence, score,
+        # score-change and promotion-read tables.
+        self.assertTrue({'medal_evaluation_policies', 'medal_evidence', 'medal_skill_scores', 'medal_score_changes', 'medal_promotion_reads'} <= tables(SQLITE_SCHEMA))
+        # Every table the schema declares, counted in both engines above.
+        self.assertEqual(len(tables(SQLITE_SCHEMA)), 70)
+
+    def test_schema_applies_to_a_database_with_the_old_xp_table(self):
+        # The base schema is executed on every connection. On an existing
+        # database CREATE TABLE IF NOT EXISTS is a no-op, so a statement in the
+        # schema that references a column the old table lacks throws — and a
+        # throw inside db() is an outage. This reproduces the real regression:
+        # an index on xp_transactions(event_id) declared beside the table.
+        old_table = "CREATE TABLE IF NOT EXISTS xp_transactions (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, source TEXT NOT NULL CHECK(source IN ('project','achievement')), source_key TEXT NOT NULL, amount INTEGER NOT NULL, label TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(user_id,source,source_key), FOREIGN KEY(user_id) REFERENCES users(id));"
+        new_block = re.search(r"CREATE TABLE IF NOT EXISTS xp_transactions \(.*?\);\n", SQLITE_SCHEMA, re.S).group(0)
+        legacy = sqlite3.connect(":memory:")
+        try:
+            legacy.execute('PRAGMA foreign_keys=ON')
+            legacy.executescript(SQLITE_SCHEMA.replace(new_block, old_table + "\n"))
+            legacy.execute("INSERT INTO users(phone) VALUES ('09120000000')")
+            legacy.execute("INSERT INTO xp_transactions(user_id,source,source_key,amount) VALUES (1,'project','k',50)")
+            self.assertEqual({row[1] for row in legacy.execute('PRAGMA table_info(xp_transactions)')} & {'event_id','rule_id'}, set())
+            legacy.executescript(SQLITE_SCHEMA)
+            self.assertEqual(legacy.execute('SELECT SUM(amount) FROM xp_transactions').fetchone(), (50,))
+        finally:
+            legacy.close()
 
     def test_quiz_schema_links_each_lesson_to_one_valid_threshold(self):
         self.db.execute("INSERT INTO courses(slug,title,description) VALUES ('main','Main','')")

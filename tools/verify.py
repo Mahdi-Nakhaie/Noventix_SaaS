@@ -97,7 +97,7 @@ for page in pages:
             failures.append(f"{page.relative_to(SITE)}: <pre> without dir=ltr")
 
 # assets actually copied
-for name in ("style.css", "app.js", "demo.js", "logo.png", "nova.png", "favicon.png", "vazirmatn.ttf"):
+for name in ("typography.css", "style.css", "app.js", "demo.js", "logo.png", "nova.png", "favicon.png", "vazirmatn.ttf"):
     if not (SITE / "assets" / name).exists():
         failures.append(f"assets/{name} missing from build")
 
@@ -112,7 +112,7 @@ if "NOVENTIX_SEED" not in index or "NOVENTIX_BASE" not in index:
     failures.append("index.html: seed payload missing")
 if 'class="is-panel"' not in (SITE / "panel" / "student" / "index.html").read_text(encoding="utf-8"):
     failures.append("student panel lacks layout class")
-if "url(vazirmatn.ttf)" not in (SITE / "assets" / "style.css").read_text(encoding="utf-8"):
+if "url(Estedad-Regular.ttf)" not in (SITE / "assets" / "typography.css").read_text(encoding="utf-8"):
     failures.append("font URL must be relative to stylesheet")
 
 if failures:

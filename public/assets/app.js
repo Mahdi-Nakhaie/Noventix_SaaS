@@ -241,4 +241,46 @@
     });
   }
 
+  /* The header is one row on a wide screen and two on a medium one, so the
+     flash is placed from the measured height rather than a fixed offset. */
+  (function () {
+    var header = document.querySelector(".site-header");
+    if (!header) return;
+    function place() {
+      var height = Math.round(header.getBoundingClientRect().height);
+      if (height > 0) document.documentElement.style.setProperty("--site-header-h", height + "px");
+    }
+    place();
+    window.addEventListener("resize", place, { passive: true });
+  })();
+
+  /* The public-page flash: it leaves on its own after a few seconds and can be
+     closed by hand. Hovering or focusing it pauses the countdown, so a reader
+     who is looking at the message keeps it. */
+  (function () {
+    var flash = document.querySelector("[data-site-flash] .notice");
+    if (!flash) return;
+    var timer = null;
+    function dismiss() {
+      if (flash.classList.contains("is-leaving")) return;
+      window.clearTimeout(timer);
+      flash.classList.add("is-leaving");
+      window.setTimeout(function () {
+        var host = flash.parentNode;
+        if (host) host.remove();
+      }, 200);
+    }
+    function arm() {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(dismiss, 5000);
+    }
+    flash.addEventListener("mouseenter", function () { window.clearTimeout(timer); });
+    flash.addEventListener("focusin", function () { window.clearTimeout(timer); });
+    flash.addEventListener("mouseleave", arm);
+    flash.addEventListener("focusout", arm);
+    var close = flash.querySelector("[data-site-flash-close]");
+    if (close) close.addEventListener("click", dismiss);
+    arm();
+  })();
+
 })();
