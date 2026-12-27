@@ -678,3 +678,110 @@ Rollback readiness:
 - Code-only rollback: restore the five files listed above from
   `/var/backups/noventix/task-01b-20261227144656/replaced/`. No migration was
   applied, so no database restore is needed.
+
+## 2026-12-27 — Task 02 — Noventix Business landing page (`/business`)
+
+Commit: `afdfde5` — "Build the Noventix Business landing page at /business with
+interactive sections" (branch `dev`). Documentation commit for this entry: the
+commit that added this section to `docs/PROJECT_CHANGELOG.md`.
+
+Status at the time of this entry: implemented, tested and committed on `dev`.
+Merge into `main` and production deployment are **not** performed yet; the task
+requires explicit approval before merging to `main` and deploying.
+
+Added:
+
+- `src/business_views.php` — `page_business()` renders the dedicated B2B landing
+  page in ten sections, in this order:
+  1. Hero (`.bz-hero`, split layout): `h1` with the message «آموزش کارکنان را از
+     مطالعه به اجرا و ارزیابی عملی برسانید», a supporting paragraph, two CTAs
+     (`شروع مسیر سازمانی` → `/contact`, `مشاهده تجربه محصول` → `#journey`) and
+     a product composition built from the organisation learning-path preview:
+     a mock frame (`role="img"` with an aria-label describing the sample data)
+     holding the four-session path list (done / current / locked) and a side
+     panel with the unlocking rule and three facts.
+  2. The problem (`#problem`, tinted): four tab buttons (`data-biz-tab`) with a
+     matching detail panel (`role="tabpanel"`, `data-biz-panel`) — training
+     without practice, the gap between learning and execution, no clear manager
+     view and scattered training/assessment.
+  3. Learning journey (`#journey`): a five-step connected path (`ol` with step
+     buttons) beside a large independent content panel; step content describes
+     the real product flow (define the path, learn, staged exercises, run code,
+     assess and view progress).
+  4. Manager / employee perspective switcher (`#perspective`, tinted): two role
+     tabs switch both a faithful product preview and the explanatory panel.
+  5. Practical learning preview (`#learning`): a lesson interface with
+     Lesson / Practice / Execution / Evaluation selectable stages; explicitly
+     marked as a preview that takes no input.
+  6. Cloud workspace showcase (`#workspace`, dark): a large workspace mockup
+     (icon rail, file tree, editor, runner/output) with four selectable regions
+     that describe each part.
+  7. Organisational progress dashboard (`#progress`): a single dashboard
+     composition (summary, activity, exercises, assessments, a progress chart)
+     labelled `دادهٔ نمونه · Demo`.
+  8. Free vs Pro comparison (`#plans`, tinted): a comparison table built from
+     the real `plan_limits` / `PLANS` definitions with a caption and a
+     keyboard-scrollable region; links go to `/courses#plans` and `/contact`.
+  9. FAQ (`#faq`): `<details>` accordion plus matching `FAQPage` JSON-LD.
+  10. Final conversion (`#start`, dark): closing composition with
+      `شروع مسیر سازمانی` → `/contact` and `مشاهدهٔ دوره‌ها` → `/courses`.
+- `public/assets/business.css` — page styles built only on existing design
+  tokens (no new tokens, no `!important`), RTL, breakpoints at 1023px, 780px
+  and 560px, and a `prefers-reduced-motion` block. The workspace IDE grid uses
+  fixed tracks (`2.8rem`, `11rem`) that collapse to `0` at 560px.
+- `public/assets/business.js` — ARIA tablists (roving `tabindex`, Arrow /
+  Home / End keys), `IntersectionObserver` scroll reveal and the workspace
+  region highlight, all scoped to the `.biz` root; without JS the first tab and
+  panel stay visible.
+- `tools/tests/tests-business-page.php` — 106 assertions covering the sections,
+  tablists, real plan rows, honest demo/preview labels, route and asset wiring,
+  SEO/sitemap/noindex, navigation and breadcrumb entries, and design-token
+  hygiene. Registered in `tools/tests/run.sh` as
+  `"business-page|tests-business-page.php|BUSINESS_DB"`.
+
+Modified:
+
+- `src/router.php` — new `business` route rendering `page_business()`.
+- `src/app.php` — requires `src/business_views.php`.
+- `src/views.php` — `business` loads `landing.css` plus `business.css` and
+  `business.js` (cache-busted by file mtime); the header and mobile nav entry
+  «سازمانی» now points at the `business` route instead of the home page's
+  `#business` anchor. The home page `#business` section itself is unchanged.
+- `src/seo.php` — `business` added to `seo_public_path()` (indexable) and
+  `seo_routes()` (sitemap).
+- `src/breadcrumbs.php` — `business` breadcrumb trail (`Noventix Business`).
+- `tools/tests/tests-landing-sections.php` — header assertions updated for the
+  route move (`'business'=>'سازمانی'` in both nav arrays, no `#business` entry).
+
+Design system:
+
+- No new design tokens, no parallel component system and no new dependency.
+  The page reuses `landing.css` primitives (`.lp__section`, `.lp__btn`,
+  `.lp__container`, `.lp__head`, `.lp__title`, `.lp__lede`) and existing
+  colour, typography, spacing and radius tokens.
+
+Backend / database:
+
+- No backend endpoint, schema or migration changes. The page reads only the
+  existing plan helpers; no B2B data is queried for the public preview.
+
+Verification:
+
+- `php -l` on the server for `src/business_views.php`, `src/app.php`,
+  `src/router.php`, `src/views.php`, `src/seo.php`, `src/breadcrumbs.php`,
+  `tools/tests/tests-business-page.php` and
+  `tools/tests/tests-landing-sections.php`: no syntax errors;
+  `node --check public/assets/business.js` passes.
+- `tools/tests/run.sh business-page landing-sections` (throwaway database,
+  staging copy on the server): `business-page` 126 passed / 0 failed,
+  `landing-sections` 35 passed / 0 failed; both suites passed.
+- No browser-based visual verification or screenshot review was performed in
+  this environment (browser automation is not available here); the visual QA
+  step of the task still needs to be done in a browser.
+
+Known limitations:
+
+- Organisation sign-up/purchase flow and the pricing calculator do not exist
+  yet (Task 03 / Task 04); CTAs point to `/contact` and `/courses#plans`.
+- Visual QA (desktop 1440px, tablet 768px, mobile 390px screenshots) not
+  performed.
