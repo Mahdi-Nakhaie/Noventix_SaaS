@@ -377,3 +377,109 @@ Known limitations (unchanged from the task entry):
   optionally `INVITATION_SMS_PARAMETER`); email delivery is `not_configured`.
 - Expiration state is persisted lazily on read/write; there is no scheduler.
 - No frontend for teams, invitations, dashboards or checkout in this phase.
+
+## 2026-12-27 — Task 01 — B2B website integration (navigation and home page section)
+
+Commit: `6acb4a9` — "Integrate the B2B «سازمانی» entry into the header nav and the
+home page section" (branch `dev`). Documentation commit for this entry: the commit
+that added this section to `docs/PROJECT_CHANGELOG.md`.
+
+Status at the time of this entry: implemented, tested and committed on `dev`.
+Merge into `main` and production deployment are recorded in the separate
+deployment record entry appended after they were executed (append-only history).
+
+Added:
+
+- Main navigation entry «سازمانی» in both header arrays (`$mainNav` and
+  `$mobileNav`) in `src/views.php`, placed after «دوره‌ها» and before
+  «مقاله‌ها». It links to the home page anchor `#business` (`/#business`); no
+  new route and no new router was added. Every existing navigation entry is
+  unchanged.
+- Home page section `#business` in `page_landing()` (after the projects section
+  and before the testimonials): section label «راهکار سازمانی», an `h2.lp__title`
+  with `id="lp-business-title"`, a short paragraph, four benefit points grounded
+  in built capabilities (structured lesson paths, interactive exercises and
+  practical projects, organization-level management of members/teams/roles,
+  progress tracking based on real projects and lesson exams), one primary CTA
+  «آشنایی با راهکار سازمانی» linking to the existing `/contact` route, and a
+  side panel composed of the existing `.lp-mini` / `.lp-timeline` / `.pill`
+  primitives. No AI Tutor, AI Debugger, Revit/AutoCAD or other unimplemented
+  capability is claimed.
+- Styles `.lp-org*` in `public/assets/landing.css` built only from existing
+  tokens (`--brand`, `--brand-line`, `--brand-soft`, `--gold`, `--ink`,
+  `--ink-2`, `--text-body-size`, `--text-body-lg-size`, `--line-height-body`,
+  `--line-height-h6`, `--font-weight-bold`, `--letter-spacing-normal`). The
+  anchor carries `scroll-margin-block-start` so it clears the sticky header.
+  Responsive rules reuse the existing 960px and 640px breakpoints.
+
+Modified:
+
+- `src/views.php` — asset versions bumped: `landing.css?v=29` and
+  `header.css?v=11`.
+- `public/assets/header.css` — within the existing 1181–1640px media query the
+  nav gap and link padding are slightly tightened so eight nav entries plus the
+  action buttons keep their grid columns.
+- `tools/tests/tests-landing-sections.php` — stylesheet version expectation
+  updated and twelve assertions added for the navigation entry, the `#business`
+  section, the CTA target, the benefit count, the absence of unimplemented
+  claims, the anchor offset and the 960px stacking rule.
+
+Design system:
+
+- No new tokens, no parallel token set and no new navigation/button/card
+  component. The section label reuses the existing `.lp-diff__kicker` class.
+  The CTA reuses `.lp__btn--primary`.
+
+Database:
+
+- None. No migration was added or changed.
+
+Frontend and routing:
+
+- No new route, no router change. The `#business` anchor is rendered on `/`
+  only; the nav entry resolves to `/#business`. The CTA resolves to `/contact`,
+  which is an existing public route.
+
+Security:
+
+- No authentication or API behavior changed. No internal API endpoint is linked
+  from the public navigation. The section uses escaped output (`h()`) for every
+  dynamic string.
+
+Tests actually run (staging copy on the server, 2026-12-27):
+
+- `php -l src/views.php` and `php -l tools/tests/tests-landing-sections.php` →
+  no syntax errors.
+- `bash tools/tests/run.sh landing-sections` → 32 passed, 0 failed.
+- `bash tools/tests/run.sh responsive` → 692 passed, 0 failed.
+- `bash tools/tests/run.sh cart-checkout` → 55 passed, 0 failed.
+- `bash tools/tests/run.sh b2b-backend` → passed (run before the final class
+  cleanup; the cleanup touched only landing section styles and markup).
+- `courses-page` → 1 pre-existing failure unrelated to this task: the test
+  expects `font-size: 1rem` on `.courses-featured__all.lp__btn`, while both the
+  previous release and production use `var(--text-body-lg-size)`. Not changed
+  here.
+
+Verification limits:
+
+- No browser-based visual verification was performed (browser automation is not
+  available). Responsive, markup and cascade checks are static/PHP-driven, plus
+  HTTP responses after deployment.
+
+Deployment:
+
+- See the "Task 01 deployment record (Production)" entry below.
+
+Known limitations:
+
+- The dedicated Business landing page is Task 02; the navigation entry and CTA
+  currently point at the home page anchor and the contact page.
+- Organization signup, pricing, dashboard and employee-management UI do not
+  exist yet and are not referenced by the section.
+- The invitation backend added in Task 00-C is untouched by this task.
+
+Rollback considerations:
+
+- Front-end only: restore `src/views.php`, `public/assets/landing.css` and
+  `public/assets/header.css` from the previous release. No database change and
+  no migration to roll back.

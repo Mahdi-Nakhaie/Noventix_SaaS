@@ -1630,6 +1630,82 @@
 .lp-compare__no { color: var(--muted); }
 
 /* ==========================================================================
+   8b. Business (B2B) entry — the organization side of the same product.
+   The header's «سازمانی» entry lands on #business until Task 02 adds the
+   dedicated Business page. Reuses the landing's mini-panel primitives.
+   ========================================================================== */
+.lp-org {
+  scroll-margin-block-start: calc(var(--site-header-h, 72px) + 1rem);
+}
+
+.lp-org__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  gap: clamp(2rem, 5vw, 4rem);
+  align-items: center;
+}
+
+.lp-org__copy { min-width: 0; }
+
+.lp-org__perks {
+  list-style: none;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.95rem;
+}
+
+.lp-org__perk {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+}
+
+.lp-org__perk > div { min-width: 0; }
+
+.lp-org__mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 50%;
+  border: 1px solid var(--brand-line);
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: var(--text-body-size);
+  line-height: 1;
+}
+
+.lp-org__perk strong {
+  display: block;
+  font-size: var(--text-body-lg-size);
+  line-height: var(--line-height-h6);
+  color: var(--ink);
+}
+
+.lp-org__perk p {
+  margin: 0.15rem 0 0;
+  font-size: var(--text-body-size);
+  line-height: var(--line-height-body);
+  color: var(--ink-2);
+  max-width: 48ch;
+}
+
+.lp-org__actions { margin-block-start: 1.7rem; }
+
+.lp-org__card { min-width: 0; }
+
+.lp-org__roles {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.9rem 0 0;
+  padding: 0;
+}
+
+/* ==========================================================================
    9. Final CTA band
    ========================================================================== */
 .lp-cta {
@@ -1723,6 +1799,10 @@
   .lp-pricing__grid {
     grid-template-columns: minmax(0, 1fr);
   }
+  .lp-org__grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.8rem;
+  }
 }
 
 @media (max-width: 640px) {
@@ -1750,6 +1830,7 @@
   .lp-faq__body { padding: 0.1rem 1.15rem 1.2rem; font-size:var(--text-body-lg-size); }
   .lp-cta { padding: 2rem 1.5rem; }
   .lp-cta__actions .lp__btn { width: 100%; }
+  .lp-org__actions .lp__btn { width: 100%; }
   .lp-trust__text { font-size:var(--text-body-lg-size); }
   .lp-trust__disc { width: 2.6rem; height: 2.6rem; font-size:var(--text-body-lg-size); }
   .lp-disc { padding: 2.9rem 1.25rem 1.35rem; }

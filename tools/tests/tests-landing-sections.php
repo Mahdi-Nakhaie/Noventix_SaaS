@@ -84,7 +84,28 @@ echo "\nthe desktop measure is a little wider\n";
     ok(preg_match('~\.cc-grid--home \{[^}]*minmax\(280px, 420px\)~',$css)===1,'and each card may grow to 420px');
     ok(preg_match('~\.lp-pricing__grid \{[^}]*max-width: 1100px~',$css)===1,'the plan cards span 1100px');
     ok(preg_match('~\.lp-pricing__grid \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)~',$css)===1,'and stay two across');
-    ok(str_contains($views,'landing.css?v=28'),'the stylesheet version was bumped for the home page');
+    ok(str_contains($views,'landing.css?v=29'),'the stylesheet version was bumped for the home page');
+}
+
+echo "\nthe business entry is in the header and on the home page\n";
+{
+    // Task 01: the shared header carries «سازمانی» for desktop and the mobile
+    // menu, pointing at the home page's #business anchor (no new route yet).
+    ok(substr_count($views,"'#business'=>'سازمانی'")===2,'«سازمانی» is in both header nav arrays');
+    ok(!str_contains($views,"'business'=>'سازمانی'"),'no separate business route is declared');
+
+    $start=strpos($html,'id="business"');
+    ok($start!==false,'the #business section is rendered on the home page');
+    $section=substr($html,(int)$start,6000);
+    ok(str_contains($section,'aria-labelledby="lp-business-title"'),'the section is labelled by its heading');
+    ok(preg_match('~<h2 class="lp__title" id="lp-business-title"~',$section)===1,'the heading is an h2 under the hero h1');
+    ok(str_contains($section,'href="/contact"'),'the CTA points to a real route, not a fake one');
+    ok(str_contains($section,'>آشنایی با راهکار سازمانی'),'the primary CTA carries the agreed label');
+    ok(substr_count($section,'class="lp-org__perk"')===4,'four grounded benefit points are listed');
+    ok(!str_contains($section,'AI Tutor')&&!str_contains($section,'Revit')&&!str_contains($section,'AutoCAD'),'no unimplemented capability is promised');
+    ok(preg_match('~\.lp-org__grid \{~',$css)===1,'the section styles live with the other landing sections');
+    ok(preg_match('~\.lp-org \{[^}]*scroll-margin-block-start~',$css)===1,'the anchor clears the sticky header');
+    ok(preg_match('~@media \(max-width: 960px\)\s*\{.*?\.lp-org__grid \{~s',$css)===1,'the layout stacks at the existing 960px breakpoint');
 }
 
 printf("\n%d passed, %d failed\n",$pass,$fail);
