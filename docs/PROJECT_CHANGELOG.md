@@ -165,3 +165,124 @@ Known limitations / deferred work:
 - Expired invitations are rejected at read/accept time; the `expired` status is not
   written to the table yet (scheduled cleanup is deferred).
 - Subscription, order, payment and usage services are not implemented in 00-B.
+
+## 2026-12-27 — Task 00-C — B2B team management, invitation delivery and backend completion
+
+Commits (branch `dev`):
+
+- `6d2a3df` — "Add B2B team service, invitation delivery boundary and persistent expiration"
+- `3f763d9` — "Cover B2B teams, invitation delivery and expiration lifecycle in the backend suite"
+- Documentation commit for this entry: the commit that added this section to
+  `docs/PROJECT_CHANGELOG.md` and updated `docs/b2b-backend.md`.
+
+Status at the time of this entry: implemented, tested and committed on `dev`.
+Merge into `main` and production deployment are recorded in the separate
+deployment record entry appended after they were executed (append-only history;
+see the deployment record below for the deployed commit, backup and smoke test
+results).
+
+Added:
+
+- `src/b2b_teams.php` — team service on the existing `organization_teams` and
+  `organization_team_members` tables: create, list, get, update (`name`,
+  `description`), status (`active` ↔ `archived`), add member (active membership
+  of the same organization only), remove member (row kept as `removed` with
+  `removed_at`, history preserved; re-adding reuses the row), assign/change
+  manager (active membership of the same organization), duplicate prevention,
+  `b2b_teams_on_membership_removed()` called inside the membership removal
+  transaction to release team memberships and clear manager references.
+- `src/b2b_invitation_delivery.php` — configurable provider boundary: channel
+  from recipient (`phone` → `sms`, `email` → `email`), SMS.ir via the existing
+  `SMSIR_API_KEY` plus `INVITATION_SMS_TEMPLATE_ID` and
+  `INVITATION_SMS_PARAMETER` (default `Token`) read through `config_value()`,
+  safe disabled behaviour (`not_configured`) when not configured, optional test
+  seam `$GLOBALS['b2b_invitation_transport']`.
+- Invitation delivery integrated into create and retry
+  (`b2b_invitation_attach_delivery`, `b2b_invitation_attempt_delivery`), run
+  after the invitation transaction commits.
+- Persistent lazy expiration (`b2b_invitation_expire_due`): overdue `pending`
+  invitations move to `expired` in a conditional transaction with an
+  `invitation.expired` audit row (`system` actor); no scheduler or worker.
+- Retry endpoint `POST api/b2b/organizations/{id}/invitations/{invitationId}/deliver`:
+  rotates the token on the same pending row (old token stops working, no second
+  invitation is created) and re-delivers.
+- Team endpoints under `/api/b2b/organizations/{id}/teams...` (list, create,
+  get, update, status, manager, members list/add, member remove) — see
+  `docs/b2b-backend.md`.
+- Audit events: `team.created`, `team.updated`, `team.archived`,
+  `team.activated`, `team.member_added`, `team.member_removed`,
+  `team.manager_assigned`, `team.manager_changed`, `team.manager_cleared`,
+  `invitation.expired`, `invitation.delivery_attempted`,
+  `invitation.delivery_failed`.
+
+Modified:
+
+- `src/b2b_invitations.php` — lazy expiration invoked from list/create/accept/
+  retry; delivery attachment and attempt; an invitation addressed by
+  `invited_user_id` reports `{"channel":null,"status":"not_applicable","reason":"no_recipient"}`
+  and writes no delivery audit row.
+- `src/b2b_memberships.php` — removal from an organization releases team
+  memberships and manager references in the same transaction.
+- `src/b2b_api.php` — team routes and invitation deliver route.
+- `tools/tests/tests-b2b-backend.php` — team, tenant, delivery, expiration and
+  audit coverage.
+
+Database:
+
+- No migration in Task 00-C. Migration 048 already contains the team tables,
+  composite foreign keys and the `teams.view` / `teams.manage` permission keys
+  and their system-role grants. No schema defect required a change; 048 was not
+  modified.
+
+RBAC:
+
+- Team operations reuse the database-driven permission catalogue:
+  `teams.view` for reads, `teams.manage` for writes. Owner and Admin hold both;
+  Learning Manager and Employee hold only `teams.view`. No second authorization
+  mechanism was introduced.
+
+Security:
+
+- Every team lookup is tenant-scoped by `organization_id`; foreign-tenant team,
+  membership or manager ids answer 404, and the composite FKs remain the second
+  database-level guard.
+- Team managers must be active memberships of the same organization; removing a
+  team's manager is refused until the manager is changed; archived teams are
+  read-only until reactivated.
+- Expiration is enforced by the timestamp inside the guarded acceptance
+  `UPDATE`; the persisted `expired` transition is additional state/audit and
+  never a security dependency.
+- The raw invitation token exists only in memory at creation or token rotation;
+  it is never stored, never logged and never written into audit metadata. The
+  token digest is also excluded from audit metadata and public responses.
+- Delivery failures do not roll back or alter the stored invitation and never
+  mark it accepted; delivery audit write failures are logged, not silent.
+
+Tests actually run (temporary copy on the server, fresh SQLite database; 2026-12-27):
+
+- `php -l` on all new and changed PHP files → no syntax errors.
+- B2B suite (`tools/tests/tests-b2b-backend.php`) → 816 assertions passed, exit
+  code 0, no PHP warnings/notices.
+- Focused regression suites previously exercised for 00-B (`support`, `payments`,
+  `entitlements`, `data-integrity`) were not rerun in 00-C because no shared
+  B2C file was modified; the suite includes the existing 00-B assertions.
+
+Deployment:
+
+- See the "Task 00-C deployment record" entry below.
+
+Known limitations:
+
+- Email delivery has no provider in the application and reports
+  `not_configured`; SMS delivery requires SMS.ir credentials and an approved
+  invitation template id in the environment.
+- Expiration is persisted lazily on read/write; there is no scheduled sweeper.
+- No frontend for teams, invitations, dashboards or checkout in this task.
+
+Rollback considerations:
+
+- No database migration was introduced, so rolling back is a code-only operation:
+  restore the previous `src/b2b_*.php` files (and the B2B API dispatch) from the
+  release before this one. Rows created in `organization_teams`,
+  `organization_team_members` and audit rows are additive and remain valid under
+  the previous code; no destructive change was made.
