@@ -483,3 +483,96 @@ Rollback considerations:
 - Front-end only: restore `src/views.php`, `public/assets/landing.css` and
   `public/assets/header.css` from the previous release. No database change and
   no migration to roll back.
+
+## 2026-12-27 — Task 01 — Deployment record (Production)
+
+Append-only record written after the release was executed; the task entry above
+is left unchanged.
+
+Release identity:
+
+- Merged and deployed commit: `0bc02df` — "Merge branch 'dev' into main: Task 01
+  B2B website integration" (`main`, pushed to `github/main`).
+- `dev` head at merge time: `eb0d46d`; the trees of `dev` and `main` were
+  identical at the merge.
+- Task commits included in the release: `6acb4a9` (navigation entry, home page
+  `#business` section, styles, tests) and `eb0d46d` (this changelog task entry).
+- This deployment record itself is a documentation-only change; it does not
+  alter deployed code and is recorded in a later docs commit on `dev`/`main`.
+
+Preflight (2026-12-27, ~11:49 server time):
+
+- PHP 8.2.35; `php8.2-fpm` active; free disk space sufficient (24 GB free).
+- Production files for every path Task 01 changes matched the previous release
+  commit `7ef48a1` exactly (sha256), so the deployed base was consistent:
+  `src/views.php`, `public/assets/landing.css`, `public/assets/header.css`,
+  `tools/tests/tests-landing-sections.php`, `docs/PROJECT_CHANGELOG.md`.
+- Active database: SQLite at `/var/www/noventix/storage/noventix.sqlite`
+  (9,261,056 bytes), `PRAGMA quick_check` = ok; 16 `organization%` tables,
+  `organization_plans=2`, `organization_permissions=13`, `organizations=0`.
+- No environment variable or secret change was required. Uploads, storage and
+  environment files were not touched.
+
+Backup:
+
+- Database-consistent SQLite backup made with `sqlite3 .backup` (not a plain
+  copy of a live file):
+  `/var/backups/noventix/task-01-20261227114933/noventix.sqlite`
+  (sha256 `3365c318657ad45fa486bbc57de459641c1e0fd54dab8c63ef1d209574d9cb96`,
+  `PRAGMA integrity_check` = ok).
+- Pre-deployment copies of the five replaced files are in `replaced/` inside
+  the same backup directory (ownership and permissions preserved with `cp -a`).
+
+Database migration:
+
+- None. Task 01 introduced no migration and none was run.
+
+Code deployment:
+
+- Five files copied from the verified `main` tree (`0bc02df`) into
+  `/var/www/noventix` using per-file temp file + `mv` (no partially written
+  file exposed), preserving each file's owner and mode:
+  `src/views.php`, `public/assets/landing.css`, `public/assets/header.css`,
+  `tools/tests/tests-landing-sections.php`, `docs/PROJECT_CHANGELOG.md`.
+- `sha256sum` of all five deployed files equals the `0bc02df` tree (verified
+  after deployment, before and after the deploy).
+- `php -l` on both changed PHP files: no syntax errors.
+- `php-fpm8.2 -t` clean; `systemctl reload php8.2-fpm` executed; service active.
+
+Post-deployment verification:
+
+- `https://noventix.ir/` → 200; `/login` → 200; `/courses` → 200; `/contact` →
+  200.
+- Homepage HTML contains the «سازمانی» navigation entry twice (desktop and
+  mobile nav) linking to `/#business`, the rendered `id="business"` section, the
+  CTA link `/contact` with the label «آشنایی با راهکار سازمانی», and the bumped
+  asset versions `landing.css?v=29` and `header.css?v=11`.
+- Assets served: `GET /assets/landing.css?v=29` → 200 (136,471 bytes);
+  `GET /assets/header.css?v=11` → 200 (4,389 bytes).
+- `tools/tests/tests-landing-sections.php` run against `/var/www/noventix` with
+  a throwaway database: 32 passed, 0 failed, exit 0.
+- Production database unchanged by the deployment: `PRAGMA integrity_check` =
+  ok; file size/timestamp unchanged.
+- PHP-FPM journal after reload shows only the expected reload/usage notices; no
+  new application errors; the newest application log file is empty.
+- Temporary staging and verification directories on the server were removed.
+
+Rollback readiness:
+
+- Code-only rollback: restore `src/views.php`, `public/assets/landing.css`,
+  `public/assets/header.css`, `tools/tests/tests-landing-sections.php` and
+  `docs/PROJECT_CHANGELOG.md` from
+  `/var/backups/noventix/task-01-20261227114933/replaced/`, then reload
+  `php8.2-fpm` if needed. No migration was applied, so no database restore is
+  needed; the database backup is an additional safety copy and must not be
+  restored over the live database while newer production writes have occurred.
+
+Known limitations (unchanged from the task entry):
+
+- The dedicated Business landing page is Task 02; the navigation entry and CTA
+  currently point at the home page anchor and the contact page.
+- No browser-based visual verification was performed (browser automation is not
+  available in this environment); responsive, markup and cascade checks are
+  static/PHP-driven plus the HTTP responses above.
+- No frontend for organizations, teams, invitations, dashboards or checkout was
+  added in this task.
