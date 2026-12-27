@@ -847,3 +847,33 @@ Rollback readiness:
   can simply be removed. No migration was applied, so no database restore is
   needed.
 
+
+## 2026-12-27 — Task 02 follow-up — «سازمانی» section CTA opens the business plans section
+
+Commit: `c6de50e` — "Point the home «سازمانی» section CTA at the business plans section"
+(branch `dev`).
+
+Problem: on the home page, the four detail-panel buttons labelled «آشنایی با
+راهکار سازمانی» in the `#business` section pointed at `/contact` (`$orgCta =
+url('contact')` in `page_landing()`), so clicking them opened the contact form
+instead of the organization plans. The header «سازمانی» entry (desktop and
+mobile nav) already pointed at `/business`.
+
+Change:
+
+- `src/views.php` — `$orgCta` in the `#business` section now resolves to
+  `url('business').'#plans'` (`/business#plans`), so every one of the four CTA
+  buttons opens the `/business` landing page's plans section (`id="plans"`,
+  `aria-labelledby="bz-plans-title"`). No new route, no router, view or asset
+  change; the nav entry stays `/business`.
+- `tools/tests/tests-landing-sections.php` — the CTA assertion now checks for
+  `href="/business#plans"` instead of `href="/contact"`.
+
+Tests (run on a temporary copy of the deployed tree on the server):
+
+- `php -l src/views.php` and `php -l tools/tests/tests-landing-sections.php`:
+  no syntax errors.
+- `tools/tests/run.sh landing-sections business-page`: landing-sections 35
+  passed / 0 failed; business-page 126 passed / 0 failed.
+
+Deployment: recorded in the deployment entry below.

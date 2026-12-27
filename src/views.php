@@ -1384,8 +1384,9 @@ function page_landing(): void {
     echo '</div></div></div><div class="lp-home-cards"><div class="project-grid">'.implode('',array_map(static fn(int $i): string=>project_card_markup($i,PROJECTS[$i],project_cover($i)),array_slice(array_keys(PROJECTS),0,3))).'</div></div></div></section>';
 
     // 7 — Business (B2B) introduction. The header's «سازمانی» entry lands on
-    // this section through the #business anchor until the dedicated Business
-    // page arrives in Task 02. Every point stays on what the platform and the
+    // the dedicated Business page (/business); this home-page section explains
+    // the offer and its CTA opens the Business page's plans section. Every
+    // point stays on what the platform and the
     // organization foundation actually do: structured paths, hands-on
     // projects, and organization-level management of members, teams and roles.
     //
@@ -1405,7 +1406,7 @@ function page_landing(): void {
         ['پیگیری پیشرفت یادگیرندگان','پیشرفت بر پایهٔ پروژه‌های واقعی و آزمون جلسه‌ها سنجیده می‌شود، نه صرفاً تماشای محتوای آموزشی.',
             '<path d="M4 19.5h16M7 16v-4M12 16V8M17 16v-7"/>'],
     ];
-    $orgCta=url('contact');
+    $orgCta=url('business').'#plans';
     echo '<section class="lp__section lp-org" id="business" aria-labelledby="lp-business-title">'.$floatLayer().'<div class="lp__container">';
     echo '<div class="lp__head lp__head--center"><h2 class="lp__title" id="lp-business-title">یادگیری ساختاریافته برای <em>مهارت‌های کاربردی کارکنان</em></h2><p class="lp__lede">Noventix به سازمان‌ها کمک می‌کند توانایی‌های عملی کارکنان را از مسیر یادگیری ساختاریافته و تمرین‌های واقعی، در یک محیط یادگیری دیجیتال یکپارچه گسترش دهند.</p></div>';
     echo '<div class="lp-org__grid" data-org>';
