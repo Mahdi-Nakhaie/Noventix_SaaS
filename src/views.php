@@ -36,7 +36,7 @@ function head_page(string $title,string $description='',bool $panel=false,bool $
         $stamp=@filemtime($path);
         return $stamp===false ? '1' : (string)$stamp;
     };
-    if ($path==='') echo '<link rel="stylesheet" href="/assets/landing.css?v=29"><script src="/assets/three.min.js?v=1" defer></script><script src="/assets/three-scene.js?v=1" defer></script><script src="/assets/landing.js?v=8" defer></script>';
+    if ($path==='') echo '<link rel="stylesheet" href="/assets/landing.css?v=30"><script src="/assets/three.min.js?v=1" defer></script><script src="/assets/three-scene.js?v=1" defer></script><script src="/assets/landing.js?v=9" defer></script>';
     // The cart page shares the home page's visual language (code-line texture,
     // tinted bands) and layers cart.css on top.
     if ($path==='cart') echo '<link rel="stylesheet" href="/assets/landing.css?v='.$assetVer('landing.css').'">';
@@ -1385,18 +1385,38 @@ function page_landing(): void {
     // page arrives in Task 02. Every point stays on what the platform and the
     // organization foundation actually do: structured paths, hands-on
     // projects, and organization-level management of members, teams and roles.
+    //
+    // Layout: a centred head, then two columns. The left column lays the four
+    // benefits on a winding path — a circular icon badge per step, alternating
+    // from side to side. The right column holds the detail box: the selected
+    // benefit's title, its description and the section's single CTA. Picking a
+    // step (hover, focus or tap) swaps the box through landing.js; on a phone
+    // the box moves above the path, so the CSS alone still swaps it on tap.
     $orgPerks=[
-        ['◈','مسیر یادگیری ساختاریافته','جلسه‌ها گام‌به‌گام باز می‌شوند و عبور از آزمون هر جلسه، پیش‌نیاز جلسهٔ بعد است.'],
-        ['✦','تمرین‌های تعاملی و کار عملی','هر مفهوم روی تمرین و پروژهٔ واقعی پیاده می‌شود تا یادگیری به نمونه‌کار قابل ارائه برسد.'],
-        ['⌘','مدیریت یادگیری در سطح سازمان','اعضا، تیم‌ها و نقش‌ها در سازمان با دسترسی‌های مشخص مدیریت می‌شوند.'],
-        ['✳','پیگیری پیشرفت یادگیرندگان','پیشرفت بر پایهٔ پروژه‌های واقعی و آزمون جلسه‌ها سنجیده می‌شود، نه صرفاً تماشای محتوای آموزشی.'],
+        ['مسیر یادگیری ساختاریافته','جلسه‌ها گام‌به‌گام باز می‌شوند و عبور از آزمون هر جلسه، پیش‌نیاز جلسهٔ بعد است.',
+            '<path d="M4 6h16M4 12h10M4 18h7"/>'],
+        ['تمرین‌های تعاملی و کار عملی','هر مفهوم روی تمرین و پروژهٔ واقعی پیاده می‌شود تا یادگیری به نمونه‌کار قابل ارائه برسد.',
+            '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>'],
+        ['مدیریت یادگیری در سطح سازمان','اعضا، تیم‌ها و نقش‌ها در سازمان با دسترسی‌های مشخص مدیریت می‌شوند.',
+            '<circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c.8-3 3.1-4.8 6-4.8s5.2 1.8 6 4.8"/><circle cx="17.5" cy="9.5" r="2.4"/><path d="M15.8 14.8c2.4.3 4 1.7 4.7 4"/>'],
+        ['پیگیری پیشرفت یادگیرندگان','پیشرفت بر پایهٔ پروژه‌های واقعی و آزمون جلسه‌ها سنجیده می‌شود، نه صرفاً تماشای محتوای آموزشی.',
+            '<path d="M4 19.5h16M7 16v-4M12 16V8M17 16v-7"/>'],
     ];
-    $orgRoles=['مدیر سازمان','مدیر یادگیری','کارمند'];
-    echo '<section class="lp__section lp-org" id="business" aria-labelledby="lp-business-title">'.$floatLayer().'<div class="lp__container"><div class="lp-org__grid"><div class="lp-org__copy"><span class="lp-diff__kicker">راهکار سازمانی</span><h2 class="lp__title" id="lp-business-title">یادگیری ساختاریافته برای <em>مهارت‌های کاربردی کارکنان</em></h2><p class="lp__lede">Noventix به سازمان‌ها کمک می‌کند توانایی‌های عملی کارکنان را از مسیر یادگیری ساختاریافته و تمرین‌های واقعی، در یک محیط یادگیری دیجیتال یکپارچه گسترش دهند.</p><ul class="lp-org__perks">';
-    foreach ($orgPerks as [$mark,$title,$desc]) echo '<li class="lp-org__perk"><span class="lp-org__mark" aria-hidden="true">'.h($mark).'</span><div><strong>'.h($title).'</strong><p>'.h($desc).'</p></div></li>';
-    echo '</ul><div class="lp-org__actions"><a class="lp__btn lp__btn--primary" href="'.h(url('contact')).'">آشنایی با راهکار سازمانی<span aria-hidden="true">←</span></a></div></div><div class="lp-org__card"><div class="lp-mini"><div class="lp-mini__status"><span class="lp-mini__status-dot" aria-hidden="true"></span><span>سازمان فعال است</span><span class="lp-mini__status-meta">ORG</span></div><ul class="lp-timeline"><li class="lp-timeline__item lp-timeline__item--ok"><strong>تیم هوش مصنوعی — مسیر یادگیری ماشین</strong><span class="lp-timeline__meta">۶ عضو</span></li><li class="lp-timeline__item lp-timeline__item--ok"><strong>تیم داده — تحلیل داده با پایتون</strong><span class="lp-timeline__meta">۴ عضو</span></li><li class="lp-timeline__item lp-timeline__item--run"><strong>تیم محصول — مبانی پایتون</strong><span class="lp-timeline__meta">۳ عضو</span></li></ul><ul class="lp-org__roles" aria-label="نقش‌ها در سازمان">';
-    foreach ($orgRoles as $role) echo '<li class="pill">'.h($role).'</li>';
-    echo '</ul></div></div></div></div></section>';
+    $orgCta=url('contact');
+    echo '<section class="lp__section lp-org" id="business" aria-labelledby="lp-business-title">'.$floatLayer().'<div class="lp__container">';
+    echo '<div class="lp__head lp__head--center"><h2 class="lp__title" id="lp-business-title">یادگیری ساختاریافته برای <em>مهارت‌های کاربردی کارکنان</em></h2><p class="lp__lede">Noventix به سازمان‌ها کمک می‌کند توانایی‌های عملی کارکنان را از مسیر یادگیری ساختاریافته و تمرین‌های واقعی، در یک محیط یادگیری دیجیتال یکپارچه گسترش دهند.</p></div>';
+    echo '<div class="lp-org__grid" data-org>';
+    echo '<div class="lp-org__panel" aria-live="polite">';
+    foreach ($orgPerks as $i=>[$title,$desc]) {
+        $hidden=$i===0?'':' hidden';
+        echo '<div class="lp-org__detail" id="lp-org-panel-'.$i.'" data-org-panel="'.$i.'"'.$hidden.'><h3 class="lp-org__detail-title">'.h($title).'</h3><p class="lp-org__detail-text">'.h($desc).'</p><a class="lp__btn lp__btn--primary" href="'.h($orgCta).'">آشنایی با راهکار سازمانی<span aria-hidden="true">←</span></a></div>';
+    }
+    echo '</div><ol class="lp-org__path" aria-label="مزیت‌های راهکار سازمانی">';
+    foreach ($orgPerks as $i=>[$title,$desc,$icon]) {
+        $current=$i===0?' is-active':'';
+        echo '<li class="lp-org__node"><button class="lp-org__step'.$current.'" type="button" data-org-step="'.$i.'" aria-controls="lp-org-panel-'.$i.'" aria-pressed="'.($i===0?'true':'false').'"><span class="lp-org__badge" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'.$icon.'</svg></span><span class="lp-org__step-title">'.h($title).'</span></button></li>';
+    }
+    echo '</ol></div></div></section>';
 
     // 8 — Testimonials: one large card at a time, quote above the words,
     // arrows on both sides stepping through the voices.

@@ -1632,7 +1632,11 @@
 /* ==========================================================================
    8b. Business (B2B) entry — the organization side of the same product.
    The header's «سازمانی» entry lands on #business until Task 02 adds the
-   dedicated Business page. Reuses the landing's mini-panel primitives.
+   dedicated Business page.
+   Two columns in RTL reading order: the detail box on the right, and on the
+   left the four benefits on a winding path (a circular icon badge per step,
+   alternating sides) drawn behind them as a dotted curve. Picking a step
+   swaps the box through landing.js; the first panel stays open without JS.
    ========================================================================== */
 .lp-org {
   scroll-margin-block-start: calc(var(--site-header-h, 72px) + 1rem);
@@ -1640,70 +1644,140 @@
 
 .lp-org__grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   gap: clamp(2rem, 5vw, 4rem);
   align-items: center;
 }
 
-.lp-org__copy { min-width: 0; }
+/* Detail box — first grid column (the right side in RTL). */
+.lp-org__panel { min-width: 0; position: relative; z-index: 1; }
 
-.lp-org__perks {
-  list-style: none;
-  margin: 1.5rem 0 0;
-  padding: 0;
-  display: grid;
-  gap: 0.95rem;
-}
-
-.lp-org__perk {
+.lp-org__detail {
   display: flex;
-  align-items: flex-start;
-  gap: 0.85rem;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  min-height: 15.5rem;
+  border-radius: calc(var(--lp-radius) + 4px);
+  border: 1px solid var(--lp-border);
+  background: var(--lp-surface-raised);
+  box-shadow: var(--shadow);
+  padding: clamp(1.75rem, 3.6vw, 2.75rem);
 }
 
-.lp-org__perk > div { min-width: 0; }
+.lp-org__detail[hidden] { display: none; }
 
-.lp-org__mark {
+.lp-org__detail-title {
+  margin: 0 0 0.85rem;
+  font-size: var(--text-h3-size);
+  line-height: var(--line-height-h3);
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.lp-org__detail-text {
+  margin: 0 0 1.75rem;
+  max-width: 46ch;
+  font-size: var(--text-body-lg-size);
+  line-height: var(--line-height-body);
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+/* Winding path — second grid column (the left side in RTL). Each step is one
+   row and every even row shifts toward the inline end, so the four badges
+   travel in a wave. The dotted curve behind them joins the badge centres:
+   the SVG viewBox is 100x100, so its stroke and dash values scale with the
+   path box like the coordinates do. */
+.lp-org__path {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  position: relative;
+  display: grid;
+  gap: 1.25rem;
+}
+
+.lp-org__path::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M94 10 C 64 16 56 26 56 37 C 56 48 85 52 94 63 C 100 74 64 84 56 90' fill='none' stroke='%23DFC8EE' stroke-width='0.45' stroke-linecap='round' stroke-dasharray='0.01 2.4'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.lp-org__node {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-width: 0;
+  min-height: 4.25rem;
+}
+
+.lp-org__node:nth-child(even) { margin-inline-start: 38%; }
+
+.lp-org__step {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.95rem;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--lp-radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: color var(--lp-duration) var(--lp-ease);
+}
+
+.lp-org__step:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 6px;
+}
+
+.lp-org__badge {
   flex: none;
   display: grid;
   place-items: center;
-  width: 2.2rem;
-  height: 2.2rem;
+  width: 4.25rem;
+  height: 4.25rem;
   border-radius: 50%;
   border: 1px solid var(--brand-line);
-  background: var(--brand-soft);
+  background: var(--lp-surface);
   color: var(--brand);
-  font-size: var(--text-body-size);
-  line-height: 1;
+  box-shadow: 0 0 0 6px var(--brand-soft), 0 14px 26px -18px rgba(78, 8, 127, 0.55);
+  transition:
+    background-color var(--lp-duration) var(--lp-ease),
+    border-color var(--lp-duration) var(--lp-ease),
+    color var(--lp-duration) var(--lp-ease),
+    box-shadow var(--lp-duration) var(--lp-ease);
 }
 
-.lp-org__perk strong {
-  display: block;
-  font-size: var(--text-body-lg-size);
-  line-height: var(--line-height-h6);
+.lp-org__badge svg { width: 28px; height: 28px; }
+
+.lp-org__step:hover .lp-org__badge,
+.lp-org__step.is-active .lp-org__badge {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+  box-shadow: 0 0 0 6px var(--brand-soft), 0 18px 30px -16px rgba(78, 8, 127, 0.65);
+}
+
+.lp-org__step-title {
+  min-width: 0;
+  font-size: var(--text-h5-size);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-h5);
   color: var(--ink);
+  transition: color var(--lp-duration) var(--lp-ease);
 }
 
-.lp-org__perk p {
-  margin: 0.15rem 0 0;
-  font-size: var(--text-body-size);
-  line-height: var(--line-height-body);
-  color: var(--ink-2);
-  max-width: 48ch;
-}
-
-.lp-org__actions { margin-block-start: 1.7rem; }
-
-.lp-org__card { min-width: 0; }
-
-.lp-org__roles {
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  margin: 0.9rem 0 0;
-  padding: 0;
-}
+.lp-org__step:hover .lp-org__step-title,
+.lp-org__step.is-active .lp-org__step-title { color: var(--brand-2); }
 
 /* ==========================================================================
    9. Final CTA band
@@ -1830,7 +1904,10 @@
   .lp-faq__body { padding: 0.1rem 1.15rem 1.2rem; font-size:var(--text-body-lg-size); }
   .lp-cta { padding: 2rem 1.5rem; }
   .lp-cta__actions .lp__btn { width: 100%; }
-  .lp-org__actions .lp__btn { width: 100%; }
+  .lp-org__detail .lp__btn { width: 100%; }
+  .lp-org__detail { min-height: 0; }
+  .lp-org__path::before { display: none; }
+  .lp-org__node:nth-child(even) { margin-inline-start: 22%; }
   .lp-trust__text { font-size:var(--text-body-lg-size); }
   .lp-trust__disc { width: 2.6rem; height: 2.6rem; font-size:var(--text-body-lg-size); }
   .lp-disc { padding: 2.9rem 1.25rem 1.35rem; }

@@ -164,6 +164,33 @@
   });
 
   // ---------------------------------------------------------------------
+  // Business section: the four benefits on the path pick which detail box
+  // is shown. A click, keyboard focus or (on a mouse) hover on a step swaps
+  // the box and marks the step. Without JS the first box stays open, so
+  // nothing in the section is hidden.
+  // ---------------------------------------------------------------------
+  root.querySelectorAll("[data-org]").forEach(function (org) {
+    var steps = Array.prototype.slice.call(org.querySelectorAll("[data-org-step]"));
+    var panels = Array.prototype.slice.call(org.querySelectorAll("[data-org-panel]"));
+    if (steps.length < 2 || steps.length !== panels.length) return;
+
+    function select(target) {
+      steps.forEach(function (step, i) {
+        var active = i === target;
+        step.classList.toggle("is-active", active);
+        step.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+      panels.forEach(function (panel, i) { panel.hidden = i !== target; });
+    }
+
+    steps.forEach(function (step, i) {
+      step.addEventListener("click", function () { select(i); });
+      step.addEventListener("focus", function () { select(i); });
+      step.addEventListener("mouseenter", function () { select(i); });
+    });
+  });
+
+  // ---------------------------------------------------------------------
   // Scroll reveal. Content is visible by default (no JS = fully readable);
   // we only hide-then-reveal when the feature is actually supported.
   // ---------------------------------------------------------------------
