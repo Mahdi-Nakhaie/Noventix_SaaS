@@ -576,3 +576,60 @@ Known limitations (unchanged from the task entry):
   static/PHP-driven plus the HTTP responses above.
 - No frontend for organizations, teams, invitations, dashboards or checkout was
   added in this task.
+
+## 2026-12-27 — Task 01-B — «سازمانی» section redesign (winding path and detail box)
+
+Commit: `854910c` — "Redesign the B2B «سازمانی» section into a winding path of
+icon steps with a detail box" (branch `dev`). Documentation commit for this
+entry: the commit that added this section to `docs/PROJECT_CHANGELOG.md`.
+
+Status at the time of this entry: implemented, tested and committed on `dev`.
+Merge into `main` and production deployment are recorded in a separate
+deployment record entry appended after they were executed.
+
+Changed:
+
+- `src/views.php` — the `#business` section head is now centred
+  (`.lp__head.lp__head--center`); the section label above the title was removed
+  from this section. The «سازمان فعال است» status card and the «تیم هوش
+  مصنوعی» role pill were removed. The old copy/perks/card columns were
+  replaced by a two-column grid (`div.lp-org__grid[data-org]`): the detail box
+  on the right (`div.lp-org__panel[aria-live="polite"]` holding four
+  `div.lp-org__detail[data-org-panel]` blocks, each with an `h3`, a paragraph
+  and the single primary CTA «آشنایی با راهکار سازمانی» → `/contact`) and on
+  the left the four benefits on a winding path (`ol.lp-org__path` with four
+  `li.lp-org__node`, each a `button.lp-org__step[data-org-step]` carrying a
+  circular `.lp-org__badge` with an inline 24×24 stroke icon and the step
+  title). The first panel is open and the first step is active in the
+  server-rendered markup.
+- `public/assets/landing.css` — new `.lp-org*` rules replacing the old
+  `.lp-org__copy`, `__perks`, `__perk`, `__mark`, `__actions`, `__card` and
+  `__roles` rules: the path uses alternating inline offsets with a dotted curve
+  drawn behind the badge centres; the badge is a circular brand-tinted button
+  state with hover/active/focus-visible treatment; the detail title uses
+  `--text-h3-size` and the description uses `--text-body-lg-size` (16px), both
+  with their line-height tokens. The existing 960px stacking and 640px rules
+  were updated for the new classes.
+- `public/assets/landing.js` — a `[data-org]` handler: clicking, focusing or
+  hovering a `[data-org-step]` button toggles `hidden` on the matching
+  `[data-org-panel]`, updates `is-active` and `aria-pressed`. Without JS the
+  first detail box remains visible.
+- `src/views.php` — asset versions bumped: `landing.css?v=30`,
+  `landing.js?v=9`.
+- `tools/tests/tests-landing-sections.php` — stylesheet version expectation
+  updated; assertions for the old perk class replaced with checks for four
+  steps, four detail boxes, the path styles and the 16px description token.
+
+Design system:
+
+- No new tokens and no new component framework; the section reuses existing
+  brand/surface/typography tokens and the existing `.lp__btn` primary button
+  and `.lp__head--center` heading block.
+
+Verification:
+
+- `php -l src/views.php` on the server: no syntax errors; `node --check
+  public/assets/landing.js` passes.
+- `tools/tests/run.sh landing-sections` (throwaway database, staging copy):
+  35 passed, 0 failed.
+- No browser-based visual verification was performed.
