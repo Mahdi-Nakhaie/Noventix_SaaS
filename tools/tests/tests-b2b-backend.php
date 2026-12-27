@@ -499,6 +499,241 @@ $ctxBack=b2b_context_require($empUser,$orgId);
 truthy(b2b_authorization_can($ctxBack,'members.view'),'switching back restores the first organization permissions');
 
 // ---------------------------------------------------------------------------
+echo "teams — tenant-scoped team and team-member management\n";
+
+$teamA=b2b_team_create($ctxOwner,['name'=>'تیم فنی','description'=>'توسعه','manager_membership_id'=>$ownerMembershipId]);
+truthy((int)$teamA['id']>0,'a team is created');
+same($teamA['organization_id'],$orgId,'the team belongs to the active organization');
+same($teamA['status'],'active','a new team is active');
+same($teamA['manager_membership_id'],$ownerMembershipId,'the initial manager is recorded');
+same($teamA['manager']['user_id'],$ownerId,'the manager identity is resolved');
+same($teamA['active_member_count'],0,'a new team has no active members');
+same(audit_count($orgId,'team.created'),1,'team creation is audited');
+
+$teamB=b2b_team_create($ctxAdmin,['name'=>'Operations']);
+same($teamB['manager_membership_id'],null,'a team can be created without a manager');
+expect_b2b_error(fn()=>b2b_team_create($ctxOwner,['name'=>'operations']),409,'team_exists','a duplicate team name is refused case-insensitively');
+expect_b2b_error(fn()=>b2b_team_create($ctxOwner,['name'=>'تیم بدون مدیر معتبر','manager_membership_id'=>$orgBOwnerMembershipId]),404,'member_not_found','a membership from another organization cannot manage a team');
+expect_b2b_error(fn()=>b2b_team_create($ctxOwner,['name'=>'تیم با عضو حذف‌شده','manager_membership_id'=>$emp6Membership]),409,'member_not_active','a removed membership cannot manage a team');
+expect_b2b_error(fn()=>b2b_team_create($ctxOwner,['name'=>'   ']),422,'validation_error','a blank team name is refused');
+
+$teams=b2b_team_list($ctxOwner);
+same(count($teams),2,'the organization lists its two teams');
+same(array_column($teams,'name'),['Operations','تیم فنی'],'teams are listed newest first');
+same(count(b2b_team_list($ctxOwner,['status'=>'archived'])),0,'the status filter narrows the list');
+expect_b2b_error(fn()=>b2b_team_list($ctxOwner,['status'=>'bogus']),422,'validation_error','an invalid team status filter is refused');
+same(b2b_team_get($ctxOwner,(int)$teamA['id'])['name'],'تیم فنی','a team can be read by id');
+expect_b2b_error(fn()=>b2b_team_get($ctxOwner,999999),404,'team_not_found','a missing team is a 404');
+expect_b2b_error(fn()=>b2b_team_get($ctxOrgB,(int)$teamA['id']),404,'team_not_found','another tenant cannot read a team');
+expect_b2b_error(fn()=>b2b_team_update($ctxOrgB,(int)$teamA['id'],['name'=>'سرقت']),404,'team_not_found','another tenant cannot update a team');
+expect_b2b_error(fn()=>b2b_team_set_status($ctxOrgB,(int)$teamA['id'],'archived'),404,'team_not_found','another tenant cannot change team status');
+
+$updatedTeam=b2b_team_update($ctxOwner,(int)$teamA['id'],['name'=>'تیم فنی اصلی','description'=>'به‌روزرسانی']);
+same($updatedTeam['name'],'تیم فنی اصلی','a team name can be updated');
+same($updatedTeam['description'],'به‌روزرسانی','a team description can be updated');
+same(audit_count($orgId,'team.updated'),1,'a team update is audited');
+foreach (['status','organization_id','manager_membership_id','id'] as $protected) {
+    expect_b2b_error(fn()=>b2b_team_update($ctxOwner,(int)$teamA['id'],[$protected=>'x']),422,'protected_field','the protected team field '.$protected.' is refused');
+}
+expect_b2b_error(fn()=>b2b_team_update($ctxOwner,(int)$teamA['id'],[]),422,'validation_error','a team update without fields is refused');
+expect_b2b_error(fn()=>b2b_team_update($ctxOwner,(int)$teamA['id'],['name'=>'Operations']),409,'team_exists','renaming onto an existing team name is refused');
+
+$addedMember=b2b_team_member_add($ctxOwner,(int)$teamA['id'],$empMembership);
+same($addedMember['status'],'active','a membership can be added to a team');
+same($addedMember['membership_id'],$empMembership,'the team member row carries the membership');
+same($addedMember['user_id'],$empId,'the team member row resolves the user');
+same($addedMember['membership_status'],'active','the team member row reports the membership status');
+same(audit_count($orgId,'team.member_added'),1,'adding a team member is audited');
+expect_b2b_error(fn()=>b2b_team_member_add($ctxOwner,(int)$teamA['id'],$empMembership),409,'team_member_exists','a duplicate team member is refused');
+expect_b2b_error(fn()=>b2b_team_member_add($ctxOwner,(int)$teamA['id'],$emp6Membership),409,'member_not_active','a removed membership cannot join a team');
+expect_b2b_error(fn()=>b2b_team_member_add($ctxOwner,(int)$teamA['id'],$orgBOwnerMembershipId),404,'member_not_found','a membership from another organization cannot join a team');
+expect_b2b_error(fn()=>b2b_team_member_add($ctxOrgB,(int)$teamA['id'],$orgBOwnerMembershipId),404,'team_not_found','another tenant cannot add members to a team');
+$teamMembers=b2b_team_member_list($ctxOwner,(int)$teamA['id']);
+same(count($teamMembers),1,'the team lists its one active member');
+same($teamMembers[0]['membership_id'],$empMembership,'the listed team member matches the added membership');
+same(b2b_team_get($ctxOwner,(int)$teamA['id'])['active_member_count'],1,'the team active member count is updated');
+expect_b2b_error(fn()=>b2b_team_member_list($ctxOwner,(int)$teamA['id'],['status'=>'bogus']),422,'validation_error','an invalid team member status filter is refused');
+
+$changedManager=b2b_team_manager_assign($ctxOwner,(int)$teamA['id'],$empMembership);
+same($changedManager['manager_membership_id'],$empMembership,'the team manager can be changed');
+same($changedManager['manager']['user_id'],$empId,'the new manager identity is resolved');
+same(audit_count($orgId,'team.manager_changed'),1,'a manager change is audited');
+b2b_team_manager_assign($ctxOwner,(int)$teamA['id'],$empMembership);
+same(audit_count($orgId,'team.manager_changed'),1,'re-assigning the same manager is a no-op');
+expect_b2b_error(fn()=>b2b_team_manager_assign($ctxOwner,(int)$teamA['id'],$orgBOwnerMembershipId),404,'member_not_found','a foreign membership cannot be a team manager');
+expect_b2b_error(fn()=>b2b_team_manager_assign($ctxOwner,(int)$teamA['id'],$emp6Membership),409,'member_not_active','a removed membership cannot be a team manager');
+expect_b2b_error(fn()=>b2b_team_member_remove($ctxOwner,(int)$teamA['id'],$empMembership),409,'team_manager_assigned','the current manager cannot be removed from the team');
+$restoredManager=b2b_team_manager_assign($ctxOwner,(int)$teamA['id'],$ownerMembershipId);
+same($restoredManager['manager_membership_id'],$ownerMembershipId,'the manager can be changed back');
+same(audit_count($orgId,'team.manager_changed'),2,'the second manager change is audited');
+
+$removedTeamMember=b2b_team_member_remove($ctxOwner,(int)$teamA['id'],$empMembership);
+same($removedTeamMember['status'],'removed','a team member can be removed');
+truthy($removedTeamMember['removed_at']!==null,'removal stamps removed_at');
+same((int)q('SELECT COUNT(*) FROM organization_team_members WHERE organization_id=? AND team_id=? AND membership_id=?',[$orgId,(int)$teamA['id'],$empMembership])->fetchColumn(),1,'the removed team member row is preserved');
+same(audit_count($orgId,'team.member_removed'),1,'removing a team member is audited');
+expect_b2b_error(fn()=>b2b_team_member_remove($ctxOwner,(int)$teamA['id'],$empMembership),409,'invalid_status_transition','an already removed team member cannot be removed again');
+$readdedMember=b2b_team_member_add($ctxOwner,(int)$teamA['id'],$empMembership);
+same($readdedMember['id'],$removedTeamMember['id'],'re-adding a removed member reuses the same row');
+same($readdedMember['status'],'active','the re-added team member is active again');
+same($readdedMember['removed_at'],null,'re-adding clears removed_at');
+same((int)q('SELECT COUNT(*) FROM organization_team_members WHERE organization_id=? AND team_id=? AND membership_id=?',[$orgId,(int)$teamA['id'],$empMembership])->fetchColumn(),1,'no duplicate team member row is created');
+same(audit_count($orgId,'team.member_added'),2,'the re-add is audited');
+
+$archivedTeam=b2b_team_set_status($ctxOwner,(int)$teamA['id'],'archived');
+same($archivedTeam['status'],'archived','a team can be archived');
+same(audit_count($orgId,'team.archived'),1,'archiving a team is audited');
+expect_b2b_error(fn()=>b2b_team_update($ctxOwner,(int)$teamA['id'],['name'=>'تیم بایگانی']),409,'team_archived','an archived team cannot be updated');
+expect_b2b_error(fn()=>b2b_team_member_add($ctxOwner,(int)$teamA['id'],$emp2Membership),409,'team_archived','an archived team refuses new members');
+expect_b2b_error(fn()=>b2b_team_member_remove($ctxOwner,(int)$teamA['id'],$empMembership),409,'team_archived','an archived team refuses member removal');
+expect_b2b_error(fn()=>b2b_team_manager_assign($ctxOwner,(int)$teamA['id'],$ownerMembershipId),409,'team_archived','an archived team refuses manager changes');
+$reactivatedTeam=b2b_team_set_status($ctxOwner,(int)$teamA['id'],'active');
+same($reactivatedTeam['status'],'active','an archived team can be reactivated');
+same(audit_count($orgId,'team.activated'),1,'reactivating a team is audited');
+b2b_team_set_status($ctxOwner,(int)$teamA['id'],'active');
+same(audit_count($orgId,'team.activated'),1,'setting the same team status is a no-op');
+expect_b2b_error(fn()=>b2b_team_set_status($ctxOwner,(int)$teamA['id'],'deleted'),422,'validation_error','an unknown team status is refused');
+
+$teamDetachId=account('09120000021','عضو جداشده');
+$invDetach=b2b_invitation_create($ctxOwner,['role_id'=>$employeeRoleId,'invited_user_id'=>$teamDetachId]);
+$accDetach=b2b_invitation_accept(user_row($teamDetachId),$invDetach['token']);
+$detachMembership=(int)$accDetach['membership']['id'];
+b2b_team_member_add($ctxOwner,(int)$teamA['id'],$detachMembership);
+b2b_team_manager_assign($ctxOwner,(int)$teamA['id'],$detachMembership);
+b2b_membership_change_status($ctxOwner,$detachMembership,'removed');
+$detachedRow=q('SELECT status,removed_at FROM organization_team_members WHERE organization_id=? AND team_id=? AND membership_id=?',[$orgId,(int)$teamA['id'],$detachMembership])->fetch();
+same($detachedRow['status'],'removed','removing the organization membership detaches it from its teams');
+truthy($detachedRow['removed_at']!==null,'the detached team member row records removed_at');
+same(b2b_team_get($ctxOwner,(int)$teamA['id'])['manager_membership_id'],null,'the team manager pointer is cleared when its membership is removed');
+truthy(audit_has($orgId,'team.manager_cleared'),'clearing the manager on membership removal is audited');
+$clearedMeta=(string)q("SELECT metadata_json FROM organization_audit_logs WHERE organization_id=? AND event_type='team.manager_cleared' AND target_entity_id=? ORDER BY id DESC LIMIT 1",[$orgId,(int)$teamA['id']])->fetchColumn();
+truthy(str_contains($clearedMeta,'membership_removed'),'the cleared manager audit records its reason');
+
+$lmId=account('09120000022','مدیر آموزش');
+$invLm=b2b_invitation_create($ctxOwner,['role_id'=>$learningRoleId,'invited_user_id'=>$lmId]);
+$accLm=b2b_invitation_accept(user_row($lmId),$invLm['token']);
+$ctxLm=b2b_context_require(user_row($lmId),$orgId);
+same($ctxLm['role_key'],'learning_manager','the learning manager membership resolves its role');
+truthy(b2b_authorization_can($ctxLm,'teams.view'),'the learning manager can view teams');
+falsy(b2b_authorization_can($ctxLm,'teams.manage'),'the learning manager cannot manage teams');
+truthy(is_array(b2b_team_list($ctxLm)),'the learning manager can list teams');
+expect_b2b_error(fn()=>b2b_team_create($ctxLm,['name'=>'تیم غیرمجاز']),403,'forbidden','the learning manager cannot create teams');
+expect_b2b_error(fn()=>b2b_team_member_add($ctxLm,(int)$teamA['id'],$ownerMembershipId),403,'forbidden','the learning manager cannot add team members');
+truthy(b2b_authorization_can($ctxEmp2,'teams.view'),'the employee can view teams');
+falsy(b2b_authorization_can($ctxEmp2,'teams.manage'),'the employee cannot manage teams');
+truthy(is_array(b2b_team_list($ctxEmp2)),'the employee can list teams');
+expect_b2b_error(fn()=>b2b_team_create($ctxEmp2,['name'=>'تیم کارمند']),403,'forbidden','the employee cannot create teams');
+expect_b2b_error(fn()=>b2b_team_set_status($ctxEmp2,(int)$teamA['id'],'archived'),403,'forbidden','the employee cannot change team status');
+
+// ---------------------------------------------------------------------------
+echo "invitation delivery and lifecycle — provider boundary, retry and expiration\n";
+
+putenv('SMSIR_API_KEY'); putenv('INVITATION_SMS_TEMPLATE_ID'); putenv('INVITATION_SMS_PARAMETER');
+unset($GLOBALS['b2b_invitation_transport']);
+// Invitations with a phone or e-mail created earlier in the suite already
+// recorded attempts (provider disabled), so this section tracks deltas.
+$attemptBase=audit_count($orgId,'invitation.delivery_attempted');
+$failedBase=audit_count($orgId,'invitation.delivery_failed');
+
+$delAsk=b2b_invitation_create($ctxOwner,['role_id'=>$employeeRoleId,'invited_phone'=>'09120000030']);
+same($delAsk['delivery']['status'],'not_configured','without provider configuration delivery is safely disabled');
+same($delAsk['delivery']['channel'],'sms','the invitation channel is derived from the recipient phone');
+same($delAsk['delivery']['reason'],'channel_not_configured','the disabled delivery reports its reason');
+same((string)q('SELECT status FROM organization_invitations WHERE id=?',[$delAsk['id']])->fetchColumn(),'pending','a disabled delivery leaves the invitation pending');
+same(audit_count($orgId,'invitation.delivery_attempted'),$attemptBase+1,'the delivery attempt is audited');
+same(audit_count($orgId,'invitation.delivery_failed'),$failedBase+1,'the disabled delivery failure is audited');
+$attemptMeta=(string)q("SELECT metadata_json FROM organization_audit_logs WHERE organization_id=? AND event_type='invitation.delivery_failed' ORDER BY id DESC LIMIT 1",[$orgId])->fetchColumn();
+falsy(str_contains($attemptMeta,$delAsk['token']),'the delivery failure audit carries no raw token');
+falsy(str_contains($attemptMeta,hash('sha256',$delAsk['token'])),'the delivery failure audit carries no token hash');
+expect_b2b_error(fn()=>b2b_invitation_deliver($ctxEmp2,(int)$delAsk['id']),403,'forbidden','an employee cannot retry invitation delivery');
+expect_b2b_error(fn()=>b2b_invitation_deliver($ctxLm,(int)$delAsk['id']),403,'forbidden','a learning manager cannot retry invitation delivery');
+
+$GLOBALS['b2b_invitation_transport_calls']=[];
+$GLOBALS['b2b_invitation_transport']=function(string $channel,string $recipient,string $token): bool {
+    $GLOBALS['b2b_invitation_transport_calls'][]=['channel'=>$channel,'recipient'=>$recipient,'token'=>$token];
+    return true;
+};
+putenv('SMSIR_API_KEY=test-invitation-key');
+putenv('INVITATION_SMS_TEMPLATE_ID=9001');
+$delivered=b2b_invitation_create($ctxOwner,['role_id'=>$employeeRoleId,'invited_phone'=>'09120000031']);
+same($delivered['delivery']['status'],'delivered','a configured provider delivers the invitation');
+same(count($GLOBALS['b2b_invitation_transport_calls']),1,'the provider is called once');
+same($GLOBALS['b2b_invitation_transport_calls'][0]['channel'],'sms','the provider receives the sms channel');
+same($GLOBALS['b2b_invitation_transport_calls'][0]['recipient'],'09120000031','the provider receives the invited phone');
+same($GLOBALS['b2b_invitation_transport_calls'][0]['token'],$delivered['token'],'the provider receives the issued token');
+same(audit_count($orgId,'invitation.delivery_attempted'),$attemptBase+2,'the delivered attempt is audited');
+same(audit_count($orgId,'invitation.delivery_failed'),$failedBase+1,'a delivered invitation records no failure');
+$deliveredMeta=(string)q("SELECT metadata_json FROM organization_audit_logs WHERE organization_id=? AND event_type='invitation.delivery_attempted' ORDER BY id DESC LIMIT 1",[$orgId])->fetchColumn();
+falsy(str_contains($deliveredMeta,$delivered['token'])||str_contains($deliveredMeta,hash('sha256',$delivered['token'])),'the delivered attempt audit carries no token or hash');
+
+$GLOBALS['b2b_invitation_transport']=fn(string $channel,string $recipient,string $token): bool=>false;
+$failedDelivery=b2b_invitation_create($ctxOwner,['role_id'=>$employeeRoleId,'invited_phone'=>'09120000032']);
+same($failedDelivery['delivery']['status'],'failed','a provider failure is reported');
+same($failedDelivery['delivery']['reason'],'provider_failed','the provider failure reason is recorded');
+same((string)q('SELECT status FROM organization_invitations WHERE id=?',[$failedDelivery['id']])->fetchColumn(),'pending','a failed delivery preserves the pending invitation');
+same(audit_count($orgId,'invitation.delivery_failed'),$failedBase+2,'the provider failure is audited');
+$failedToken=$failedDelivery['token'];
+$failedRecipient=account('09120000032','گیرندهٔ ناموفق');
+
+$GLOBALS['b2b_invitation_transport']=fn(string $channel,string $recipient,string $token): bool=>true;
+$retried=b2b_invitation_deliver($ctxOwner,(int)$failedDelivery['id']);
+same($retried['id'],$failedDelivery['id'],'retry keeps the same invitation');
+same($retried['delivery']['status'],'delivered','the retry delivers the invitation');
+falsy($retried['token']===$failedToken,'the retry rotates the token');
+same((string)q('SELECT token_hash FROM organization_invitations WHERE id=?',[$failedDelivery['id']])->fetchColumn(),hash('sha256',$retried['token']),'only the new token digest is stored');
+same((int)q('SELECT COUNT(*) FROM organization_invitations WHERE organization_id=? AND invited_phone=?',[$orgId,'09120000032'])->fetchColumn(),1,'retry does not create a second invitation');
+expect_b2b_error(fn()=>b2b_invitation_accept(user_row($failedRecipient),$failedToken),404,'invitation_not_found','the rotated-out token no longer works');
+$accRetry=b2b_invitation_accept(user_row($failedRecipient),$retried['token']);
+same($accRetry['membership']['status'],'active','the retried token is accepted');
+expect_b2b_error(fn()=>b2b_invitation_accept(user_row($failedRecipient),$retried['token']),409,'invitation_accepted','an accepted retried invitation cannot be reused');
+expect_b2b_error(fn()=>b2b_invitation_deliver($ctxOwner,(int)$failedDelivery['id']),409,'invitation_accepted','an accepted invitation cannot be delivered again');
+same((int)q('SELECT COUNT(*) FROM organization_memberships WHERE organization_id=? AND user_id=?',[$orgId,$failedRecipient])->fetchColumn(),1,'retry and acceptance produce one membership');
+same(audit_count($orgId,'invitation.delivery_attempted'),$attemptBase+4,'the retry attempt is audited');
+
+$logFile=log_path();
+$logBefore=is_file($logFile) ? (string)file_get_contents($logFile) : '';
+$GLOBALS['b2b_invitation_transport']=function(string $channel,string $recipient,string $token): bool {
+    throw new RuntimeException('simulated provider outage');
+};
+$thrownDelivery=b2b_invitation_create($ctxOwner,['role_id'=>$employeeRoleId,'invited_phone'=>'09120000033']);
+same($thrownDelivery['delivery']['status'],'failed','a provider exception is reported as a failure');
+same($thrownDelivery['delivery']['reason'],'transport_error','a provider exception keeps its reason');
+$logAfter=is_file($logFile) ? (string)file_get_contents($logFile) : '';
+falsy(str_contains(substr($logAfter,strlen($logBefore)),$thrownDelivery['token']),'the provider exception log carries no raw token');
+falsy(str_contains(substr($logAfter,strlen($logBefore)),hash('sha256',$thrownDelivery['token'])),'the provider exception log carries no token hash');
+
+putenv('SMSIR_API_KEY'); putenv('INVITATION_SMS_TEMPLATE_ID'); putenv('INVITATION_SMS_PARAMETER');
+unset($GLOBALS['b2b_invitation_transport'],$GLOBALS['b2b_invitation_transport_calls']);
+
+$expiredBefore=audit_count($orgId,'invitation.expired');
+$expiredInv=b2b_invitation_create($ctxOwner,['role_id'=>$employeeRoleId,'invited_phone'=>'09120000034']);
+q('UPDATE organization_invitations SET created_at=?,expires_at=? WHERE id=?',[b2b_now(time()-7200),b2b_now(time()-60),$expiredInv['id']]);
+$expiredListed=null;
+foreach (b2b_invitation_list($ctxOwner) as $row) { if ((int)$row['id']===(int)$expiredInv['id']) $expiredListed=$row; }
+same($expiredListed['status']??null,'expired','listing persists the expired status');
+same((string)q('SELECT status FROM organization_invitations WHERE id=?',[$expiredInv['id']])->fetchColumn(),'expired','the expired status is stored');
+same(audit_count($orgId,'invitation.expired'),$expiredBefore+1,'the expiration is audited once');
+$expiredAudit=q("SELECT actor_type,actor_id FROM organization_audit_logs WHERE organization_id=? AND event_type='invitation.expired' ORDER BY id DESC LIMIT 1",[$orgId])->fetch();
+same($expiredAudit['actor_type'],'system','the expiration audit uses the system actor');
+same($expiredAudit['actor_id'],null,'the system expiration audit carries no actor id');
+b2b_invitation_list($ctxOwner);
+same(audit_count($orgId,'invitation.expired'),$expiredBefore+1,'a second sweep does not duplicate the expiration audit');
+$expiredUser=account('09120000034','منقضی');
+expect_b2b_error(fn()=>b2b_invitation_accept(user_row($expiredUser),$expiredInv['token']),409,'invitation_expired','an expired invitation cannot be accepted');
+same($audit_count_check=audit_count($orgId,'invitation.expired'),$expiredBefore+1,'the refused acceptance of an already expired invitation adds no new audit row');
+$reInvite=b2b_invitation_create($ctxOwner,['role_id'=>$employeeRoleId,'invited_phone'=>'09120000034','expires_in_hours'=>1]);
+truthy((int)$reInvite['id']>(int)$expiredInv['id'],'an expired invitation no longer blocks a new invitation');
+b2b_invitation_revoke($ctxOwner,(int)$reInvite['id']);
+
+$lateInv=b2b_invitation_create($ctxOwner,['role_id'=>$employeeRoleId,'invited_phone'=>'09120000036']);
+q('UPDATE organization_invitations SET created_at=?,expires_at=? WHERE id=?',[b2b_now(time()-7200),b2b_now(time()-60),$lateInv['id']]);
+expect_b2b_error(fn()=>b2b_invitation_deliver($ctxOwner,(int)$lateInv['id']),409,'invitation_expired','an expired invitation cannot be delivered');
+same((string)q('SELECT status FROM organization_invitations WHERE id=?',[$lateInv['id']])->fetchColumn(),'expired','the delivery refusal persists the expiration');
+$canceledInv=b2b_invitation_create($ctxOwner,['role_id'=>$employeeRoleId,'invited_phone'=>'09120000037']);
+b2b_invitation_revoke($ctxOwner,(int)$canceledInv['id']);
+expect_b2b_error(fn()=>b2b_invitation_deliver($ctxOwner,(int)$canceledInv['id']),409,'invitation_canceled','a canceled invitation cannot be delivered');
+
+// ---------------------------------------------------------------------------
 echo "audit — scrubber, ordering, filtering and transaction coupling\n";
 
 $scrubbed=b2b_audit_scrub([
@@ -638,6 +873,60 @@ truthy(count($rolesResponse[1]['data']['items'])>=4,'the roles endpoint returns 
 same($status,200,'the audit endpoint answers 200 for the owner');
 truthy(count($body['data']['items'])>0,'the audit endpoint returns rows');
 foreach ($body['data']['items'] as $row) same($row['event_type'],'organization.created','the audit endpoint honours the event_type filter');
+
+[$status,$body]=api_call('api/b2b/organizations/'.$orgId.'/teams','POST',['name'=>'تیم API','manager_membership_id'=>$ownerMembershipId]);
+same($status,201,'creating a team through the API answers 201');
+$apiTeamId=(int)$body['data']['id'];
+same($body['data']['manager_membership_id'],$ownerMembershipId,'the API team create records the manager');
+[$status,$body]=api_call('api/b2b/organizations/'.$orgId.'/teams');
+same($status,200,'the team list answers 200');
+truthy(in_array($apiTeamId,array_column($body['data']['items'],'id'),true),'the team list includes the new team');
+[$status,$body]=api_call('api/b2b/organizations/'.$orgId.'/teams/'.$apiTeamId);
+same($status,200,'the team read answers 200');
+same($body['data']['id'],$apiTeamId,'the team read returns the requested team');
+[$status,$body]=api_call('api/b2b/organizations/'.$orgId.'/teams/'.$apiTeamId.'/update','POST',['description'=>'از API']);
+same($status,200,'the team update answers 200');
+same($body['data']['description'],'از API','the team update applies the description');
+[$status,$body]=api_call('api/b2b/organizations/'.$orgId.'/teams/'.$apiTeamId.'/members','POST',['membership_id'=>$emp2Membership]);
+same($status,201,'adding a team member through the API answers 201');
+same($body['data']['membership_id'],$emp2Membership,'the API team member add returns the membership');
+[$status,$body]=api_call('api/b2b/organizations/'.$orgId.'/teams/'.$apiTeamId.'/members');
+same($status,200,'the team member list answers 200');
+truthy(count($body['data']['items'])>=1,'the team member list returns rows');
+[$status,$body]=api_call('api/b2b/organizations/'.$orgId.'/teams/'.$apiTeamId.'/members/'.$emp2Membership.'/remove','POST');
+same($status,200,'removing a team member through the API answers 200');
+same($body['data']['status'],'removed','the API team member removal marks the row removed');
+[$status,$body]=api_call('api/b2b/organizations/'.$orgId.'/teams/'.$apiTeamId.'/manager','POST',['membership_id'=>$empMembership]);
+same($status,200,'assigning a team manager through the API answers 200');
+same($body['data']['manager_membership_id'],$empMembership,'the API manager assignment is applied');
+[$status,$body]=api_call('api/b2b/organizations/'.$orgId.'/teams/'.$apiTeamId.'/status','POST',['status'=>'archived']);
+same($status,200,'archiving a team through the API answers 200');
+same($body['data']['status'],'archived','the API team archive is applied');
+expect_b2b_error(fn()=>api_call('api/b2b/organizations/'.$orgId.'/teams/'.$apiTeamId.'/members','POST',['membership_id'=>$emp2Membership]),409,'team_archived','the API refuses new members on an archived team');
+expect_b2b_error(fn()=>api_call('api/b2b/organizations/'.$orgId.'/teams/'.$apiTeamId.'/update','POST',['name'=>'تغییر']),409,'team_archived','the API refuses updates on an archived team');
+[$status,$body]=api_call('api/b2b/organizations/'.$orgId.'/teams/'.$apiTeamId.'/status','POST',['status'=>'active']);
+same($status,200,'reactivating a team through the API answers 200');
+same($body['data']['status'],'active','the API team reactivation is applied');
+expect_b2b_error(fn()=>api_call('api/b2b/organizations/'.$orgId.'/teams/abc'),404,'not_found','a non-numeric team path id is a 404');
+
+[$status,$body]=api_call('api/b2b/organizations/'.$orgId.'/invitations','POST',['role_id'=>$employeeRoleId,'invited_phone'=>'09120000040']);
+same($status,201,'creating an invitation through the API answers 201');
+$apiInvId=(int)$body['data']['id'];
+same($body['data']['delivery']['status'],'not_configured','the API invitation create reports the disabled delivery');
+[$status,$body]=api_call('api/b2b/organizations/'.$orgId.'/invitations/'.$apiInvId.'/deliver','POST');
+same($status,200,'the invitation delivery endpoint answers 200');
+same($body['data']['delivery']['status'],'not_configured','the API delivery reports the disabled provider');
+same($body['data']['id'],$apiInvId,'the API delivery keeps the invitation id');
+api_call('api/b2b/organizations/'.$orgId.'/invitations/'.$apiInvId.'/revoke','POST');
+
+$_SESSION=['uid'=>$emp2Id];
+[$status,$body]=api_call('api/b2b/organizations/'.$orgId.'/teams');
+same($status,200,'an employee can list teams through the API');
+expect_b2b_error(fn()=>api_call('api/b2b/organizations/'.$orgId.'/teams','POST',['name'=>'تیم کارمند']),403,'forbidden','an employee cannot create teams through the API');
+expect_b2b_error(fn()=>api_call('api/b2b/organizations/'.$orgId.'/invitations/'.$apiInvId.'/deliver','POST'),403,'forbidden','an employee cannot retry invitation delivery through the API');
+$_SESSION=['uid'=>$otherOwnerId];
+expect_b2b_error(fn()=>api_call('api/b2b/organizations/'.$orgId.'/teams'),404,'organization_not_found','another tenant cannot list a foreign organization teams');
+$_SESSION=['uid'=>$ownerId];
 
 expect_b2b_error(fn()=>api_call('api/b2b/invitations/accept','POST',['token'=>123]),422,'validation_error','a non-string invitation token is refused');
 expect_b2b_error(fn()=>api_call('api/b2b/invitations/accept','POST',['token'=>'nope']),404,'invitation_not_found','an unknown invitation token is a concealed 404');
