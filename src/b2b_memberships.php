@@ -1,0 +1,172 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__.'/b2b_organizations.php';
+
+// Task 00-B — Membership Service.
+//
+// Every operation resolves the membership through the organization id from the
+// context, so a membership id from another organization answers 404. The two
+// invariants that no ordinary membership operation may break are:
+//   - the owner's membership stays active; removing or suspending it, or
+//     changing its role, is refused (ownership changes only through the
+//     explicit transfer operation);
+//   - a caller cannot assign a role whose permissions exceed their own, and
+//     the owner role is never handed out by a role assignment.
+//
+// Removal is a state change (status='removed', removed_at set); the row, its
+// team references and its audit history are preserved.
+
+const B2B_MEMBERSHIP_STATUSES=['invited','active','suspended','removed'];
+
+const B2B_MEMBERSHIP_TRANSITIONS=[
+    'invited'=>['removed'],
+    'active'=>['suspended','removed'],
+    'suspended'=>['active','removed'],
+    'removed'=>[],
+];
+
+function b2b_membership_format(array $row,?array $role=null,?array $user=null): array {
+    $item=[
+        'id'=>(int)$row['id'],
+        'organization_id'=>(int)$row['organization_id'],
+        'user_id'=>(int)$row['user_id'],
+        'role_id'=>(int)$row['role_id'],
+        'status'=>(string)$row['status'],
+        'joined_at'=>$row['joined_at']===null ? null : (string)$row['joined_at'],
+        'removed_at'=>$row['removed_at']===null ? null : (string)$row['removed_at'],
+        'created_at'=>(string)$row['created_at'],
+        'updated_at'=>(string)$row['updated_at'],
+    ];
+    if ($role!==null) {
+        $item['role_key']=(string)$role['role_key'];
+        $item['role_title']=(string)$role['title'];
+    }
+    if ($user!==null) {
+        $item['name']=(string)($user['name'] ?? '');
+        $item['phone']=(string)($user['phone'] ?? '');
+    }
+    return $item;
+}
+
+function b2b_membership_list(array $context,array $filters=[],int $limit=100,?int $beforeId=null): array {
+    b2b_authorization_require($context,'members.view');
+    $organizationId=(int)$context['organization_id'];
+    $limit=max(1,min(200,$limit));
+    $sql='SELECT m.*,r.role_key AS role_key,r.title AS role_title,u.name AS user_name,u.phone AS user_phone
+        FROM organization_memberships m
+        INNER JOIN organization_roles r ON r.organization_id=m.organization_id AND r.id=m.role_id
+        INNER JOIN users u ON u.id=m.user_id
+        WHERE m.organization_id=?';
+    $params=[$organizationId];
+    $status=trim((string)($filters['status'] ?? ''));
+    if ($status!=='') {
+        if (!in_array($status,B2B_MEMBERSHIP_STATUSES,true)) throw new B2BError(422,'validation_error','وضعیت عضویت معتبر نیست.',['status'=>'وضعیت معتبر نیست.']);
+        $sql.=' AND m.status=?';
+        $params[]=$status;
+    }
+    if ($beforeId!==null && $beforeId>0) {
+        $sql.=' AND m.id<?';
+        $params[]=$beforeId;
+    }
+    $sql.=' ORDER BY m.id DESC LIMIT '.$limit;
+    $rows=b2b_read_retry(fn()=>q($sql,$params)->fetchAll());
+    $items=[];
+    foreach ($rows as $row) {
+        $items[]=b2b_membership_format($row,['role_key'=>$row['role_key'],'title'=>$row['role_title']],['name'=>$row['user_name'],'phone'=>$row['user_phone']]);
+    }
+    return $items;
+}
+
+function b2b_membership_get(array $context,int $membershipId): array {
+    b2b_authorization_require($context,'members.view');
+    $organizationId=(int)$context['organization_id'];
+    $row=b2b_require_scoped(b2b_membership_fetch($organizationId,$membershipId),'member_not_found','عضو پیدا نشد.');
+    $role=b2b_role_fetch($organizationId,(int)$row['role_id']);
+    $user=q('SELECT id,name,phone FROM users WHERE id=?',[(int)$row['user_id']])->fetch();
+    return b2b_membership_format($row,$role ?: null,$user ?: null);
+}
+
+function b2b_membership_is_owner_target(array $context,array $membership): bool {
+    return (int)$membership['user_id']===(int)$context['organization']['owner_user_id'];
+}
+
+function b2b_membership_change_status(array $context,int $membershipId,string $newStatus): array {
+    b2b_authorization_require($context,'members.manage');
+    b2b_context_require_writable($context);
+    $organizationId=(int)$context['organization_id'];
+
+    if (!in_array($newStatus,B2B_MEMBERSHIP_STATUSES,true)) {
+        throw new B2BError(422,'validation_error','وضعیت عضویت معتبر نیست.',['status'=>'وضعیت معتبر نیست.']);
+    }
+    $membership=b2b_require_scoped(b2b_membership_fetch($organizationId,$membershipId),'member_not_found','عضو پیدا نشد.');
+    $oldStatus=(string)$membership['status'];
+    if (!in_array($newStatus,B2B_MEMBERSHIP_TRANSITIONS[$oldStatus] ?? [],true)) {
+        throw new B2BError(409,'invalid_status_transition','تغییر وضعیت عضویت از «'.$oldStatus.'» به «'.$newStatus.'» مجاز نیست.');
+    }
+    if (b2b_membership_is_owner_target($context,$membership)) {
+        throw new B2BError(409,'owner_protected','عضویت مالک سازمان را نمی‌توان تغییر داد؛ ابتدا مالکیت را منتقل کنید.');
+    }
+    if ((int)$membership['user_id']===(int)$context['user_id']) {
+        throw new B2BError(409,'self_protected','نمی‌توانید وضعیت عضویت خودتان را تغییر دهید.');
+    }
+
+    return b2b_transaction(function() use ($context,$organizationId,$membership,$membershipId,$oldStatus,$newStatus): array {
+        $now=b2b_now();
+        $removedAt=$newStatus==='removed' ? $now : null;
+        $joinedAt=$membership['joined_at'] ?? $now;
+        $statement=q('UPDATE organization_memberships SET status=?,joined_at=?,removed_at=?,updated_at=? WHERE organization_id=? AND id=? AND status=?',
+            [$newStatus,$joinedAt,$removedAt,$now,$organizationId,$membershipId,$oldStatus]);
+        if ($statement->rowCount()!==1) {
+            throw new B2BError(409,'invalid_status_transition','وضعیت عضویت هم‌زمان تغییر کرد؛ دوباره تلاش کنید.');
+        }
+        b2b_audit_record($organizationId,'user',(int)$context['user_id'],$newStatus==='removed' ? 'membership.removed' : 'membership.status_changed','membership',$membershipId,[
+            'user_id'=>(int)$membership['user_id'],
+            'from'=>$oldStatus,
+            'to'=>$newStatus,
+        ]);
+        $updated=(array)b2b_membership_fetch($organizationId,$membershipId);
+        $role=b2b_role_fetch($organizationId,(int)$updated['role_id']);
+        return b2b_membership_format($updated,$role ?: null);
+    });
+}
+
+function b2b_membership_assign_role(array $context,int $membershipId,int $roleId): array {
+    b2b_authorization_require($context,'members.manage');
+    b2b_context_require_writable($context);
+    $organizationId=(int)$context['organization_id'];
+
+    $membership=b2b_require_scoped(b2b_membership_fetch($organizationId,$membershipId),'member_not_found','عضو پیدا نشد.');
+    $role=b2b_require_scoped(b2b_role_fetch($organizationId,$roleId),'role_not_found','نقش پیدا نشد.');
+    if ($membership['status']==='removed') {
+        throw new B2BError(409,'member_removed','نقش عضو حذف‌شده قابل تغییر نیست.');
+    }
+    if (b2b_membership_is_owner_target($context,$membership)) {
+        throw new B2BError(409,'owner_protected','نقش مالک سازمان از این مسیر تغییر نمی‌کند؛ از انتقال مالکیت استفاده کنید.');
+    }
+    if ((string)$role['role_key']==='owner') {
+        throw new B2BError(409,'owner_role_reserved','نقش مالک فقط از طریق انتقال مالکیت اعطا می‌شود.');
+    }
+    if ((int)$membership['user_id']===(int)$context['user_id']) {
+        throw new B2BError(409,'self_protected','نمی‌توانید نقش عضویت خودتان را تغییر دهید.');
+    }
+    $targetPermissions=array_keys(b2b_role_permissions($organizationId,$roleId));
+    b2b_authorization_assert_subset($context['permissions'],$targetPermissions);
+
+    $oldRole=b2b_role_fetch($organizationId,(int)$membership['role_id']);
+    if ((int)$membership['role_id']===$roleId) {
+        return b2b_membership_format($membership,$oldRole ?: null);
+    }
+
+    return b2b_transaction(function() use ($context,$organizationId,$membership,$membershipId,$role,$roleId,$oldRole): array {
+        $now=b2b_now();
+        q('UPDATE organization_memberships SET role_id=?,updated_at=? WHERE organization_id=? AND id=?',[$roleId,$now,$organizationId,$membershipId]);
+        b2b_audit_record($organizationId,'user',(int)$context['user_id'],'membership.role_changed','membership',$membershipId,[
+            'user_id'=>(int)$membership['user_id'],
+            'from_role_key'=>$oldRole ? (string)$oldRole['role_key'] : null,
+            'to_role_key'=>(string)$role['role_key'],
+        ]);
+        $updated=(array)b2b_membership_fetch($organizationId,$membershipId);
+        return b2b_membership_format($updated,$role);
+    });
+}
