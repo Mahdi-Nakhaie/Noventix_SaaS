@@ -123,6 +123,17 @@ body .site-header :is(a, button):focus-visible {
 }
 
 @media (min-width: 1181px) and (max-width: 1640px) {
+  /* Eight entries (the «سازمانی» addition included) need slightly tighter
+     gaps and padding in the compact desktop range so the nav and the action
+     buttons keep their own grid columns. */
+  body .site-header .main-nav {
+    gap: clamp(4px, .4vw, 10px);
+  }
+
+  body .site-header .main-nav a {
+    padding-inline: clamp(4px, .4vw, 9px);
+  }
+
   body .site-header .brand img {
     width: 44px;
     height: 44px;

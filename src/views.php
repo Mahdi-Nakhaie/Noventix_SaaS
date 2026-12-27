@@ -36,7 +36,7 @@ function head_page(string $title,string $description='',bool $panel=false,bool $
         $stamp=@filemtime($path);
         return $stamp===false ? '1' : (string)$stamp;
     };
-    if ($path==='') echo '<link rel="stylesheet" href="/assets/landing.css?v=28"><script src="/assets/three.min.js?v=1" defer></script><script src="/assets/three-scene.js?v=1" defer></script><script src="/assets/landing.js?v=8" defer></script>';
+    if ($path==='') echo '<link rel="stylesheet" href="/assets/landing.css?v=29"><script src="/assets/three.min.js?v=1" defer></script><script src="/assets/three-scene.js?v=1" defer></script><script src="/assets/landing.js?v=8" defer></script>';
     // The cart page shares the home page's visual language (code-line texture,
     // tinted bands) and layers cart.css on top.
     if ($path==='cart') echo '<link rel="stylesheet" href="/assets/landing.css?v='.$assetVer('landing.css').'">';
@@ -93,7 +93,7 @@ function head_page(string $title,string $description='',bool $panel=false,bool $
     // effect; both are guarded, so a page without the other landing sections
     // simply gets those two behaviours.
     if ($path==='community') echo '<link rel="stylesheet" href="/assets/landing.css?v='.$assetVer('landing.css').'"><link rel="stylesheet" href="/assets/community.css?v='.$assetVer('community.css').'"><script src="/assets/three.min.js?v=1" defer></script><script src="/assets/three-scene.js?v=1" defer></script><script src="/assets/landing.js?v='.$assetVer('landing.js').'" defer></script>';
-    if (!$panel) echo '<link rel="stylesheet" href="/assets/header.css?v=10">';
+    if (!$panel) echo '<link rel="stylesheet" href="/assets/header.css?v=11">';
     $adminPanel=$panel && ($me['role'] ?? '')==='admin';
     $darychehAssets=($path==='dashboard/darycheh' || str_starts_with($path,'dashboard/darycheh/')) ? '<link rel="stylesheet" href="/assets/darycheh.css?v='.$assetVer('darycheh.css').'"><script src="/assets/darycheh.js?v='.$assetVer('darycheh.js').'" defer></script>' : '';
     // The Help Center is a full page load (it is not an SPA section), and its
@@ -152,14 +152,16 @@ function head_page(string $title,string $description='',bool $panel=false,bool $
     // Courses page's own pricing section and from every subscription route, but
     // they are not a header entry: the header answers "where do I learn", not
     // "what does it cost".
-    $mainNav=[''=>'خانه','courses'=>'دوره‌ها','articles'=>'مقاله‌ها','projects'=>'پروژه‌ها','glossary'=>'لغت‌نامه','about'=>'درباره ما','contact'=>'تماس با ما'];
+    // «سازمانی» links to the home page's #business section (Task 01); a
+    // dedicated Business page replaces it in Task 02.
+    $mainNav=[''=>'خانه','courses'=>'دوره‌ها','#business'=>'سازمانی','articles'=>'مقاله‌ها','projects'=>'پروژه‌ها','glossary'=>'لغت‌نامه','about'=>'درباره ما','contact'=>'تماس با ما'];
     foreach ($mainNav as $href=>$label) linkto($href,$label,trim(($path===$href?'active ':'')));
     echo '</nav><div class="header-actions">';
     echo '<a class="btn btn-small btn-outline cart-button" href="'.h(url('cart')).'" aria-label="سبد خرید"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 4h2l2.1 10.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 1.9-1.4L20 8H6"/><circle cx="10" cy="19" r="1.2"/><circle cx="17" cy="19" r="1.2"/></svg><span>سبد خرید</span></a>';
     if ($me) linkto('dashboard','پنل من','btn btn-small btn-outline'); else linkto('login','ورود','btn btn-small btn-outline');
     linkto($me?'dashboard':'register','ثبت‌نام رایگان','btn btn-small btn-primary');
     echo '</div><button class="menu-toggle" type="button" aria-label="باز کردن فهرست" aria-expanded="false" aria-controls="mobile-nav">☰</button></div><nav id="mobile-nav" class="mobile-nav" aria-label="ناوبری موبایل">';
-    $mobileNav=[''=>'خانه','courses'=>'دوره‌ها','articles'=>'مقاله‌ها','projects'=>'پروژه‌ها','glossary'=>'لغت‌نامه','about'=>'درباره ما','contact'=>'تماس با ما','dashboard'=>'پنل من'];
+    $mobileNav=[''=>'خانه','courses'=>'دوره‌ها','#business'=>'سازمانی','articles'=>'مقاله‌ها','projects'=>'پروژه‌ها','glossary'=>'لغت‌نامه','about'=>'درباره ما','contact'=>'تماس با ما','dashboard'=>'پنل من'];
     foreach ($mobileNav as $href=>$label) linkto($href,$label,trim(($path===$href?'active ':'')));
     if (!$me) { linkto('login','ورود به حساب'); linkto('register','ثبت‌نام'); }
     echo '<a class="btn btn-small btn-outline cart-button mobile-cart-link" href="'.h(url('cart')).'" aria-label="سبد خرید"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 4h2l2.1 10.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 1.9-1.4L20 8H6"/><circle cx="10" cy="19" r="1.2"/><circle cx="17" cy="19" r="1.2"/></svg><span>سبد خرید</span></a>';
@@ -1377,6 +1379,24 @@ function page_landing(): void {
     echo '<section class="lp__section lp__section--tinted lp__section--home-cards" aria-labelledby="lp-projects-title">'.$floatLayer().'<div class="lp__container"><div class="lp__head lp__head--split"><div class="lp__head-copy"><div class="lp__head-row"><h2 class="lp__title" id="lp-projects-title">پروژه‌هایی برای دنیای واقعی</h2>';
     linkto('projects','همهٔ پروژه‌ها ←','lp__btn lp__btn--ghost lp__btn--sm');
     echo '</div></div></div><div class="lp-home-cards"><div class="project-grid">'.implode('',array_map(static fn(int $i): string=>project_card_markup($i,PROJECTS[$i],project_cover($i)),array_slice(array_keys(PROJECTS),0,3))).'</div></div></div></section>';
+
+    // 7 — Business (B2B) introduction. The header's «سازمانی» entry lands on
+    // this section through the #business anchor until the dedicated Business
+    // page arrives in Task 02. Every point stays on what the platform and the
+    // organization foundation actually do: structured paths, hands-on
+    // projects, and organization-level management of members, teams and roles.
+    $orgPerks=[
+        ['◈','مسیر یادگیری ساختاریافته','جلسه‌ها گام‌به‌گام باز می‌شوند و عبور از آزمون هر جلسه، پیش‌نیاز جلسهٔ بعد است.'],
+        ['✦','تمرین‌های تعاملی و کار عملی','هر مفهوم روی تمرین و پروژهٔ واقعی پیاده می‌شود تا یادگیری به نمونه‌کار قابل ارائه برسد.'],
+        ['⌘','مدیریت یادگیری در سطح سازمان','اعضا، تیم‌ها و نقش‌ها در سازمان با دسترسی‌های مشخص مدیریت می‌شوند.'],
+        ['✳','پیگیری پیشرفت یادگیرندگان','پیشرفت بر پایهٔ پروژه‌های واقعی و آزمون جلسه‌ها سنجیده می‌شود، نه صرفاً تماشای محتوای آموزشی.'],
+    ];
+    $orgRoles=['مدیر سازمان','مدیر یادگیری','کارمند'];
+    echo '<section class="lp__section lp-org" id="business" aria-labelledby="lp-business-title">'.$floatLayer().'<div class="lp__container"><div class="lp-org__grid"><div class="lp-org__copy"><span class="lp-diff__kicker">راهکار سازمانی</span><h2 class="lp__title" id="lp-business-title">یادگیری ساختاریافته برای <em>مهارت‌های کاربردی کارکنان</em></h2><p class="lp__lede">Noventix به سازمان‌ها کمک می‌کند توانایی‌های عملی کارکنان را از مسیر یادگیری ساختاریافته و تمرین‌های واقعی، در یک محیط یادگیری دیجیتال یکپارچه گسترش دهند.</p><ul class="lp-org__perks">';
+    foreach ($orgPerks as [$mark,$title,$desc]) echo '<li class="lp-org__perk"><span class="lp-org__mark" aria-hidden="true">'.h($mark).'</span><div><strong>'.h($title).'</strong><p>'.h($desc).'</p></div></li>';
+    echo '</ul><div class="lp-org__actions"><a class="lp__btn lp__btn--primary" href="'.h(url('contact')).'">آشنایی با راهکار سازمانی<span aria-hidden="true">←</span></a></div></div><div class="lp-org__card"><div class="lp-mini"><div class="lp-mini__status"><span class="lp-mini__status-dot" aria-hidden="true"></span><span>سازمان فعال است</span><span class="lp-mini__status-meta">ORG</span></div><ul class="lp-timeline"><li class="lp-timeline__item lp-timeline__item--ok"><strong>تیم هوش مصنوعی — مسیر یادگیری ماشین</strong><span class="lp-timeline__meta">۶ عضو</span></li><li class="lp-timeline__item lp-timeline__item--ok"><strong>تیم داده — تحلیل داده با پایتون</strong><span class="lp-timeline__meta">۴ عضو</span></li><li class="lp-timeline__item lp-timeline__item--run"><strong>تیم محصول — مبانی پایتون</strong><span class="lp-timeline__meta">۳ عضو</span></li></ul><ul class="lp-org__roles" aria-label="نقش‌ها در سازمان">';
+    foreach ($orgRoles as $role) echo '<li class="pill">'.h($role).'</li>';
+    echo '</ul></div></div></div></div></section>';
 
     // 8 — Testimonials: one large card at a time, quote above the words,
     // arrows on both sides stepping through the voices.
