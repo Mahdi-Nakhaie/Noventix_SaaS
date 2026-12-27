@@ -100,7 +100,7 @@ echo "\nthe business entry is in the header and on the home page\n";
     $section=substr($html,(int)$start,6000);
     ok(str_contains($section,'aria-labelledby="lp-business-title"'),'the section is labelled by its heading');
     ok(preg_match('~<h2 class="lp__title" id="lp-business-title"~',$section)===1,'the heading is an h2 under the hero h1');
-    ok(str_contains($section,'href="/contact"'),'the CTA points to a real route, not a fake one');
+    ok(str_contains($section,'href="/business#plans"'),'the CTA opens the business plans section');
     ok(str_contains($section,'>آشنایی با راهکار سازمانی'),'the primary CTA carries the agreed label');
     ok(substr_count($section,'data-org-step="')===4,'four grounded benefit steps are listed on the path');
     ok(substr_count($section,'data-org-panel="')===4,'each step has its own detail box');
