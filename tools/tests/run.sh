@@ -175,6 +175,9 @@ db_suites=(
     # verified evidence, scoring, one-step promotion, domain adapters and
     # the promotion notification reads.
     "medal-engine|tests-medal-engine.php|MEDAL_ENGINE_DB"
+    # Task 00-B: the B2B backend foundation — schema integrity, organization
+    # context, RBAC, invitations, memberships, audit and tenant isolation.
+    "b2b-backend|tests-b2b-backend.php|B2B_DB"
 )
 for entry in "${db_suites[@]}"; do
     IFS='|' read -r name file var <<<"$entry"
