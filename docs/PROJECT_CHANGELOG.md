@@ -785,3 +785,65 @@ Known limitations:
   yet (Task 03 / Task 04); CTAs point to `/contact` and `/courses#plans`.
 - Visual QA (desktop 1440px, tablet 768px, mobile 390px screenshots) not
   performed.
+
+## 2026-12-27 — Task 02 — Deployment record (Production)
+
+Deployed the `main` tree after merging `dev` (merge commit `f4ee510`, code
+commit `afdfde5`) to `/var/www/noventix` on `62.60.191.247`. Pre-deploy
+preflight confirmed the live files matched the previous `main` commit `60d7f81`
+byte-for-byte (sha256 per file).
+
+Backup:
+
+- SQLite backup via `sqlite3 .backup` to
+  `/var/backups/noventix/task-02-20261227163505/noventix.sqlite`;
+  `PRAGMA integrity_check` = `ok`; sha256
+  `6560a7e892265c0fc1f22fa2cf7a5073015a0aaf6196051d84ecf5511ca79a53`.
+- Replaced files copied to `/var/backups/noventix/task-02-20261227163505/replaced/`.
+
+Deployed files (atomic temp + `mv`, ownership and mode preserved; byte-identical
+to `main` `f4ee510`):
+
+- New: `src/business_views.php`, `public/assets/business.css`,
+  `public/assets/business.js`, `tools/tests/tests-business-page.php`.
+- Replaced: `src/app.php`, `src/router.php`, `src/views.php`, `src/seo.php`,
+  `src/breadcrumbs.php`, `docs/PROJECT_CHANGELOG.md`, `tools/tests/run.sh`,
+  `tools/tests/tests-landing-sections.php`.
+
+Database / environment:
+
+- No migration, schema, environment variable or secret change; SQLite
+  `PRAGMA integrity_check` = `ok` after deployment.
+
+Checks:
+
+- `php -l` on all six changed PHP files: no syntax errors.
+- `php-fpm8.2 -t`: successful; `systemctl reload php8.2-fpm`; service active.
+
+Post-deployment verification:
+
+- `https://noventix.ir/` → 200; `/login` → 200; `/courses` → 200; `/contact` →
+  200; `/business` → 200 and `/business/` → 200 (69,706 bytes);
+  `GET /api/b2b/organizations` → 401 `auth_required`.
+- `/business` HTML has one `<h1>`, no PHP warning/notice/deprecated output,
+  `FAQPage` JSON-LD (1), all section anchors present (`problem`, `journey`,
+  `perspective`, `learning`, `workspace`, `progress`, `plans`, `faq`, `start`),
+  seven `/contact` links, and assets `business.css?v=1798389320` and
+  `business.js?v=1798389320` (both served with 200).
+- Home page still contains the `#business` section and two `/business` nav
+  links; `sitemap.xml` contains `/business`.
+- Application log for 2026-12-27 has only the earlier 12:08Z payments info
+  entry; PHP-FPM journal and Nginx log have no new application errors.
+  (Pre-existing, unrelated: three orphan `auth_tokens` rows from 2026-11-26 and
+  an old Nginx `security.txt` 403 from 11:04.)
+- No browser-based visual verification was performed (browser automation is not
+  available in this environment); verification is HTTP, HTML and file-hash
+  based. Temporary staging directories on the server were removed.
+
+Rollback readiness:
+
+- Code-only rollback: restore the eight replaced files listed above from
+  `/var/backups/noventix/task-02-20261227163505/replaced/`. The four new files
+  can simply be removed. No migration was applied, so no database restore is
+  needed.
+
