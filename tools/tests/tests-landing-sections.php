@@ -89,10 +89,11 @@ echo "\nthe desktop measure is a little wider\n";
 
 echo "\nthe business entry is in the header and on the home page\n";
 {
-    // Task 01: the shared header carries «سازمانی» for desktop and the mobile
-    // menu, pointing at the home page's #business anchor (no new route yet).
-    ok(substr_count($views,"'#business'=>'سازمانی'")===2,'«سازمانی» is in both header nav arrays');
-    ok(!str_contains($views,"'business'=>'سازمانی'"),'no separate business route is declared');
+    // Task 02: the shared header carries «سازمانی» for desktop and the mobile
+    // menu, pointing at the dedicated /business page. The home page keeps its
+    // #business summary section below.
+    ok(substr_count($views,"'business'=>'سازمانی'")===2,'«سازمانی» is in both header nav arrays');
+    ok(!str_contains($views,"'#business'=>'سازمانی'"),'the header no longer points at the home anchor');
 
     $start=strpos($html,'id="business"');
     ok($start!==false,'the #business section is rendered on the home page');
