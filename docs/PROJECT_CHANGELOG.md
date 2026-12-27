@@ -633,3 +633,48 @@ Verification:
 - `tools/tests/run.sh landing-sections` (throwaway database, staging copy):
   35 passed, 0 failed.
 - No browser-based visual verification was performed.
+
+## 2026-12-27 — Task 01-B — Deployment record (Production)
+
+Deployed the `main` tree after merging `dev` (merge commit `f2411e7`, code
+commit `854910c`) to `/var/www/noventix` on `62.60.191.247`.
+
+Backup:
+
+- SQLite backup via `sqlite3 .backup` to
+  `/var/backups/noventix/task-01b-20261227144656/noventix.sqlite`;
+  `PRAGMA integrity_check` = `ok`; sha256
+  `ea9860a585c99fe0868d6e648dfd4db9e429fcdfef79ebdc25c8e971b8d05af4`.
+- Replaced files copied to `/var/backups/noventix/task-01b-20261227144656/replaced/`.
+
+Deployed files (atomic temp + `mv`, ownership and mode preserved):
+
+- `src/views.php`, `public/assets/landing.css`, `public/assets/landing.js`,
+  `tools/tests/tests-landing-sections.php`, `docs/PROJECT_CHANGELOG.md`.
+
+Checks:
+
+- `php -l src/views.php`: no syntax errors.
+- `php-fpm8.2 -t`: successful; `systemctl reload php8.2-fpm`; service active.
+
+Post-deployment verification:
+
+- `https://noventix.ir/` → 200; `/login` → 200; `/courses` → 200; `/contact` →
+  200.
+- Home page HTML contains `id="business"` (once), `.lp-org__path`, four
+  `data-org-step` and four `data-org-panel` items, the CTA label «آشنایی با
+  راهکار سازمانی»، `.lp__head--center`, and the bumped asset versions
+  `landing.css?v=30` and `landing.js?v=9`. Inside `#business`, the removed
+  `.lp-diff__kicker`, «سازمان فعال است» and «تیم هوش مصنوعی» are absent.
+- Assets served: `GET /assets/landing.css?v=30` → 200 (139,379 bytes);
+  `GET /assets/landing.js?v=9` → 200 (8,969 bytes).
+- `tools/tests/tests-landing-sections.php` run against `/var/www/noventix` with
+  a throwaway database: 35 passed, 0 failed.
+- Application log for 2026-12-27 shows no new errors around the deployment;
+  temporary staging and verification directories on the server were removed.
+
+Rollback readiness:
+
+- Code-only rollback: restore the five files listed above from
+  `/var/backups/noventix/task-01b-20261227144656/replaced/`. No migration was
+  applied, so no database restore is needed.
