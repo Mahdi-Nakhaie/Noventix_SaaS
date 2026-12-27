@@ -877,3 +877,55 @@ Tests (run on a temporary copy of the deployed tree on the server):
   passed / 0 failed; business-page 126 passed / 0 failed.
 
 Deployment: recorded in the deployment entry below.
+
+## 2026-12-27 — Task 02 follow-up — Deployment record (Production)
+
+Deployed the `main` tree after merging `dev` (merge commit `334b047`,
+code commit `c6de50e`, changelog commits `96be6b8` and the deploy record
+below) to `/var/www/noventix` on `62.60.191.247`. Pre-deploy preflight
+confirmed the live files matched the previous `main` commit `3b4a31a`
+byte-for-byte (`src/views.php` sha256
+`0e01247e8a8863807eb4f4d306e96b5f65abb78e56f517242c9854ce586f8298`).
+
+Backup:
+
+- SQLite backup via `sqlite3 .backup` to
+  `/var/backups/noventix/cta-fix-20261227170502/noventix.sqlite`;
+  `PRAGMA integrity_check` = `ok`.
+- Replaced files copied to
+  `/var/backups/noventix/cta-fix-20261227170502/replaced/`.
+
+Deployed files (atomic temp + `mv`, ownership and mode preserved; byte-identical
+to `main` `334b047`):
+
+- Replaced: `src/views.php` (sha256
+  `a590acc6ac7c44dcc902c565825aec91cc141552ac16b9598cb4a1e4fd4d94ae`),
+  `tools/tests/tests-landing-sections.php` (sha256
+  `5abe66cc7625a30ea384d0743a84e1eef007ce2378522f2e98cd10b971291e46`),
+  `docs/PROJECT_CHANGELOG.md`.
+
+Database / environment:
+
+- No migration, schema, environment variable or secret change.
+
+Checks:
+
+- `php -l` on the changed PHP files: no syntax errors.
+- `php-fpm8.2 -t`: successful; `systemctl reload php8.2-fpm`; service active.
+
+Post-deployment verification:
+
+- `https://noventix.ir/` → 200 and all four «آشنایی با راهکار سازمانی» CTA
+  buttons now carry `href="/business#plans"`.
+- `/business` → 200 and contains `id="plans"`; `/login`, `/courses`, `/contact`
+  → 200.
+- Application log has no new errors; PHP-FPM journal and Nginx log have no new
+  errors. No browser-based visual verification was performed (browser
+  automation is not available in this environment); verification is HTTP, HTML
+  and file-hash based. Temporary staging directories on the server were removed.
+
+Rollback readiness:
+
+- Code-only rollback: restore the two files in
+  `/var/backups/noventix/cta-fix-20261227170502/replaced/`. No migration was
+  applied, so no database restore is needed.
