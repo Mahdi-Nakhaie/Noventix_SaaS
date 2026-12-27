@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__.'/b2b_invitations.php';
+require_once __DIR__.'/b2b_teams.php';
 
 // Task 00-B — JSON contract for the B2B foundation.
 //
@@ -198,9 +199,67 @@ function b2b_api_dispatch(string $path,string $method): array {
         return [201,['ok'=>true,'data'=>b2b_invitation_create($context,b2b_api_input())]];
     }
 
+    if (preg_match('~^invitations/([1-9][0-9]{0,17})/deliver$~D',$rest,$invitationMatch)===1) {
+        b2b_api_method($method,'POST');
+        return [200,['ok'=>true,'data'=>b2b_invitation_deliver(b2b_api_context((string)$organizationId),b2b_request_id($invitationMatch[1]))]];
+    }
+
     if (preg_match('~^invitations/([1-9][0-9]{0,17})/revoke$~D',$rest,$invitationMatch)===1) {
         b2b_api_method($method,'POST');
         return [200,['ok'=>true,'data'=>b2b_invitation_revoke(b2b_api_context((string)$organizationId),b2b_request_id($invitationMatch[1]))]];
+    }
+
+    if ($rest==='teams') {
+        $context=b2b_api_context((string)$organizationId);
+        if ($method==='GET') {
+            $beforeId=b2b_api_query_int('before_id',0,0,2147483647);
+            $items=b2b_team_list($context,['status'=>(string)($_GET['status'] ?? '')],b2b_api_query_int('limit',100,1,200),$beforeId>0 ? $beforeId : null);
+            return [200,['ok'=>true,'data'=>['items'=>$items]]];
+        }
+        b2b_api_method($method,'POST');
+        return [201,['ok'=>true,'data'=>b2b_team_create($context,b2b_api_input())]];
+    }
+
+    if (preg_match('~^teams/([1-9][0-9]{0,17})$~D',$rest,$teamMatch)===1) {
+        b2b_api_method($method,'GET');
+        return [200,['ok'=>true,'data'=>b2b_team_get(b2b_api_context((string)$organizationId),b2b_request_id($teamMatch[1]))]];
+    }
+
+    if (preg_match('~^teams/([1-9][0-9]{0,17})/update$~D',$rest,$teamMatch)===1) {
+        b2b_api_method($method,'POST');
+        return [200,['ok'=>true,'data'=>b2b_team_update(b2b_api_context((string)$organizationId),b2b_request_id($teamMatch[1]),b2b_api_input())]];
+    }
+
+    if (preg_match('~^teams/([1-9][0-9]{0,17})/status$~D',$rest,$teamMatch)===1) {
+        b2b_api_method($method,'POST');
+        $input=b2b_api_input();
+        $status=$input['status'] ?? '';
+        if (!is_string($status)) throw new B2BError(422,'validation_error','وضعیت معتبر نیست.',['status'=>'وضعیت معتبر نیست.']);
+        return [200,['ok'=>true,'data'=>b2b_team_set_status(b2b_api_context((string)$organizationId),b2b_request_id($teamMatch[1]),$status)]];
+    }
+
+    if (preg_match('~^teams/([1-9][0-9]{0,17})/manager$~D',$rest,$teamMatch)===1) {
+        b2b_api_method($method,'POST');
+        $input=b2b_api_input();
+        $membershipId=b2b_int($input['membership_id'] ?? null);
+        return [200,['ok'=>true,'data'=>b2b_team_manager_assign(b2b_api_context((string)$organizationId),b2b_request_id($teamMatch[1]),$membershipId)]];
+    }
+
+    if (preg_match('~^teams/([1-9][0-9]{0,17})/members$~D',$rest,$teamMatch)===1) {
+        $context=b2b_api_context((string)$organizationId);
+        $teamId=b2b_request_id($teamMatch[1]);
+        if ($method==='GET') {
+            $items=b2b_team_member_list($context,$teamId,['status'=>(string)($_GET['status'] ?? '')],b2b_api_query_int('limit',200,1,200));
+            return [200,['ok'=>true,'data'=>['items'=>$items]]];
+        }
+        b2b_api_method($method,'POST');
+        $input=b2b_api_input();
+        return [201,['ok'=>true,'data'=>b2b_team_member_add($context,$teamId,b2b_int($input['membership_id'] ?? null))]];
+    }
+
+    if (preg_match('~^teams/([1-9][0-9]{0,17})/members/([1-9][0-9]{0,17})/remove$~D',$rest,$teamMatch)===1) {
+        b2b_api_method($method,'POST');
+        return [200,['ok'=>true,'data'=>b2b_team_member_remove(b2b_api_context((string)$organizationId),b2b_request_id($teamMatch[1]),b2b_request_id($teamMatch[2]))]];
     }
 
     if ($rest==='roles') {

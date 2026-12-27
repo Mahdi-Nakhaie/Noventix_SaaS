@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__.'/b2b_organizations.php';
+require_once __DIR__.'/b2b_teams.php';
 
 // Task 00-B — Membership Service.
 //
@@ -115,16 +116,24 @@ function b2b_membership_change_status(array $context,int $membershipId,string $n
         $now=b2b_now();
         $removedAt=$newStatus==='removed' ? $now : null;
         $joinedAt=$membership['joined_at'] ?? $now;
+        $teamCleanup=['teams_released'=>0,'managed_teams_cleared'=>0];
+        if ($newStatus==='removed') {
+            // Detach the member from every team in the same transaction, so a
+            // removed membership keeps neither team access nor a manager
+            // reference. The team service records the team-level audit events.
+            $teamCleanup=b2b_teams_on_membership_removed($organizationId,$membershipId,(int)$context['user_id']);
+        }
         $statement=q('UPDATE organization_memberships SET status=?,joined_at=?,removed_at=?,updated_at=? WHERE organization_id=? AND id=? AND status=?',
             [$newStatus,$joinedAt,$removedAt,$now,$organizationId,$membershipId,$oldStatus]);
         if ($statement->rowCount()!==1) {
             throw new B2BError(409,'invalid_status_transition','وضعیت عضویت هم‌زمان تغییر کرد؛ دوباره تلاش کنید.');
         }
-        b2b_audit_record($organizationId,'user',(int)$context['user_id'],$newStatus==='removed' ? 'membership.removed' : 'membership.status_changed','membership',$membershipId,[
-            'user_id'=>(int)$membership['user_id'],
-            'from'=>$oldStatus,
-            'to'=>$newStatus,
-        ]);
+        $removalMeta=['user_id'=>(int)$membership['user_id'],'from'=>$oldStatus,'to'=>$newStatus];
+        if ($newStatus==='removed') {
+            $removalMeta['teams_released']=$teamCleanup['teams_released'];
+            $removalMeta['managed_teams_cleared']=$teamCleanup['managed_teams_cleared'];
+        }
+        b2b_audit_record($organizationId,'user',(int)$context['user_id'],$newStatus==='removed' ? 'membership.removed' : 'membership.status_changed','membership',$membershipId,$removalMeta);
         $updated=(array)b2b_membership_fetch($organizationId,$membershipId);
         $role=b2b_role_fetch($organizationId,(int)$updated['role_id']);
         return b2b_membership_format($updated,$role ?: null);

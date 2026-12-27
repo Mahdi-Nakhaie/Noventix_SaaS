@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__.'/b2b_memberships.php';
+require_once __DIR__.'/b2b_invitation_delivery.php';
 
 // Task 00-B — Invitation Service.
 //
@@ -48,12 +49,57 @@ function b2b_invitation_format(array $row,?array $role=null): array {
     return $item;
 }
 
+// Task 00-C — persistent expiration.
+//
+// A pending invitation past its expires_at becomes 'expired' lazily, on the
+// next read or write that touches the organization (list, create, accept,
+// delivery retry). There is no scheduler: security never depends on this sweep
+// running, because acceptance always re-checks expires_at in its guarded claim.
+// Each transition is conditional on the row still being pending, so a
+// concurrent accept or revoke wins and is never overwritten; the matching
+// audit row is written in the same transaction with the system actor.
+function b2b_invitation_expire_due(?int $organizationId=null): int {
+    $now=b2b_now();
+    $sql='SELECT id,organization_id,role_id,expires_at FROM organization_invitations WHERE status=? AND expires_at<=?';
+    $params=['pending',$now];
+    if ($organizationId!==null) {
+        $sql.=' AND organization_id=?';
+        $params[]=$organizationId;
+    }
+    // Read first: the common case is nothing due, and it should not take a
+    // write lock just to discover that.
+    $due=b2b_read_retry(fn()=>q($sql.' LIMIT 1',$params)->fetchAll());
+    if ($due===[]) return 0;
+    return b2b_transaction(function() use ($organizationId,$now): int {
+        $sql='SELECT id,organization_id,role_id,expires_at FROM organization_invitations WHERE status=? AND expires_at<=?';
+        $params=['pending',$now];
+        if ($organizationId!==null) {
+            $sql.=' AND organization_id=?';
+            $params[]=$organizationId;
+        }
+        $rows=q($sql,$params)->fetchAll();
+        $count=0;
+        foreach ($rows as $row) {
+            $statement=q('UPDATE organization_invitations SET status=?,updated_at=? WHERE organization_id=? AND id=? AND status=? AND expires_at<=?',
+                ['expired',$now,(int)$row['organization_id'],(int)$row['id'],'pending',$now]);
+            if ($statement->rowCount()!==1) continue;
+            b2b_audit_record((int)$row['organization_id'],'system',null,'invitation.expired','invitation',(int)$row['id'],[
+                'role_id'=>(int)$row['role_id'],
+                'expires_at'=>(string)$row['expires_at'],
+            ]);
+            $count++;
+        }
+        return $count;
+    });
+}
+
 // Invitations are listed without the token digest; the SELECT never reads it.
 const B2B_INVITATION_PUBLIC_COLUMNS='id,organization_id,role_id,invited_user_id,invited_phone,invited_email,status,invited_by_user_id,expires_at,accepted_at,accepted_membership_id,created_at,updated_at';
 
 function b2b_invitation_list(array $context,array $filters=[],int $limit=100): array {
     b2b_authorization_require($context,'members.view');
     $organizationId=(int)$context['organization_id'];
+    b2b_invitation_expire_due($organizationId);
     $limit=max(1,min(200,$limit));
     $sql='SELECT '.B2B_INVITATION_PUBLIC_COLUMNS.' FROM organization_invitations WHERE organization_id=?';
     $params=[$organizationId];
@@ -78,6 +124,7 @@ function b2b_invitation_create(array $context,array $input): array {
     b2b_authorization_require($context,'members.manage');
     b2b_context_require_writable($context);
     $organizationId=(int)$context['organization_id'];
+    b2b_invitation_expire_due($organizationId);
 
     $roleId=b2b_int($input['role_id'] ?? null);
     $role=b2b_require_scoped(b2b_role_fetch($organizationId,$roleId),'role_not_found','نقش پیدا نشد.');
@@ -119,7 +166,7 @@ function b2b_invitation_create(array $context,array $input): array {
         }
     }
 
-    return b2b_transaction(function(PDO $db) use ($context,$organizationId,$role,$roleId,$invitedUserId,$invitedPhone,$invitedEmail,$ttlHours): array {
+    $created=b2b_transaction(function(PDO $db) use ($context,$organizationId,$role,$roleId,$invitedUserId,$invitedPhone,$invitedEmail,$ttlHours): array {
         $createdAt=b2b_now();
         $expiresAt=b2b_now(time()+$ttlHours*3600);
         $duplicate=b2b_invitation_pending_duplicate($organizationId,$invitedUserId,$invitedPhone,$invitedEmail,$createdAt);
@@ -144,6 +191,10 @@ function b2b_invitation_create(array $context,array $input): array {
         $formatted['token']=$token;
         return $formatted;
     });
+    // Delivery runs after the invitation transaction commits: an external
+    // provider call must not hold the write lock, and a delivery failure must
+    // never roll back or alter the stored invitation.
+    return b2b_invitation_attach_delivery($context,$created,false);
 }
 
 function b2b_invitation_pending_duplicate(int $organizationId,?int $userId,?string $phone,?string $email,string $now): bool {
@@ -199,7 +250,14 @@ function b2b_invitation_accept(array $user,string $token): array {
     $status=(string)$invitation['status'];
     if ($status==='accepted') throw new B2BError(409,'invitation_accepted','این دعوت قبلاً پذیرفته شده است.');
     if ($status==='canceled') throw new B2BError(409,'invitation_canceled','این دعوت لغو شده است.');
-    if ($status==='expired' || (string)$invitation['expires_at']<=b2b_now()) {
+    if ($status==='expired') {
+        throw new B2BError(409,'invitation_expired','مهلت این دعوت به پایان رسیده است.');
+    }
+    if ((string)$invitation['expires_at']<=b2b_now()) {
+        // Persist the transition before answering, so the stored status and the
+        // audit trail agree with the refusal. The guarded claim below still
+        // enforces the timestamp on its own.
+        b2b_invitation_expire_due($organizationId);
         throw new B2BError(409,'invitation_expired','مهلت این دعوت به پایان رسیده است.');
     }
 
@@ -287,4 +345,97 @@ function b2b_invitation_recipient_matches(array $invitation,array $user): bool {
 function b2b_normalize_phone_loose(string $phone): string {
     $normalized=preg_replace('/[\s\-()]/u','',trim($phone)) ?? '';
     return preg_match('/^\+?[0-9]{7,15}$/D',$normalized)===1 ? $normalized : '';
+}
+
+// Task 00-C — invitation delivery.
+//
+// A raw token exists only in memory at issuance: when an invitation is created,
+// or when a delivery retry rotates the token of the same pending row. Delivery
+// is attempted at that moment and the attempt is recorded as
+// `invitation.delivery_attempted` (and `invitation.delivery_failed` when the
+// outcome is not 'delivered'). Neither the token nor its digest ever enters an
+// audit row or a log line.
+function b2b_invitation_attach_delivery(array $context,array $invitation,bool $rotated): array {
+    $delivery=b2b_invitation_attempt_delivery($context,(int)$invitation['id'],(string)$invitation['token'],$rotated);
+    $invitation['delivery']=$delivery;
+    return $invitation;
+}
+
+function b2b_invitation_attempt_delivery(array $context,int $invitationId,string $token,bool $rotated): array {
+    $organizationId=(int)$context['organization_id'];
+    $invitation=b2b_invitation_fetch($organizationId,$invitationId);
+    $channel=$invitation ? b2b_invitation_delivery_channel_for($invitation) : null;
+    $recipient=$invitation ? b2b_invitation_delivery_recipient($invitation) : null;
+    // An invitation addressed to an existing user id carries no external
+    // channel. There is nothing to deliver, and recording it as a delivery
+    // failure would be misleading, so it is reported as not applicable and
+    // leaves no audit row. The caller still receives the raw token once.
+    if ($channel===null || $recipient===null) {
+        return ['channel'=>null,'status'=>'not_applicable','reason'=>'no_recipient'];
+    }
+    $result=b2b_invitation_delivery_send($channel,$recipient,$token);
+    $actorId=(int)$context['user_id'];
+    try {
+        b2b_transaction(function() use ($organizationId,$actorId,$invitationId,$channel,$result,$rotated): void {
+            b2b_audit_record($organizationId,'user',$actorId,'invitation.delivery_attempted','invitation',$invitationId,[
+                'channel'=>$channel,
+                'status'=>$result['status'],
+                'reason'=>$result['reason'],
+                'token_rotated'=>$rotated,
+            ]);
+            if ($result['status']!=='delivered') {
+                b2b_audit_record($organizationId,'user',$actorId,'invitation.delivery_failed','invitation',$invitationId,[
+                    'channel'=>$channel,
+                    'reason'=>$result['reason'],
+                ]);
+            }
+        });
+    } catch (Throwable $e) {
+        // The invitation and its token are already committed; a failure to
+        // record the delivery attempt is logged (never silent) and does not
+        // change the reported provider outcome.
+        app_error_log('Invitation delivery audit failed',$e);
+    }
+    return ['channel'=>$channel,'status'=>$result['status'],'reason'=>$result['reason']];
+}
+
+// Re-sends a pending invitation. The raw token cannot be recovered from its
+// digest, so a retry issues a new token for the same invitation row: the
+// previous token stops working immediately, no second pending invitation is
+// created, and the invitation keeps its id, recipient role and expiry.
+function b2b_invitation_deliver(array $context,int $invitationId): array {
+    b2b_authorization_require($context,'members.manage');
+    b2b_context_require_writable($context);
+    $organizationId=(int)$context['organization_id'];
+
+    $invitation=b2b_require_scoped(b2b_invitation_fetch($organizationId,$invitationId),'invitation_not_found','دعوت پیدا نشد.');
+    $status=(string)$invitation['status'];
+    if ($status==='accepted') throw new B2BError(409,'invitation_accepted','این دعوت قبلاً پذیرفته شده است.');
+    if ($status==='canceled') throw new B2BError(409,'invitation_canceled','این دعوت لغو شده است.');
+    if ($status==='expired') throw new B2BError(409,'invitation_expired','مهلت این دعوت به پایان رسیده است.');
+    if ((string)$invitation['expires_at']<=b2b_now()) {
+        b2b_invitation_expire_due($organizationId);
+        throw new B2BError(409,'invitation_expired','مهلت این دعوت به پایان رسیده است.');
+    }
+
+    $token=b2b_transaction(function() use ($organizationId,$invitationId): string {
+        $now=b2b_now();
+        $fresh=bin2hex(random_bytes(32));
+        $tokenHash=b2b_invitation_token_hash($fresh);
+        $statement=q("UPDATE organization_invitations SET token_hash=?,updated_at=?
+            WHERE organization_id=? AND id=? AND status='pending' AND expires_at>?",[$tokenHash,$now,$organizationId,$invitationId,$now]);
+        if ($statement->rowCount()!==1) {
+            $current=b2b_invitation_fetch($organizationId,$invitationId);
+            $currentStatus=(string)($current['status'] ?? '');
+            if ($currentStatus==='accepted') throw new B2BError(409,'invitation_accepted','این دعوت قبلاً پذیرفته شده است.');
+            if ($currentStatus==='canceled') throw new B2BError(409,'invitation_canceled','این دعوت لغو شده است.');
+            throw new B2BError(409,'invitation_expired','مهلت این دعوت به پایان رسیده است.');
+        }
+        return $fresh;
+    });
+
+    $row=(array)q('SELECT '.B2B_INVITATION_PUBLIC_COLUMNS.' FROM organization_invitations WHERE organization_id=? AND id=?',[$organizationId,$invitationId])->fetch();
+    $formatted=b2b_invitation_format($row);
+    $formatted['token']=$token;
+    return b2b_invitation_attach_delivery($context,$formatted,true);
 }
