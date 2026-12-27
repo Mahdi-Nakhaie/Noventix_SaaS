@@ -1,0 +1,288 @@
+# Noventix — Project Changelog
+
+This is the single permanent history document for Noventix. Entries are append-only:
+a later correction is added as a dated correction entry instead of rewriting an
+earlier one.
+
+## Versioning convention (verified state)
+
+At the time of writing (2026-12-27, branch `dev`, 649 commits) the repository has:
+
+- no Git tags (`git tag` is empty),
+- no application version constant or `VERSION` file in `src/` or `config/`,
+- no release artifacts that establish a version numbering scheme,
+- no earlier changelog file.
+
+Version `1.0.0` and any history before the first recorded task therefore cannot be
+verified from the repository and is marked **unverified / undocumented** below. Until
+a verifiable convention exists, entries are identified by date, task identifier and
+the Git commit that implemented them, not by invented application version numbers.
+Database migration numbers are independent of any application version.
+
+## [Unverified / undocumented baseline] — before 2026-12-27
+
+- The repository history starts on 2026-09-29 with the commits that added the
+  Noventix SaaS platform (public site, panels and PHP backend), curriculum,
+  gamification, support, content and settings modules. No version tag, release
+  note or changelog exists for this period; features and dates in this period are
+  not itemised here to avoid unverifiable claims.
+- Verified facts that can be checked in Git: the `dev` branch holds 649 commits up
+  to `7cae130` (2026-12-27), and the database has versioned SQLite/MySQL migrations
+  up to `047` before Task 00-A.
+
+## 2026-12-27 — Task 00-A — B2B data model and database foundation
+
+Commit: `5cf46d4` — "Add B2B organization data foundation and migration 048" (branch
+`dev`, pushed `7cae130..5cf46d4`).
+
+Added:
+
+- B2B organization data foundation: 16 tables (`organizations`,
+  `organization_memberships`, `organization_invitations`, `organization_roles`,
+  `organization_permissions`, `organization_role_permissions`,
+  `organization_teams`, `organization_team_members`, `organization_plans`,
+  `organization_plan_features`, `organization_subscriptions`,
+  `organization_entitlements`, `organization_usage`, `organization_orders`,
+  `organization_payments`, `organization_audit_logs`) with tenant `organization_id`,
+  composite foreign keys, unique constraints, CHECK constraints and indexes.
+- Migration `048_organizations_b2b_foundation.sqlite.sql` and
+  `048_organizations_b2b_foundation.mysql.sql`; both table sets also added to
+  `database/schema.sqlite.sql` and `database/schema.mysql.sql`. Migration 048 is
+  additive and idempotent (seeds use `INSERT OR IGNORE` / `INSERT IGNORE`).
+- Seed catalogue: plans `free` (3 employees, 50 code executions per 180 minutes) and
+  `pro` (configurable capacities, 2000 code executions per 180 minutes, feature keys
+  `data_tools`, `chart_tools`, `ready_made_tools`, `automation`); 13 permission keys
+  in `organization_permissions`. AI Tutor and AI Debugger are not defined for B2B.
+- `database/connection.php`: runs migration 048 with a completion marker.
+- Documentation: `docs/b2b-data-model.md` (ERD, tables, cardinalities, FK and
+  tenancy strategy).
+- Tests: `tools/test_b2b_foundation.py` (16 tests) and `tools/test_core_schema.py`
+  table count updated from 70 to 86.
+
+Security / integrity:
+
+- Tenant data isolated by `organization_id` and composite FKs; financial and
+  historical rows use `NO ACTION`/`RESTRICT` deletion; the only `CASCADE` is on
+  catalogue link rows (`organization_plan_features`, `organization_role_permissions`).
+- Existing `users`, authentication, payment tables and B2C data unchanged; no FK was
+  added from existing tables to the new tables.
+
+Tests actually run (from the Task 00-A report, 2026-12-27):
+
+- `python3 -m unittest tools.test_b2b_foundation` → 16 tests passed.
+- `tools/test_core_schema.py` → table-count test passed; one pre-existing failure
+  (`test_activities_migration_preserves_legacy_events_and_is_repeatable`,
+  "no such column: event_name") reproduces on the base commit and is unrelated.
+- PHP migration executed against a copy of the production database on the server:
+  `php -l` clean, 16 tables created, 2 plans and 13 permissions seeded,
+  `PRAGMA foreign_key_check` empty, `integrity_check` = ok, B2C table counts
+  unchanged before and after.
+
+Deployment:
+
+- Deployed to production on 2026-12-27 09:45:40 by copying the changed files into
+  `/var/www/noventix`, `php -l`, `php-fpm8.2 -t`, and `systemctl reload php8.2-fpm`.
+- Backup before deployment: `/var/backups/noventix/b2b-00a-20261227094528/`
+  (`noventix.sqlite` with verified SHA-256, `integrity_check=ok`, and
+  `pre-files.tar.gz`).
+- Migration applied in production: `048_organizations_b2b_foundation.sqlite.sql`
+  (SQLite). Post-deploy state verified: 16 `organization%` tables,
+  `organization_plans=2`, `organization_permissions=13`, `users=8`,
+  `payment_orders=22`, `subscriptions=5`, `integrity_check=ok`.
+- Known limitation: the production server has no MySQL, so the MySQL variant was
+  verified statically (parity tests) only.
+
+## 2026-12-27 — Task 00-B — B2B backend foundation
+
+Status at the time of this entry: implementation and tests complete on branch `dev`;
+**not committed and not deployed** (see "Deployment" below).
+
+Added:
+
+- `src/b2b_common.php` — `B2BError`, transaction helper (joins an outer transaction,
+  retries `busy` up to three times), validation/normalisation helpers, permission
+  catalogue loader, safe JSON encoder.
+- `src/b2b_context.php` — fail-closed organization context from the session user and
+  the path organization id (validated active membership and role), tenant-scoped row
+  lookups, writable-status guard (`pending`, `active`).
+- `src/b2b_authorization.php` — permission-based RBAC (`b2b_authorization_can` /
+  `_require`), privilege-escalation guard (`b2b_authorization_assert_subset`), role
+  listing/get/create/permission update, default system-role provisioning template
+  (Owner, Admin, Learning Manager, Employee).
+- `src/b2b_audit.php` — audit writer with sensitive-key scrubbing, formatter and
+  paginated list.
+- `src/b2b_organizations.php` — transactional organization creation (roles + owner
+  membership), list for user, get, protected-field update, status transitions,
+  ownership transfer.
+- `src/b2b_memberships.php` — member list/get, status transitions, role assignment,
+  owner/self protections.
+- `src/b2b_invitations.php` — secure token (32 random bytes, SHA-256 stored), create,
+  list, revoke, atomic accept with expiry/revocation/reuse/recipient checks.
+- `src/b2b_api.php` — JSON API contract (`/api/b2b/...`), request guard, error
+  mapping (401/403/404/405/409/413/422/500 without internal detail).
+- `src/app.php` and `src/router.php` — load the modules and dispatch `api/b2b*`
+  POSTs after the existing `validate_csrf()`; GET reads in the router.
+- `tools/tests/tests-b2b-backend.php` registered in `tools/tests/run.sh` as
+  `b2b-backend` (database variable `B2B_DB`).
+- Documentation: `docs/b2b-backend.md`.
+
+Modified: none of the B2C features. No database migration was added; the review of
+migration 048 found no schema defect that requires one.
+
+Security:
+
+- Tenant isolation enforced server-side; foreign-tenant rows answer 404.
+- Invitation tokens stored only as SHA-256; the raw token is returned once at
+  creation. Acceptance is a conditional, single-transaction update, safe against
+  concurrent acceptance.
+- Owner role is reserved to ownership transfer; system roles are protected from
+  permission edits; an actor cannot grant permissions they do not hold.
+- Permission set is read from the database on every request (no stale cache).
+- Audit rows are written inside the business transaction and fail the operation if
+  they fail; secret-like metadata keys are dropped.
+- Parameterised SQL everywhere; protected columns rejected with 422.
+
+Tests actually run (on a temporary copy on the server, fresh SQLite database; 2026-12-27):
+
+- `php -l` on all new and changed PHP files → no errors.
+- B2B suite (`tools/tests/run.sh` `b2b-backend` / `tests-b2b-backend.php`) →
+  536 assertions passed, exit code 0, no warnings.
+- Related regression suites: `support`, `payments`, `entitlements`,
+  `data-integrity` → all passed.
+
+Deployment:
+
+- Not committed, not pushed, not deployed to production as of this entry. Task 00-B
+  section 18 requires production deployment to await a separate plan and explicit
+  authorization. No production file or database was touched for 00-B.
+
+Known limitations / deferred work:
+
+- Team services and endpoints (`organization_teams`, `organization_team_members`
+  schema exists from 00-A) are deferred to the team task.
+- No invitation delivery (email/SMS) and no frontend for invitations, dashboards,
+  role management or checkout.
+- Expired invitations are rejected at read/accept time; the `expired` status is not
+  written to the table yet (scheduled cleanup is deferred).
+- Subscription, order, payment and usage services are not implemented in 00-B.
+
+## 2026-12-27 — Task 00-C — B2B team management, invitation delivery and backend completion
+
+Commits (branch `dev`):
+
+- `6d2a3df` — "Add B2B team service, invitation delivery boundary and persistent expiration"
+- `3f763d9` — "Cover B2B teams, invitation delivery and expiration lifecycle in the backend suite"
+- Documentation commit for this entry: the commit that added this section to
+  `docs/PROJECT_CHANGELOG.md` and updated `docs/b2b-backend.md`.
+
+Status at the time of this entry: implemented, tested and committed on `dev`.
+Merge into `main` and production deployment are recorded in the separate
+deployment record entry appended after they were executed (append-only history;
+see the deployment record below for the deployed commit, backup and smoke test
+results).
+
+Added:
+
+- `src/b2b_teams.php` — team service on the existing `organization_teams` and
+  `organization_team_members` tables: create, list, get, update (`name`,
+  `description`), status (`active` ↔ `archived`), add member (active membership
+  of the same organization only), remove member (row kept as `removed` with
+  `removed_at`, history preserved; re-adding reuses the row), assign/change
+  manager (active membership of the same organization), duplicate prevention,
+  `b2b_teams_on_membership_removed()` called inside the membership removal
+  transaction to release team memberships and clear manager references.
+- `src/b2b_invitation_delivery.php` — configurable provider boundary: channel
+  from recipient (`phone` → `sms`, `email` → `email`), SMS.ir via the existing
+  `SMSIR_API_KEY` plus `INVITATION_SMS_TEMPLATE_ID` and
+  `INVITATION_SMS_PARAMETER` (default `Token`) read through `config_value()`,
+  safe disabled behaviour (`not_configured`) when not configured, optional test
+  seam `$GLOBALS['b2b_invitation_transport']`.
+- Invitation delivery integrated into create and retry
+  (`b2b_invitation_attach_delivery`, `b2b_invitation_attempt_delivery`), run
+  after the invitation transaction commits.
+- Persistent lazy expiration (`b2b_invitation_expire_due`): overdue `pending`
+  invitations move to `expired` in a conditional transaction with an
+  `invitation.expired` audit row (`system` actor); no scheduler or worker.
+- Retry endpoint `POST api/b2b/organizations/{id}/invitations/{invitationId}/deliver`:
+  rotates the token on the same pending row (old token stops working, no second
+  invitation is created) and re-delivers.
+- Team endpoints under `/api/b2b/organizations/{id}/teams...` (list, create,
+  get, update, status, manager, members list/add, member remove) — see
+  `docs/b2b-backend.md`.
+- Audit events: `team.created`, `team.updated`, `team.archived`,
+  `team.activated`, `team.member_added`, `team.member_removed`,
+  `team.manager_assigned`, `team.manager_changed`, `team.manager_cleared`,
+  `invitation.expired`, `invitation.delivery_attempted`,
+  `invitation.delivery_failed`.
+
+Modified:
+
+- `src/b2b_invitations.php` — lazy expiration invoked from list/create/accept/
+  retry; delivery attachment and attempt; an invitation addressed by
+  `invited_user_id` reports `{"channel":null,"status":"not_applicable","reason":"no_recipient"}`
+  and writes no delivery audit row.
+- `src/b2b_memberships.php` — removal from an organization releases team
+  memberships and manager references in the same transaction.
+- `src/b2b_api.php` — team routes and invitation deliver route.
+- `tools/tests/tests-b2b-backend.php` — team, tenant, delivery, expiration and
+  audit coverage.
+
+Database:
+
+- No migration in Task 00-C. Migration 048 already contains the team tables,
+  composite foreign keys and the `teams.view` / `teams.manage` permission keys
+  and their system-role grants. No schema defect required a change; 048 was not
+  modified.
+
+RBAC:
+
+- Team operations reuse the database-driven permission catalogue:
+  `teams.view` for reads, `teams.manage` for writes. Owner and Admin hold both;
+  Learning Manager and Employee hold only `teams.view`. No second authorization
+  mechanism was introduced.
+
+Security:
+
+- Every team lookup is tenant-scoped by `organization_id`; foreign-tenant team,
+  membership or manager ids answer 404, and the composite FKs remain the second
+  database-level guard.
+- Team managers must be active memberships of the same organization; removing a
+  team's manager is refused until the manager is changed; archived teams are
+  read-only until reactivated.
+- Expiration is enforced by the timestamp inside the guarded acceptance
+  `UPDATE`; the persisted `expired` transition is additional state/audit and
+  never a security dependency.
+- The raw invitation token exists only in memory at creation or token rotation;
+  it is never stored, never logged and never written into audit metadata. The
+  token digest is also excluded from audit metadata and public responses.
+- Delivery failures do not roll back or alter the stored invitation and never
+  mark it accepted; delivery audit write failures are logged, not silent.
+
+Tests actually run (temporary copy on the server, fresh SQLite database; 2026-12-27):
+
+- `php -l` on all new and changed PHP files → no syntax errors.
+- B2B suite (`tools/tests/tests-b2b-backend.php`) → 816 assertions passed, exit
+  code 0, no PHP warnings/notices.
+- Focused regression suites previously exercised for 00-B (`support`, `payments`,
+  `entitlements`, `data-integrity`) were not rerun in 00-C because no shared
+  B2C file was modified; the suite includes the existing 00-B assertions.
+
+Deployment:
+
+- See the "Task 00-C deployment record" entry below.
+
+Known limitations:
+
+- Email delivery has no provider in the application and reports
+  `not_configured`; SMS delivery requires SMS.ir credentials and an approved
+  invitation template id in the environment.
+- Expiration is persisted lazily on read/write; there is no scheduled sweeper.
+- No frontend for teams, invitations, dashboards or checkout in this task.
+
+Rollback considerations:
+
+- No database migration was introduced, so rolling back is a code-only operation:
+  restore the previous `src/b2b_*.php` files (and the B2B API dispatch) from the
+  release before this one. Rows created in `organization_teams`,
+  `organization_team_members` and audit rows are additive and remain valid under
+  the previous code; no destructive change was made.

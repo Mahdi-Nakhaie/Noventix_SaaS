@@ -892,6 +892,29 @@ function db(): PDO {
                 }
             } catch (Throwable $e) { db_schema_warning('Skill medal engine migration failed: ',$e); }
         }
+        // Task 00-A: the B2B organization foundation (migration 048). The plan
+        // catalogue row is the completion mark, because the base schema already
+        // contains every new table and still needs the seeded plan and
+        // permission rows. Reruns are harmless: CREATE TABLE is guarded and
+        // every seed is INSERT OR IGNORE / INSERT IGNORE.
+        $b2bFoundationReady=false;
+        try { $b2bFoundationReady=(bool)$db->query('SELECT COUNT(*) FROM organization_plans')->fetchColumn(); } catch (Throwable $e) { }
+        if (!$b2bFoundationReady) {
+            $b2bFoundationMigration=$driver==='mysql' ? '/database/migrations/048_organizations_b2b_foundation.mysql.sql' : '/database/migrations/048_organizations_b2b_foundation.sqlite.sql';
+            try {
+                foreach (preg_split('/;\s*\n/',(string)file_get_contents(dirname(__DIR__).$b2bFoundationMigration)) as $statement) {
+                    $statement=trim($statement);
+                    if ($statement==='') continue;
+                    try { $db->exec($statement); }
+                    catch (Throwable $e) {
+                        $message=$e->getMessage();
+                        if (stripos($message,'already exists')===false && stripos($message,'Duplicate')===false) {
+                            db_schema_warning('B2B foundation migration statement failed: '.$message);
+                        }
+                    }
+                }
+            } catch (Throwable $e) { db_schema_warning('B2B foundation migration failed: ',$e); }
+        }
         if ($driver==='sqlite') {
             // The base schema cannot carry this index: on an existing database
             // the table is not recreated, so the column only arrives with the

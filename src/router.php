@@ -35,6 +35,9 @@ function route(): void {
     // dispatched from handle_post() after CSRF validation; this branch answers
     // the protected reads.
     if ($path==='api/support' || str_starts_with($path,'api/support/')) support_api_get($path);
+    // The B2B organization API: POSTs are dispatched from handle_post() after
+    // CSRF validation; this branch answers the protected reads.
+    if ($path==='api/b2b' || str_starts_with($path,'api/b2b/')) b2b_api_get($path);
     // A ticket attachment never leaves the server by guesswork: the session is
     // resolved here and the owner (or an administrator) is checked first.
     if (preg_match('~^tickets/attachment/([1-9][0-9]*)$~D',$path,$attachmentMatch)) {

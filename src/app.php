@@ -80,6 +80,10 @@ require_once __DIR__.'/course_page_views.php';
 require_once __DIR__.'/messaging.php';
 require_once __DIR__.'/support.php';
 require_once __DIR__.'/support_api.php';
+// Task 00-B: the B2B organization backend. The API file pulls in the service
+// modules in dependency order (common → context → authorization → audit →
+// organizations → memberships → invitations).
+require_once __DIR__.'/b2b_api.php';
 require_once __DIR__.'/community_shared.php';
 require_once __DIR__.'/community_rules.php';
 require_once __DIR__.'/community_moderation.php';
@@ -728,6 +732,7 @@ function handle_post(string $path): void {
     }
     validate_csrf();
     if (str_starts_with($path,'api/support/')) support_api_post($path);
+    if ($path==='api/b2b' || str_starts_with($path,'api/b2b/')) b2b_api_post($path);
     if (str_starts_with($path,'workspace/category/')) project_category_post($path);
     // Tags, notes and tasks have their own handler: they answer JSON to the
     // page's own script and a redirect-plus-flash to a plain form, so both
