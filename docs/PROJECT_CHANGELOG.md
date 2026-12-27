@@ -286,3 +286,94 @@ Rollback considerations:
   release before this one. Rows created in `organization_teams`,
   `organization_team_members` and audit rows are additive and remain valid under
   the previous code; no destructive change was made.
+
+## 2026-12-27 — Task 00-C — Deployment record (Production)
+
+Append-only record written after the release was executed; the task entry above
+is left unchanged.
+
+Release identity:
+
+- Merged and deployed commit: `b77c15e` — "Merge branch 'dev' into main: Task
+  00-C B2B backend completion" (`main`, pushed to `github/main`).
+- `dev` head at merge time: `15524ae`; the trees of `dev` and `main` were
+  identical at the merge.
+- Task commits included in the release: `6d2a3df` (code), `3f763d9` (tests),
+  `15524ae` (docs). Task 00-A (`5cf46d4`, migration 048) was already deployed.
+- This deployment record itself is a documentation-only change; it does not
+  alter deployed code and is recorded in a later docs commit on `dev`/`main`.
+
+Preflight (2026-12-27, ~11:15 server time):
+
+- PHP 8.2.35; `php8.2-fpm` active; sufficient free disk space.
+- Active database: SQLite at `/var/www/noventix/storage/noventix.sqlite`.
+  Migration 048 confirmed by its marker: 16 `organization%` tables,
+  `organization_plans=2`, `organization_permissions=13`;
+  `organization_invitations` and `organization_teams` had 0 rows.
+- No environment variable or secret change was required. The SMS.ir invitation
+  variables remain unset in production, so SMS delivery reports
+  `not_configured` and stays disabled.
+
+Backup:
+
+- Database-consistent SQLite backup made with `sqlite3 .backup` (not a plain
+  copy of a live file): `/var/backups/noventix/b2b-00c-20261227111555/noventix.sqlite`
+  (sha256 `3365c318657ad45fa486bbc57de459641c1e0fd54dab8c63ef1d209574d9cb96`,
+  `PRAGMA integrity_check` = ok).
+- Pre-deployment copies of the three existing files that were replaced
+  (`src/app.php`, `src/router.php`, `tools/tests/run.sh`) are in `replaced/`
+  inside the same backup directory. The other 15 deployed files did not exist
+  on the server before (Task 00-B had not been deployed).
+
+Database migration:
+
+- None. Task 00-C introduced no migration; migration 048 was already applied
+  and was preserved unchanged.
+
+Code deployment:
+
+- 18 files copied from the verified `main` tree (`b77c15e`) into
+  `/var/www/noventix` using per-file temp file + `mv` (no partially written
+  file exposed): 10 `src/b2b_*.php`, `src/app.php`, `src/router.php`,
+  `docs/b2b-backend.md`, `docs/PROJECT_CHANGELOG.md`,
+  `tools/tests/run.sh`, `tools/tests/tests-b2b-backend.php`,
+  `tools/test_core_schema.py`, `tools/test_b2b_foundation.py`.
+  Environment files, uploads and storage were not touched.
+- `sha256sum` of all 18 deployed files equals the `b77c15e` tree (verified
+  after deployment).
+- `php -l` on all changed PHP files: no syntax errors.
+- `php-fpm8.2 -t` clean; `systemctl reload php8.2-fpm` executed; service active.
+
+Post-deployment verification:
+
+- `https://noventix.ir/` → 200; `/login` → 200; `/courses` → 200; `/dashboard`
+  → 303 (login redirect, expected for an unauthenticated request).
+- `GET /api/b2b/organizations` → 401 `auth_required`; `GET /api/b2b/nope` →
+  404; `POST /api/b2b/...` without CSRF → 419 `csrf_invalid`.
+- `PRAGMA integrity_check` on the production database = `ok`.
+- B2B suite re-run against `/var/www/noventix` with a temporary database: 816
+  assertions passed, exit code 0 (`B2B BACKEND SUITE PASSED`).
+- Nginx, PHP and application logs: no new critical errors. One `warning` line
+  (invitation delivery transport error, from the CLI test run) had been written
+  to `storage/logs/app-2026-12-27.log` by the root CLI; that test artifact was
+  removed. Temporary verification directories on the server were removed.
+- Live team/invitation end-to-end on production was not performed: production
+  has no organization rows and creating test organizations/customers or sending
+  invitations was intentionally avoided.
+
+Rollback readiness:
+
+- Code-only rollback: restore `src/app.php`, `src/router.php` and
+  `tools/tests/run.sh` from the backup `replaced/` directory, and remove the
+  newly added `src/b2b_*.php`, docs and test files. No migration was applied by
+  this task, so no database restore is needed; rows created after deployment
+  (none at recording time) remain valid under the previous code.
+- The database backup above is an additional safety copy. It must not be
+  restored over the live database while newer production writes have occurred.
+
+Known limitations (unchanged from the task entry):
+
+- SMS delivery needs `SMSIR_API_KEY` plus `INVITATION_SMS_TEMPLATE_ID` (and
+  optionally `INVITATION_SMS_PARAMETER`); email delivery is `not_configured`.
+- Expiration state is persisted lazily on read/write; there is no scheduler.
+- No frontend for teams, invitations, dashboards or checkout in this phase.
