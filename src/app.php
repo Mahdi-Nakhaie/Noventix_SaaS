@@ -84,6 +84,9 @@ require_once __DIR__.'/support_api.php';
 // modules in dependency order (common → context → authorization → audit →
 // organizations → memberships → invitations).
 require_once __DIR__.'/b2b_api.php';
+// Task 02: the B2B business landing page (/business). It reads the plan
+// helpers only; no B2B data is queried for the public preview.
+require_once __DIR__.'/business_views.php';
 require_once __DIR__.'/community_shared.php';
 require_once __DIR__.'/community_rules.php';
 require_once __DIR__.'/community_moderation.php';

@@ -37,6 +37,10 @@ function head_page(string $title,string $description='',bool $panel=false,bool $
         return $stamp===false ? '1' : (string)$stamp;
     };
     if ($path==='') echo '<link rel="stylesheet" href="/assets/landing.css?v=30"><script src="/assets/three.min.js?v=1" defer></script><script src="/assets/three-scene.js?v=1" defer></script><script src="/assets/landing.js?v=9" defer></script>';
+    // The business landing page reuses the landing primitives (surfaces, hero
+    // rhythm, buttons) and layers its own selectors, preview frames and
+    // tablist script; it does not load the WebGL scene or landing.js.
+    if ($path==='business') echo '<link rel="stylesheet" href="/assets/landing.css?v='.$assetVer('landing.css').'"><link rel="stylesheet" href="/assets/business.css?v='.$assetVer('business.css').'"><script src="/assets/business.js?v='.$assetVer('business.js').'" defer></script>';
     // The cart page shares the home page's visual language (code-line texture,
     // tinted bands) and layers cart.css on top.
     if ($path==='cart') echo '<link rel="stylesheet" href="/assets/landing.css?v='.$assetVer('landing.css').'">';
@@ -152,16 +156,15 @@ function head_page(string $title,string $description='',bool $panel=false,bool $
     // Courses page's own pricing section and from every subscription route, but
     // they are not a header entry: the header answers "where do I learn", not
     // "what does it cost".
-    // «سازمانی» links to the home page's #business section (Task 01); a
-    // dedicated Business page replaces it in Task 02.
-    $mainNav=[''=>'خانه','courses'=>'دوره‌ها','#business'=>'سازمانی','articles'=>'مقاله‌ها','projects'=>'پروژه‌ها','glossary'=>'لغت‌نامه','about'=>'درباره ما','contact'=>'تماس با ما'];
+    // «سازمانی» is the dedicated B2B landing page (Task 02).
+    $mainNav=[''=>'خانه','courses'=>'دوره‌ها','business'=>'سازمانی','articles'=>'مقاله‌ها','projects'=>'پروژه‌ها','glossary'=>'لغت‌نامه','about'=>'درباره ما','contact'=>'تماس با ما'];
     foreach ($mainNav as $href=>$label) linkto($href,$label,trim(($path===$href?'active ':'')));
     echo '</nav><div class="header-actions">';
     echo '<a class="btn btn-small btn-outline cart-button" href="'.h(url('cart')).'" aria-label="سبد خرید"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 4h2l2.1 10.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 1.9-1.4L20 8H6"/><circle cx="10" cy="19" r="1.2"/><circle cx="17" cy="19" r="1.2"/></svg><span>سبد خرید</span></a>';
     if ($me) linkto('dashboard','پنل من','btn btn-small btn-outline'); else linkto('login','ورود','btn btn-small btn-outline');
     linkto($me?'dashboard':'register','ثبت‌نام رایگان','btn btn-small btn-primary');
     echo '</div><button class="menu-toggle" type="button" aria-label="باز کردن فهرست" aria-expanded="false" aria-controls="mobile-nav">☰</button></div><nav id="mobile-nav" class="mobile-nav" aria-label="ناوبری موبایل">';
-    $mobileNav=[''=>'خانه','courses'=>'دوره‌ها','#business'=>'سازمانی','articles'=>'مقاله‌ها','projects'=>'پروژه‌ها','glossary'=>'لغت‌نامه','about'=>'درباره ما','contact'=>'تماس با ما','dashboard'=>'پنل من'];
+    $mobileNav=[''=>'خانه','courses'=>'دوره‌ها','business'=>'سازمانی','articles'=>'مقاله‌ها','projects'=>'پروژه‌ها','glossary'=>'لغت‌نامه','about'=>'درباره ما','contact'=>'تماس با ما','dashboard'=>'پنل من'];
     foreach ($mobileNav as $href=>$label) linkto($href,$label,trim(($path===$href?'active ':'')));
     if (!$me) { linkto('login','ورود به حساب'); linkto('register','ثبت‌نام'); }
     echo '<a class="btn btn-small btn-outline cart-button mobile-cart-link" href="'.h(url('cart')).'" aria-label="سبد خرید"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 4h2l2.1 10.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 1.9-1.4L20 8H6"/><circle cx="10" cy="19" r="1.2"/><circle cx="17" cy="19" r="1.2"/></svg><span>سبد خرید</span></a>';

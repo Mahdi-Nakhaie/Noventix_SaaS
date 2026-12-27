@@ -95,6 +95,9 @@ db_suites=(
     "learners-page|tests-learners-page.php|LEARNERS_DB"
     "gradient-backdrop|tests-gradient-backdrop.php|"
     "landing-sections|tests-landing-sections.php|LANDING_DB"
+    # Task 02: the B2B business landing page — sections, tablists, real plan
+    # rows, honest demo labels, route/asset wiring and the design-token checks.
+    "business-page|tests-business-page.php|BUSINESS_DB"
     "help-center|tests-help-center.php|HELP_DB"
     "panel-subscription|tests-panel-subscription.php|PANEL_SUB_DB"
     "cart-checkout|tests-cart-checkout.php|CART_DB"
