@@ -178,6 +178,9 @@ db_suites=(
     # verified evidence, scoring, one-step promotion, domain adapters and
     # the promotion notification reads.
     "medal-engine|tests-medal-engine.php|MEDAL_ENGINE_DB"
+    # Task 03: the approved B2B commercial pricing rules — plan catalogue, seat
+    # add-ons, storage packages, billing discounts and the quote arithmetic.
+    "b2b-pricing|tests-b2b-pricing.php|"
     # Task 00-B: the B2B backend foundation — schema integrity, organization
     # context, RBAC, invitations, memberships, audit and tenant isolation.
     "b2b-backend|tests-b2b-backend.php|B2B_DB"

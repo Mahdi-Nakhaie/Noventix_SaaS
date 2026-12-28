@@ -929,3 +929,51 @@ Rollback readiness:
 - Code-only rollback: restore the two files in
   `/var/backups/noventix/cta-fix-20261227170502/replaced/`. No migration was
   applied, so no database restore is needed.
+
+## 2026-12-28 — Task 03 — Recovery audit and commercial pricing rules
+
+Recovery audit before this entry: no Task 03 artifact existed in the `dev`
+branch or on the server — no pricing migration, no pricing module, no pricing
+tests; migration `048` was the last migration in the repository and on
+`/var/www/noventix`. The seven Task 03 workstreams were all not started; the
+existing plan catalogue (organization_plans, seeded as draft by Task 00-A) was
+the only related infrastructure. The single most advanced workstream — plans
+and commercial pricing rules — was completed minimally in this entry.
+
+Added:
+
+- `src/b2b_pricing.php` — the approved B2B commercial pricing rules as pure
+  data and integer arithmetic (no database access): Free (3 employees, 200 MB
+  storage, 50 code executions per 3 hours, price 0) and Pro Base (5,999,000
+  Toman/month; 6 employees and 1 manager included; 1 GB storage included;
+  2,000 code executions per 3 hours), extra employee 750,000 Toman/month and
+  extra manager 1,100,000 Toman/month, maximum capacity 100 employees and 10
+  managers, storage packages (1 GB included; 2 GB 550,000; 5 GB 1,250,000;
+  10 GB 2,300,000 Toman/month), billing-period discounts (monthly 0%,
+  quarterly 5%, annual 10%), and AI Tutor / AI Debugger explicitly excluded.
+  `b2b_pricing_quote()` prices a configuration (base + seat add-ons + storage
+  package, period subtotal, discount, payable Toman and Rial) and rejects
+  invalid selections with `B2BPricingError` carrying stable field codes.
+- `tools/tests/tests-b2b-pricing.php` — pure acceptance suite for the approved
+  values, the quote arithmetic and the validation boundaries.
+
+Changed:
+
+- `src/app.php` — loads `src/b2b_pricing.php` after the B2B API module.
+- `tools/tests/run.sh` — registers the `b2b-pricing` suite.
+
+Tests actually run (on a throwaway copy of the deployed tree on the server,
+PHP 8.2.35):
+
+- `php -l` for `src/b2b_pricing.php`, `src/app.php` and
+  `tools/tests/tests-b2b-pricing.php`: no syntax errors.
+- `APP_ROOT=... php tools/tests/tests-b2b-pricing.php`: 99 passed, 0 failed.
+- `tools/tests/run.sh b2b-pricing b2b-backend`: suites passed 2, failed 0.
+
+Not included (remaining Task 03 work): backend pricing/entitlement integration
+(persisting quotes, order/subscription wiring), public pricing page UI, pricing
+interactions, and documentation of those parts.
+
+Deployment: not deployed to production and not merged into `main` (per the
+recovery-task instruction). No migration was created or applied. Committed to
+`dev` only.
