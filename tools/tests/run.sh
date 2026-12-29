@@ -181,6 +181,9 @@ db_suites=(
     # Task 03: the approved B2B commercial pricing rules — plan catalogue, seat
     # add-ons, storage packages, billing discounts and the quote arithmetic.
     "b2b-pricing|tests-b2b-pricing.php|"
+    # Task 03-B: the pricing → organization entitlement mapping — plan catalogue
+    # defaults, the subscription capacity snapshot and the excluded-feature guard.
+    "b2b-entitlements|tests-b2b-entitlements.php|"
     # Task 00-B: the B2B backend foundation — schema integrity, organization
     # context, RBAC, invitations, memberships, audit and tenant isolation.
     "b2b-backend|tests-b2b-backend.php|B2B_DB"

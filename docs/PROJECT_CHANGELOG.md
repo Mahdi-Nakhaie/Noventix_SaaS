@@ -977,3 +977,61 @@ interactions, and documentation of those parts.
 Deployment: not deployed to production and not merged into `main` (per the
 recovery-task instruction). No migration was created or applied. Committed to
 `dev` only.
+
+## 2026-12-29 — Task 03-B — B2B pricing and organization entitlement integration
+
+Compatibility assessment (before any change): the 048 catalogue already carries
+the plan, subscription and entitlement tables and can represent the approved
+commercial configuration without a structural change. `organization_plans` is a
+global catalogue (`free`/`pro`); `organization_subscriptions` stores the
+per-purchase capacities (`employee_capacity`, `manager_capacity`,
+`storage_bytes`, `code_execution_limit`, `code_execution_window_minutes`) so a
+later catalogue edit never rewrites history; `organization_entitlements` stores
+feature switches only. The only contradiction was the 048 Free seed, which used
+`storage_bytes=0` as a placeholder instead of the approved 200 MB; Pro keeps
+NULL capacities by design (chosen at purchase) with the fixed 2,000 executions
+per 180 minutes, and neither plan lists AI Tutor or AI Debugger.
+
+Added:
+
+- `src/b2b_entitlements.php` — pure adapter (no database access) between
+  `b2b_pricing_quote()` and the 048 tables: plan defaults for the catalogue row,
+  a mismatch check against the pricing plan (NULL Pro capacities are not a
+  conflict), the subscription capacity snapshot taken from a quote, and a
+  feature-key guard that always drops AI Tutor and AI Debugger. The pricing
+  module stays the only commercial calculation; no second entitlement engine.
+- `database/migrations/049_b2b_plan_catalogue_alignment.sqlite.sql` and
+  `049_b2b_plan_catalogue_alignment.mysql.sql` — data-only, idempotent UPDATE
+  that replaces only the untouched Free `storage_bytes=0` placeholder with
+  200 MB; an administrator's later edit is preserved on rerun. No table, column
+  or index changes; migration 048 is unchanged.
+- `tools/tests/tests-b2b-entitlements.php` — pure suite for the plan defaults,
+  subscription snapshots, mismatch detection, excluded-feature guard and
+  validation boundaries.
+
+Changed:
+
+- `src/app.php` — loads `src/b2b_entitlements.php` after `src/b2b_pricing.php`.
+- `tools/tests/run.sh` — registers the `b2b-entitlements` suite.
+- `tools/tests/tests-b2b-backend.php` — asserts the Free 200 MB alignment and
+  that both catalogue rows match the pricing plan.
+- `tools/test_b2b_foundation.py` — focused check for migration 049 (scoped,
+  idempotent, preserves later edits, MySQL mirror matches SQLite).
+
+Tests actually run (on a throwaway copy of the deployed tree on the server,
+PHP 8.2.35):
+
+- `php -l` for `src/b2b_entitlements.php`, `src/b2b_pricing.php`, `src/app.php`,
+  `tools/tests/tests-b2b-entitlements.php`, `tools/tests/tests-b2b-backend.php`:
+  no syntax errors.
+- `tools/tests/run.sh b2b-pricing b2b-entitlements b2b-backend`: suites passed
+  3, failed 0 (`tests-b2b-entitlements.php`: 26 passed, 0 failed).
+- `python3 -m unittest tools.test_b2b_foundation`: 17 tests OK.
+
+Not included (deferred to later tasks): persisting quotes, orders, payments,
+ZarinPal, subscription activation/renewal, checkout, public pricing UI,
+calculator UI and employee management.
+
+Deployment: not deployed to production and not merged into `main`. Migration
+049 is not wired into `database/connection.php` and was not applied to any
+database. Committed to `dev` only.

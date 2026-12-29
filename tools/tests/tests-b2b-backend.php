@@ -105,6 +105,13 @@ $planColumns=[]; foreach (db()->query('PRAGMA table_info(organization_plans)') a
 falsy(isset($planColumns['organization_id']),'organization_plans has no organization_id (global catalogue)');
 same((int)q('SELECT COUNT(*) FROM organization_plans')->fetchColumn(),2,'the two seeded plans exist');
 same((int)q('SELECT COUNT(*) FROM organization_permissions')->fetchColumn(),13,'the 13 permission keys are seeded');
+// Task 03-B: migration 049 aligns the Free storage placeholder with the
+// approved 200 MB, and both catalogue rows agree with the pricing plan.
+$freePlanRow=(array)q("SELECT plan_key,employee_capacity,manager_capacity,storage_bytes,code_execution_limit,code_execution_window_minutes FROM organization_plans WHERE plan_key='free'")->fetch(PDO::FETCH_ASSOC);
+same((int)$freePlanRow['storage_bytes'],200*1048576,'migration 049 aligns Free storage with the approved 200 MB');
+same(b2b_entitlement_plan_mismatches($freePlanRow),[],'the Free catalogue row matches the pricing plan');
+$proPlanRow=(array)q("SELECT plan_key,employee_capacity,manager_capacity,storage_bytes,code_execution_limit,code_execution_window_minutes FROM organization_plans WHERE plan_key='pro'")->fetch(PDO::FETCH_ASSOC);
+same(b2b_entitlement_plan_mismatches($proPlanRow),[],'the Pro catalogue row matches the pricing plan');
 
 // Raw fixture rows prove the constraints before the services are exercised.
 $ownerId=account('09120000001','مالک');
