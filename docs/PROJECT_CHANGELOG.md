@@ -1084,3 +1084,69 @@ Tests (PHP 8.2.35, fresh schema): `b2b-pricing-page` 105 passed, 0 failed;
 
 Deployment: not deployed to production and not merged into `main`. No
 migration, API, or dependency was added. Committed to `dev` only.
+
+## 2026-12-29 — Task 04 — Interactive organization pricing calculator
+
+Added:
+
+- `src/b2b_pricing_api.php` — the read-only `GET /api/pricing/quote` endpoint.
+  It parses `employees`, `managers`, `storage_gb` and `billing_period` from
+  the query string, delegates validation to `b2b_pricing_validate_selection()`
+  and pricing to `b2b_pricing_quote('pro', …)`. Answers `200 {ok:true,quote}`
+  or `422 {ok:false,error:{code:'invalid_selection',fields}}`; an unexpected
+  failure answers `500 {ok:false,error:{code:'calculation_failed'}}` without a
+  quote. Response is `application/json; charset=utf-8`, `Cache-Control:
+  no-store`, `X-Content-Type-Options: nosniff`. It carries no price, capacity
+  or discount rule of its own and copies the engine payload (dropping internal
+  byte/rial values).
+- `public/assets/business-pricing.js` — the calculator script. Collects the
+  form into a query string, debounces input (140 ms), aborts stale requests
+  (`AbortController` + sequence guard) and renders the engine breakdown and
+  totals with `textContent` using Persian digits. On `422` it maps
+  `error.fields` to per-field messages (`aria-invalid`) and the shared alert;
+  on any failure it replaces the amount with `—` and marks it unconfirmed.
+  No price constant, discount factor or engine error code is hard-coded; the
+  form is never submitted natively.
+- `tools/tests/tests-b2b-pricing-calculator.php` — acceptance suite: endpoint
+  payload parity with `b2b_pricing_quote()` for valid selections, 16 invalid
+  selections → `422` field codes, spot values (7 employees / 2 managers /
+  2 GB / annual → payable 90,709,200; monthly equivalent 7,559,100), rendered
+  form markup, script safety and CSS/Design System checks.
+
+Changed:
+
+- `src/b2b_pricing_views.php` — `page_b2b_pricing()` gains the `#calculator`
+  section: employee/manager number inputs bounded by the plan catalogue,
+  storage-package and billing-period radios, server-rendered initial breakdown
+  from `b2b_pricing_quote('pro', defaults)`, error slots, `role="alert"` and
+  `aria-live="polite"` regions. No checkout, payment, order or activation.
+- `src/router.php` — `GET /api/pricing/quote` routes to
+  `b2b_pricing_quote_endpoint()` before the protected B2B API.
+- `src/app.php` — loads `src/b2b_pricing_api.php`.
+- `src/views.php` — `/business/pricing` also loads `business-pricing.js`
+  (versioned by file mtime).
+- `public/assets/business.css` — page-local `.bz-calc__*` block appended using
+  existing tokens/components (no new `:root`, custom property, font or
+  `!important`), with tablet (≤960px) and phone (≤560px) breakpoints.
+- `tools/tests/tests-b2b-pricing-page.php` — now expects seven sections
+  including `calculator` and the pricing asset line/route/api wiring.
+- `tools/tests/run.sh` — registers the `b2b-pricing-calculator` suite.
+
+Pricing engine connection: the browser calls `GET /api/pricing/quote`; the
+endpoint calls the existing `b2b_pricing_validate_selection()` and
+`b2b_pricing_quote('pro', $selection)` in `src/b2b_pricing.php`. The engine
+was not modified. The initial figures are rendered server-side from the same
+engine call; the client only displays the server answer.
+
+Design System: reused `.lp-*`/`.bz-*` primitives and existing tokens
+(`--brand`, `--err`, etc.). Full RTL markup with labelled fieldsets,
+`aria-describedby`, error slots and live region; grid stacks at ≤960px and
+options become single-column at ≤560px. No browser or visual check was run.
+
+Tests (PHP 8.2.35, fresh schema): `b2b-pricing` 99 passed, 0 failed;
+`b2b-pricing-page` 125 passed, 0 failed; `b2b-pricing-calculator` 138 passed,
+0 failed; `business-page` 126 passed, 0 failed. `node --check` on the
+calculator script passed.
+
+Deployment: not deployed to production and not merged into `main`. No
+migration, library or infrastructure was added. Committed to `dev` only.

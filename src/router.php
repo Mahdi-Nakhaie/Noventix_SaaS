@@ -35,6 +35,9 @@ function route(): void {
     // dispatched from handle_post() after CSRF validation; this branch answers
     // the protected reads.
     if ($path==='api/support' || str_starts_with($path,'api/support/')) support_api_get($path);
+    // Task 04: the public, read-only pricing calculator quote. It reads no
+    // session or database and delegates all rules to src/b2b_pricing.php.
+    if ($path==='api/pricing/quote') { b2b_pricing_quote_endpoint(); return; }
     // The B2B organization API: POSTs are dispatched from handle_post() after
     // CSRF validation; this branch answers the protected reads.
     if ($path==='api/b2b' || str_starts_with($path,'api/b2b/')) b2b_api_get($path);

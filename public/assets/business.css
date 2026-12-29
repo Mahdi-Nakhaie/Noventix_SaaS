@@ -2116,11 +2116,165 @@
   line-height: var(--line-height-body-sm);
 }
 
+/* Calculator (#calculator on /business/pricing) — Task 04. Reuses the ticket
+   row styles above for the breakdown and adds only the form layout. */
+.bz-calc__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: clamp(1rem, 2.5vw, 1.75rem);
+  align-items: start;
+}
+
+.bz-calc__panel,
+.bz-calc__summary {
+  display: grid;
+  gap: 1.1rem;
+  padding: clamp(1.1rem, 3vw, 1.75rem);
+  border: 1px solid var(--lp-border);
+  border-radius: calc(var(--lp-radius) + 4px);
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
+}
+
+.bz-calc__summary { border-color: var(--lp-border-strong); background: var(--lp-surface); }
+.bz-calc__summary[aria-busy="true"] { opacity: 0.72; }
+
+.bz-calc__field { display: grid; gap: 0.4rem; }
+
+.bz-calc__field label,
+.bz-calc__group legend {
+  font-size: var(--text-body-size);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--ink);
+}
+
+.bz-calc__field input[type="number"] {
+  inline-size: 100%;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--lp-border-strong);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: var(--text-body-size);
+  line-height: var(--line-height-body);
+}
+
+.bz-calc__field input[type="number"]:focus-visible {
+  outline: 2px solid var(--brand-2);
+  outline-offset: 2px;
+  border-color: var(--brand-2);
+}
+
+.bz-calc__hint {
+  margin: 0;
+  font-size: var(--text-caption-size);
+  line-height: var(--line-height-caption);
+  color: var(--muted);
+}
+
+.bz-calc__error {
+  margin: 0;
+  font-size: var(--text-body-sm-size);
+  line-height: var(--line-height-body-sm);
+  color: var(--err);
+}
+
+.bz-calc__group { margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+.bz-calc__group legend { padding: 0; margin-block-end: 0.5rem; }
+
+.bz-calc__options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.bz-calc__option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.55rem;
+  align-items: center;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--lp-border);
+  border-radius: 14px;
+  background: var(--card);
+  cursor: pointer;
+}
+
+.bz-calc__option:hover { border-color: var(--lp-border-strong); }
+.bz-calc__option:has(input:checked) { border-color: var(--brand-line); background: var(--brand-soft); }
+.bz-calc__option:has(input:focus-visible) { outline: 2px solid var(--brand-2); outline-offset: 2px; }
+
+.bz-calc__option input {
+  grid-row: 1 / span 2;
+  inline-size: 1.05rem;
+  block-size: 1.05rem;
+  margin: 0;
+  accent-color: var(--brand);
+}
+
+.bz-calc__option-title {
+  font-size: var(--text-body-size);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--ink);
+}
+
+.bz-calc__option-meta {
+  font-size: var(--text-caption-size);
+  line-height: var(--line-height-caption);
+  color: var(--muted);
+}
+
+.bz-calc__alert {
+  margin: 0;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--err);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--err);
+  font-size: var(--text-body-sm-size);
+  line-height: var(--line-height-body-sm);
+}
+
+.bz-calc__rows { padding: 0; }
+
+.bz-calc__total {
+  display: grid;
+  gap: 0.2rem;
+  padding-block-start: 0.9rem;
+  border-top: 1px solid var(--lp-border-strong);
+}
+
+.bz-calc__total-label {
+  font-size: var(--text-body-size);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--ink-2);
+}
+
+.bz-calc__total strong {
+  font-size: var(--text-h2-size);
+  line-height: var(--line-height-h2);
+  font-weight: var(--font-weight-bold);
+  color: var(--ink);
+}
+
+.bz-calc__summary[data-state="unconfirmed"] .bz-calc__total strong { color: var(--muted); }
+
+.bz-calc__total-meta {
+  font-size: var(--text-body-sm-size);
+  line-height: var(--line-height-body-sm);
+  color: var(--muted);
+}
+
 @media (max-width: 960px) {
   .bz-price-periods { grid-template-columns: minmax(0, 1fr); }
+  .bz-calc__grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 560px) {
   .bz-price-ticket__rows dd { text-align: start; }
   .bz-price-period__head { flex-wrap: wrap; }
+  .bz-calc__options { grid-template-columns: minmax(0, 1fr); }
 }

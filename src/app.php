@@ -87,6 +87,9 @@ require_once __DIR__.'/b2b_api.php';
 // Task 03: the approved B2B commercial pricing rules (pure data and integer
 // arithmetic; no database access).
 require_once __DIR__.'/b2b_pricing.php';
+// Task 04: the public calculator quote endpoint. A thin JSON wrapper around
+// b2b_pricing_validate_selection() and b2b_pricing_quote().
+require_once __DIR__.'/b2b_pricing_api.php';
 // Task 03-B: maps a pricing quote onto the organization plan/subscription and
 // entitlement structures (pure functions; no database access).
 require_once __DIR__.'/b2b_entitlements.php';

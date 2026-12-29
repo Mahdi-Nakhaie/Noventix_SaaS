@@ -1,14 +1,15 @@
 <?php
 declare(strict_types=1);
 
-/* Acceptance checks for the public B2B pricing page (/business/pricing) — Task 03-C.
+/* Acceptance checks for the public B2B pricing page (/business/pricing) — Task 03-C,
+ * extended for the Task 04 pricing calculator.
  *
  * The page is rendered from its real view (no browser, no HTTP). Every
  * commercial figure printed on the page must equal the value produced by the
  * pricing rules (src/b2b_pricing.php), every link must resolve to a real route
- * or an in-page anchor, capacity selection/checkout must stay absent, and the
- * route/SEO/breadcrumb/asset wiring must exist. The view adds no token and
- * introduces no script.
+ * or an in-page anchor, checkout must stay absent, the calculator form is wired
+ * to the read-only /api/pricing/quote endpoint, and the route/SEO/breadcrumb/
+ * asset wiring must exist. The view adds no token and ships no inline script.
  */
 
 define('ROOT', getenv('APP_ROOT') ?: '/var/www/noventix');
@@ -46,13 +47,13 @@ $excluded=b2b_pricing_excluded_features();
 echo "\nthe page is one coherent, labelled document\n";
 {
     ok(str_starts_with($html,'<main class="lp biz bz-price">')&&str_ends_with($html,'</main>'),'the page renders inside the landing/business shell with its own scope class');
-    ok(substr_count($html,'<section ')==6,'six sections: hero, plans, capacity, billing, excluded, closing band');
+    ok(substr_count($html,'<section ')==7,'seven sections: hero, plans, capacity, calculator, billing, excluded, closing band');
     ok(substr_count($html,'<h1')===1,'exactly one h1');
     ok(preg_match('~<h1 class="lp-hero__title" id="bz-price-title"~',$html)===1,'the h1 is the hero title');
     ok(strpos($html,'<h1')<strpos($html,'<h2'),'h1 comes before the first h2');
-    foreach (['plans','capacity','billing','excluded','start'] as $id) ok(str_contains($html,'id="'.$id.'"'),'section #'.$id.' exists');
+    foreach (['plans','capacity','calculator','billing','excluded','start'] as $id) ok(str_contains($html,'id="'.$id.'"'),'section #'.$id.' exists');
     preg_match_all('~<section [^>]*aria-labelledby="([^"]+)"~',$html,$m);
-    ok(count($m[1])===6,'every section is labelled by a heading');
+    ok(count($m[1])===7,'every section is labelled by a heading');
     $missing=0;
     foreach ($m[1] as $labelId) if (!str_contains($html,'id="'.$labelId.'"')) $missing++;
     ok($missing===0,'every aria-labelledby target exists');
@@ -127,11 +128,22 @@ echo "\ncapacities, add-ons and exclusions read the same rules\n";
     ok(substr_count($html,'class="bz-price-excluded__list"')===1&&substr_count($html,'<li>',strpos($html,'bz-price-excluded__list'))>0,'the excluded features render as a list');
 }
 
-echo "\nthe page stays a presentation page\n";
+echo "\nthe page carries only the pricing calculator, no checkout\n";
 {
-    ok(!str_contains($html,'<form')&&!str_contains($html,'<input')&&!str_contains($html,'<select')&&!str_contains($html,'<button'),'no calculator, capacity form or checkout control');
-    ok(!str_contains($html,'<script'),'the page ships no inline script');
-    ok(!str_contains($html,'role="tablist"')&&!str_contains($html,'aria-controls='),'the page has no tab panels and needs no business.js');
+    ok(substr_count($html,'<form ')==1&&str_contains($html,'data-bz-calc-form'),'exactly one form: the pricing calculator');
+    ok(!str_contains($html,'<select')&&!str_contains($html,'<button'),'no capacity select or checkout button exists');
+    ok(str_contains($html,'action="/api/pricing/quote"')&&str_contains($html,'method="get"'),'the calculator submits to the read-only quote endpoint');
+    ok(str_contains($html,'name="employees"')&&str_contains($html,'name="managers"'),'employee and manager number inputs exist');
+    ok(preg_match('~name="employees"[^>]*min="'.(int)$plans['pro']['min_employees'].'"[^>]*max="'.(int)$plans['pro']['max_employees'].'"~',$html)===1,'the employee input limits come from the plan catalogue');
+    ok(preg_match('~name="managers"[^>]*min="'.(int)$plans['pro']['min_managers'].'"[^>]*max="'.(int)$plans['pro']['max_managers'].'"~',$html)===1,'the manager input limits come from the plan catalogue');
+    foreach ($storage as $gb=>$amount) ok(str_contains($html,'name="storage_gb" value="'.$gb.'"'),'the '.$gb.' GB storage radio exists');
+    foreach (array_keys($periods) as $key) ok(str_contains($html,'name="billing_period" value="'.$key.'"'),'the '.$key.' period radio exists');
+    $calcHtml=substr($html,(int)strpos($html,'id="calculator"'));
+    ok(str_contains($calcHtml,'data-bz-calc-out="payable"'),'the calculator renders a payable figure');
+    ok(str_contains($calcHtml,'data-bz-calc-out="monthly_equivalent"'),'the calculator renders a monthly-equivalent figure');
+    ok(str_contains($calcHtml,'data-bz-calc-alert'),'the calculator has an error alert slot');
+    ok(!str_contains($html,'<script'),'the view ships no inline script');
+    ok(!str_contains($html,'role="tablist"')&&!str_contains($html,'aria-controls='),'the page has no tab panels');
     ok(!str_contains($html,'/checkout')&&!str_contains($html,'/cart')&&!str_contains($html,'/payment'),'no checkout, cart or payment route is linked');
     ok(!str_contains($html,'href="#"')&&!str_contains($html,'javascript:'),'no dead links');
     preg_match_all('~href="([^"]*)"~',$html,$links);
@@ -142,7 +154,8 @@ echo "\nthe page stays a presentation page\n";
     ok(str_contains($html,'href="#plans"'),'hero CTA anchor #plans exists');
     ok(!str_contains($html,'<img'),'no stock image is used');
     ok(preg_match('~\b(q|db)\s*\(~',$source)===0,'the view reads no database row; every figure comes from the pricing rules');
-    ok(!str_contains($source,'b2b_pricing_validate_selection'),'the view does not duplicate input validation or build a calculator');
+    ok(!str_contains($source,'b2b_pricing_validate_selection'),'the view does not duplicate input validation');
+    ok(!str_contains($source,'750000')&&!str_contains($source,'1100000')&&!str_contains($source,'550000')&&!str_contains($source,'1250000')&&!str_contains($source,'2300000'),'the view repeats no price rule; every amount is read from the engine');
 }
 
 echo "\nroute, assets, SEO, breadcrumb and bootstrap are wired\n";
@@ -157,6 +170,9 @@ echo "\nroute, assets, SEO, breadcrumb and bootstrap are wired\n";
     ok(str_contains($assetLine,'/assets/landing.css?v=')&&str_contains($assetLine,'/assets/business.css?v='),'the pricing page loads landing.css and business.css');
     ok(str_contains($assetLine,"\$assetVer('landing.css')")&&str_contains($assetLine,"\$assetVer('business.css')"),'both assets key their version on the file mtime');
     ok(!str_contains($assetLine,'business.js'),'the pricing page does not load business.js');
+    ok(str_contains($assetLine,'/assets/business-pricing.js?v=')&&str_contains($assetLine,"\$assetVer('business-pricing.js')"),'the pricing page loads the calculator script keyed on its mtime');
+    ok(str_contains($router,"if (\$path==='api/pricing/quote')"),'the read-only quote endpoint route exists');
+    ok(str_contains($app,"require_once __DIR__.'/b2b_pricing_api.php'"),'app.php loads the calculator quote module');
 
     ok(seo_public_path('business/pricing'),'the pricing page is indexable');
     ok(in_array('business/pricing',seo_routes(),true),'the pricing page is in the sitemap');

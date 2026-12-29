@@ -190,6 +190,9 @@ db_suites=(
     # Task 03-C: the public B2B pricing page — every figure matches the quote
     # service, links resolve to real routes/anchors, and the route is wired.
     "b2b-pricing-page|tests-b2b-pricing-page.php|BUSINESS_DB"
+    # Task 04: the interactive pricing calculator — the read-only quote
+    # endpoint, capacity validation, engine parity and the rendered form.
+    "b2b-pricing-calculator|tests-b2b-pricing-calculator.php|BUSINESS_DB"
 )
 for entry in "${db_suites[@]}"; do
     IFS='|' read -r name file var <<<"$entry"

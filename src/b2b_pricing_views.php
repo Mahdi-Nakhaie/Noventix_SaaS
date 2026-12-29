@@ -9,9 +9,12 @@ declare(strict_types=1);
 // b2b_pricing_storage_packages(), b2b_pricing_billing_periods() and
 // b2b_pricing_excluded_features(). No rule or price is repeated here.
 //
-// Scope: a presentation page only. Capacity selection, the interactive
-// calculator, checkout and subscription activation are intentionally absent;
-// the contact form is the only conversion path.
+// Scope: the presentation page plus the Task 04 pricing calculator. The
+// calculator's figures are computed by the same engine: the initial breakdown
+// is rendered here from b2b_pricing_quote() and later changes are priced by the
+// small read-only endpoint /api/pricing/quote (src/b2b_pricing_api.php), which
+// itself calls this engine. Checkout and subscription activation are
+// intentionally absent; the contact form is the only conversion path.
 //
 // Visual language: the shared landing primitives (lp__section, lp__btn,
 // lp__title, lp-plan …, landing.css) and the business page components
@@ -44,6 +47,16 @@ function page_b2b_pricing(): void {
     $maxManagers=(int)$plans['pro']['max_managers'];
 
     $proAnnual=b2b_pricing_quote('pro',['billing_period'=>'annual']);
+
+    // Task 04 — calculator. Defaults are the Pro base capacities read from the
+    // quote; the initial breakdown below is rendered from the same engine call
+    // the endpoint makes, so the page is correct before any script runs.
+    $calcDefaults=['employees'=>(int)$pro['employees'],'managers'=>(int)$pro['managers'],'storage_gb'=>(int)$pro['storage_gb'],'billing_period'=>'monthly'];
+    $calcQuote=b2b_pricing_quote('pro',$calcDefaults);
+    $calcMinEmployees=(int)$plans['pro']['min_employees'];
+    $calcMaxEmployees=(int)$plans['pro']['max_employees'];
+    $calcMinManagers=(int)$plans['pro']['min_managers'];
+    $calcMaxManagers=(int)$plans['pro']['max_managers'];
 
     echo '<main class="lp biz bz-price">';
 
@@ -150,6 +163,73 @@ function page_b2b_pricing(): void {
         .'<thead><tr><th scope="col" class="bz-plans__corner">حجم</th><th scope="col" class="bz-plans__pro">قیمت ماهانه</th><th scope="col">وضعیت</th></tr></thead>'
         .'<tbody>'.$storageMarkup.'</tbody></table></div></div>'
         .'</div></div></section>';
+
+    // 02b — Interactive calculator. The only interactive block on the page:
+    // it collects a Pro configuration and renders the breakdown produced by
+    // b2b_pricing_quote(). Every number, limit and package is read from the
+    // pricing engine or its catalogues; the script only transports the inputs
+    // to /api/pricing/quote and prints the returned figures.
+    $calcStorageOptions='';
+    foreach ($storage as $gb=>$amount) {
+        $gb=(int)$gb;
+        $isIncluded=(int)$amount===0;
+        $checked=$gb===(int)$calcDefaults['storage_gb'] ? ' checked' : '';
+        $calcStorageOptions.='<label class="bz-calc__option"><input type="radio" name="storage_gb" value="'.$gb.'" data-bz-calc-input'.$checked.'>'
+            .'<span class="bz-calc__option-title">'.plan_number($gb).' گیگابایت</span>'
+            .'<span class="bz-calc__option-meta">'.($isIncluded ? 'شامل ظرفیت پایه' : h(plan_toman((int)$amount)).' در ماه').'</span></label>';
+    }
+    $calcPeriodOptions='';
+    foreach ($periods as $key=>$period) {
+        $key=(string)$key;
+        $months=(int)$period['months'];
+        $discountPercent=(int)$period['discount_percent'];
+        $periodName=$periodNames[$key] ?? $key;
+        $checked=$key===$calcDefaults['billing_period'] ? ' checked' : '';
+        $meta=($months===1 ? 'یک پرداخت یک‌ماهه' : plan_number($months).' ماه در هر پرداخت').($discountPercent>0 ? ' · '.plan_number($discountPercent).'٪ تخفیف' : '');
+        $calcPeriodOptions.='<label class="bz-calc__option"><input type="radio" name="billing_period" value="'.h($key).'" data-bz-calc-input data-bz-calc-period-label="'.h($periodName).'"'.$checked.'>'
+            .'<span class="bz-calc__option-title">'.h($periodName).'</span>'
+            .'<span class="bz-calc__option-meta">'.h($meta).'</span></label>';
+    }
+    $calcBreakdown=$calcQuote['monthly_breakdown'];
+    $calcRow=static function (string $label,string $key,string $amount,string $detail): string {
+        return '<div><dt>'.h($label).'</dt><dd><strong data-bz-calc-out="'.h($key).'">'.h($amount).'</strong><span data-bz-calc-out="'.h($key).'_detail">'.h($detail).'</span></dd></div>';
+    };
+    $calcExtraEmployees=$calcBreakdown['extra_employees'];
+    $calcExtraManagers=$calcBreakdown['extra_managers'];
+    $calcStorageRow=$calcBreakdown['storage'];
+    $calcExtraEmployeesAmount=(int)$calcExtraEmployees['amount_toman'];
+    $calcExtraManagersAmount=(int)$calcExtraManagers['amount_toman'];
+    $calcStorageAmount=(int)$calcStorageRow['amount_toman'];
+    $calcDiscountAmount=(int)$calcQuote['discount_toman'];
+    $calcRows=$calcRow('قیمت پایهٔ اشتراک (ماهانه)','base',plan_toman((int)$calcBreakdown['base']['amount_toman']),'ظرفیت پایهٔ پلن '.PLANS['pro']['name'])
+        .$calcRow('هزینهٔ کارکنان اضافی','extra_employees',$calcExtraEmployeesAmount>0 ? plan_toman($calcExtraEmployeesAmount) : 'ندارد',(int)$calcExtraEmployees['quantity']>0 ? plan_number((int)$calcExtraEmployees['quantity']).' نفر × '.plan_toman((int)$calcExtraEmployees['unit_toman']) : 'بدون کارمند اضافه')
+        .$calcRow('هزینهٔ مدیران اضافی','extra_managers',$calcExtraManagersAmount>0 ? plan_toman($calcExtraManagersAmount) : 'ندارد',(int)$calcExtraManagers['quantity']>0 ? plan_number((int)$calcExtraManagers['quantity']).' مدیر × '.plan_toman((int)$calcExtraManagers['unit_toman']) : 'بدون مدیر اضافه')
+        .$calcRow('هزینهٔ بستهٔ فضای ذخیره‌سازی','storage',$calcStorageAmount>0 ? plan_toman($calcStorageAmount) : 'شامل پلن',plan_number((int)$calcStorageRow['storage_gb']).' گیگابایت · '.($calcStorageAmount===0 ? 'شامل ظرفیت پایه' : 'افزودنی ماهانه'))
+        .$calcRow('جمع قبل از تخفیف','subtotal',plan_toman((int)$calcQuote['subtotal_toman']),'برای '.plan_number((int)$calcQuote['months']).' ماه')
+        .$calcRow('تخفیف دوره','discount',$calcDiscountAmount>0 ? '− '.plan_toman($calcDiscountAmount) : 'ندارد',(int)$calcQuote['discount_percent']>0 ? plan_number((int)$calcQuote['discount_percent']).'٪ تخفیف' : 'بدون تخفیف');
+    echo '<section class="lp__section" id="calculator" aria-labelledby="bz-calc-title"><div class="lp__container">'
+        .'<div class="lp__head lp__head--center"><h2 class="lp__title" id="bz-calc-title">ماشین‌حساب قیمت <em>پلن '.h(PLANS['pro']['name']).'</em></h2>'
+        .'<p class="lp__lede">تعداد کارکنان، مدیران، بستهٔ فضای ذخیره‌سازی و دورهٔ پرداخت را انتخاب کنید تا مبلغ قابل پرداخت و جزئیات آن را ببینید. هر مبلغ با قوانین همین صفحه محاسبه می‌شود.</p></div>'
+        .'<form class="bz-calc__form" method="get" action="/api/pricing/quote" data-bz-calc-form novalidate><div class="bz-calc__grid">'
+        .'<div class="bz-calc__panel">'
+        .'<div class="bz-calc__field"><label for="bz-calc-employees">تعداد کارکنان</label>'
+        .'<input type="number" id="bz-calc-employees" name="employees" data-bz-calc-input min="'.$calcMinEmployees.'" max="'.$calcMaxEmployees.'" step="1" inputmode="numeric" value="'.(int)$calcDefaults['employees'].'" aria-describedby="bz-calc-employees-hint bz-calc-employees-error" required>'
+        .'<p class="bz-calc__hint" id="bz-calc-employees-hint">از '.plan_number($calcMinEmployees).' تا '.plan_number($calcMaxEmployees).' نفر · '.plan_number((int)$pro['included_employees']).' نفر در ظرفیت پایه</p>'
+        .'<p class="bz-calc__error" id="bz-calc-employees-error" data-bz-calc-error="employees" role="alert" hidden></p></div>'
+        .'<div class="bz-calc__field"><label for="bz-calc-managers">تعداد مدیران</label>'
+        .'<input type="number" id="bz-calc-managers" name="managers" data-bz-calc-input min="'.$calcMinManagers.'" max="'.$calcMaxManagers.'" step="1" inputmode="numeric" value="'.(int)$calcDefaults['managers'].'" aria-describedby="bz-calc-managers-hint bz-calc-managers-error" required>'
+        .'<p class="bz-calc__hint" id="bz-calc-managers-hint">از '.plan_number($calcMinManagers).' تا '.plan_number($calcMaxManagers).' مدیر · '.plan_number((int)$pro['included_managers']).' مدیر در ظرفیت پایه</p>'
+        .'<p class="bz-calc__error" id="bz-calc-managers-error" data-bz-calc-error="managers" role="alert" hidden></p></div>'
+        .'<fieldset class="bz-calc__group"><legend>فضای ذخیره‌سازی</legend><div class="bz-calc__options">'.$calcStorageOptions.'</div></fieldset>'
+        .'<fieldset class="bz-calc__group"><legend>دورهٔ پرداخت</legend><div class="bz-calc__options">'.$calcPeriodOptions.'</div></fieldset>'
+        .'</div>'
+        .'<div class="bz-calc__summary" data-bz-calc-summary aria-busy="false">'
+        .'<p class="bz-calc__alert" data-bz-calc-alert role="alert" hidden></p>'
+        .'<dl class="bz-price-ticket__rows bz-calc__rows">'.$calcRows.'</dl>'
+        .'<div class="bz-calc__total" aria-live="polite"><span class="bz-calc__total-label">مبلغ قابل پرداخت · دورهٔ <span data-bz-calc-out="period_label">'.h($periodNames[$calcDefaults['billing_period']]).'</span></span>'
+        .'<strong data-bz-calc-out="payable">'.h(plan_toman((int)$calcQuote['payable_toman'])).'</strong>'
+        .'<span class="bz-calc__total-meta">معادل <span data-bz-calc-out="monthly_equivalent">'.h(plan_toman((int)$calcQuote['monthly_equivalent_toman'])).'</span> در ماه</span></div>'
+        .'</div></div></form></div></section>';
 
     // 03 — Billing periods. The worked example uses the base Pro quote for
     // each period, so subtotal, discount and payable all come from the same
