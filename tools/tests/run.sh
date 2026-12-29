@@ -187,6 +187,9 @@ db_suites=(
     # Task 00-B: the B2B backend foundation — schema integrity, organization
     # context, RBAC, invitations, memberships, audit and tenant isolation.
     "b2b-backend|tests-b2b-backend.php|B2B_DB"
+    # Task 03-C: the public B2B pricing page — every figure matches the quote
+    # service, links resolve to real routes/anchors, and the route is wired.
+    "b2b-pricing-page|tests-b2b-pricing-page.php|BUSINESS_DB"
 )
 for entry in "${db_suites[@]}"; do
     IFS='|' read -r name file var <<<"$entry"

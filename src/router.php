@@ -235,6 +235,7 @@ function route(): void {
     // The B2B landing page. Its only destinations are the contact form and the
     // courses page; the organisation sign-up flow does not exist yet.
     if ($path==='business') { head_page('Noventix Business برای سازمان‌ها','Noventix Business؛ یادگیری سازمانی با مسیر جلسه‌به‌جلسه، تمرین‌های مرحله‌ای، اجرای کد در مرورگر و نمای مدیر از پیشرفت کارکنان.',false,true); notice(); page_business(); foot_page(); return; }
+    if ($path==='business/pricing') { head_page('قیمت‌گذاری سازمانی Noventix Business','قیمت پلن‌های سازمانی رایگان و پرو Noventix Business؛ قیمت پایه ماهانه، ظرفیت کارکنان و مدیر، بسته‌های فضای ذخیره‌سازی و تخفیف پرداخت سه‌ماهه و سالانه.',false,true); notice(); page_b2b_pricing(); foot_page(); return; }
     // The feed's "load more" endpoint answers with the same cards the page
     // renders; it is registered before the feed itself so the longer path wins.
     if ($path==='community/feed/more') { community_feed_more(); return; }

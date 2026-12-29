@@ -290,7 +290,7 @@ function page_business(): void {
         .'<thead><tr><th scope="col" class="bz-plans__corner">امکانات</th>'.$planHead.'</tr></thead><tbody>'.$planMarkup.'</tbody></table>'
         .'</div></div>'
         .'<div class="bz-plans__foot"><p>خرید اشتراک فقط امکانات میزکار را فعال می‌کند و دوره‌های پولی جداگانه خریداری می‌شوند.</p>'
-        .'<div class="bz-plans__actions"><a class="lp__btn lp__btn--primary lp__btn--sm" href="'.h(url('courses').'#plans').'">دیدن پلن‌ها و قیمت‌ها</a><a class="lp__btn lp__btn--ghost lp__btn--sm" href="'.h(url('contact')).'">گفت‌وگو دربارهٔ پلن سازمانی</a></div></div>'
+        .'<div class="bz-plans__actions"><a class="lp__btn lp__btn--primary lp__btn--sm" href="'.h(url('business/pricing')).'">دیدن پلن‌ها و قیمت‌ها</a><a class="lp__btn lp__btn--ghost lp__btn--sm" href="'.h(url('contact')).'">گفت‌وگو دربارهٔ پلن سازمانی</a></div></div>'
         .'</div></section>';
 
     // 09 — FAQ: the questions an organisation actually asks before starting.

@@ -1035,3 +1035,52 @@ calculator UI and employee management.
 Deployment: not deployed to production and not merged into `main`. Migration
 049 is not wired into `database/connection.php` and was not applied to any
 database. Committed to `dev` only.
+
+## 2026-12-29 — Task 03-C — Public B2B pricing page
+
+Added:
+
+- `src/b2b_pricing_views.php` — `page_b2b_pricing()` for the public
+  `/business/pricing` page. Six labelled sections: hero, plan cards, plan
+  capacity, billing periods, excluded features and the contact CTA. Every
+  price, capacity, storage option and discount is printed from
+  `b2b_pricing_quote()`, `b2b_pricing_plans()`,
+  `b2b_pricing_storage_packages()`, `b2b_pricing_billing_periods()` and
+  `b2b_pricing_excluded_features()`; no commercial value is repeated in the
+  view. AI Tutor and AI Debugger stay excluded. The page has no calculator,
+  capacity selector, checkout, cart, payment or activation; the only
+  conversion path is `/contact`.
+- `tools/tests/tests-b2b-pricing-page.php` — acceptance suite for the page:
+  route, indexability, asset line, quote parity for every printed number,
+  excluded features, link allowlist, RTL markup and Design System reuse.
+
+Changed:
+
+- `src/router.php` — routes `/business/pricing` to `page_b2b_pricing()`.
+- `src/views.php` — the pricing page loads `landing.css` and `business.css`
+  only (versioned by file mtime); `typography.css` and `style.css` stay global.
+- `src/seo.php` — `/business/pricing` is indexable and in the sitemap.
+- `src/breadcrumbs.php` — trail: خانه / Noventix Business / قیمت‌گذاری سازمانی.
+- `src/app.php` — loads `src/b2b_pricing_views.php`.
+- `src/business_views.php` — the «دیدن پلن‌ها و قیمت‌ها» CTA now points to
+  `/business/pricing` instead of `/courses#plans`.
+- `public/assets/business.css` — page-local `.bz-price-*` block appended;
+  built from existing tokens and `.lp-*`/`.bz-*` components. No new `:root`,
+  no new colour palette, no `!important`, no global style override.
+- `tools/tests/run.sh` — registers the `b2b-pricing-page` suite.
+- `tools/tests/tests-business-page.php` — link allowlist updated for the new
+  pricing CTA.
+
+Design System: reused `landing.css` primitives (`.lp__section`,
+`--tinted`/`--dark`, `.lp__container`, `.lp__head`, `.lp__btn`, `.lp__title`,
+`.lp__lede`, `.lp-plan*`, `.pill`), `business.css` components (`.bz-hero*`,
+`.bz-frame*`, `.bz-final*`, `.bz-plans__table`) and the global tokens from
+`style.css`/`typography.css`. No existing Design System file was modified
+beyond the page-local block in `business.css`; no UI library was added.
+
+Tests (PHP 8.2.35, fresh schema): `b2b-pricing-page` 105 passed, 0 failed;
+`business-page` 126 passed, 0 failed; `b2b-pricing` 99 passed, 0 failed;
+`b2b-entitlements` 26 passed, 0 failed. No browser or visual check was run.
+
+Deployment: not deployed to production and not merged into `main`. No
+migration, API, or dependency was added. Committed to `dev` only.
