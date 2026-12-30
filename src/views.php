@@ -36,7 +36,7 @@ function head_page(string $title,string $description='',bool $panel=false,bool $
         $stamp=@filemtime($path);
         return $stamp===false ? '1' : (string)$stamp;
     };
-    if ($path==='') echo '<link rel="stylesheet" href="/assets/landing.css?v=30"><script src="/assets/three.min.js?v=1" defer></script><script src="/assets/three-scene.js?v=1" defer></script><script src="/assets/landing.js?v=9" defer></script>';
+    if ($path==='') echo '<link rel="stylesheet" href="/assets/landing.css?v=31"><script src="/assets/three.min.js?v=1" defer></script><script src="/assets/three-scene.js?v=1" defer></script><script src="/assets/landing.js?v=10" defer></script>';
     // The business landing page reuses the landing primitives (surfaces, hero
     // rhythm, buttons) and layers its own selectors, preview frames and
     // tablist script; it does not load the WebGL scene or landing.js.
@@ -1343,7 +1343,7 @@ function page_landing(): void {
     ];
     $featureMarkup=static function(array $items): string {
         $html='';
-        foreach ($items as $index=>[$label,$mark,$desc]) $html.='<li class="lp-disc"><span class="lp-disc__step" aria-hidden="true">'.fa(str_pad((string)($index+1),2,'0',STR_PAD_LEFT)).'</span><span class="lp-disc__badge" aria-hidden="true">'.h($mark).'</span><strong class="lp-disc__title">'.h($label).'</strong><span class="lp-disc__desc">'.h($desc).'</span></li>';
+        foreach ($items as [$label,$mark,$desc]) $html.='<li class="lp-disc"><span class="lp-disc__badge" aria-hidden="true">'.h($mark).'</span><strong class="lp-disc__title">'.h($label).'</strong><span class="lp-disc__desc">'.h($desc).'</span></li>';
         return $html;
     };
     echo '<section class="lp__section lp__section--tinted" aria-labelledby="lp-features-title">'.$floatLayer().'<div class="lp__container"><div class="lp__head lp__head--center"><h2 class="lp__title" id="lp-features-title">هر آنچه برای یادگیری و ساختن لازم داری</h2><p class="lp__lede">ابزارهای آموزش، تمرین و اجرا در یک محیط یکپارچه، بدون پراکندگی. مسیر خودش جلو می‌رود؛ برای خواندن هر کارت، روی آن بمان.</p></div></div><div class="lp-marquee lp-marquee--features" aria-label="امکانات پلتفرم"><div class="lp-marquee__track"><ul class="lp-marquee__group">'.$featureMarkup($features).'</ul><ul class="lp-marquee__group" aria-hidden="true">'.$featureMarkup($features).'</ul></div></div></section>';
@@ -1422,7 +1422,7 @@ function page_landing(): void {
         ['امیر رضایی','قبلاً برای هر تمرین باید محیط پایتون را روی لپ‌تاپم درست می‌کردم و نصف وقتم می‌رفت. حالا مستقیم می‌نویسم و اجرا می‌کنم؛ پروژه‌های تحلیل داده را همین‌جا تمام کردم.'],
         ['نگار کریمی','آزمون پایان هر جلسه باعث شد واقعاً بفهمم، نه اینکه فقط جلو بروم. وقتی جلسهٔ بعد باز شد، مطمئن بودم جلسهٔ قبل را بلدم.'],
     ];
-    echo '<section class="lp__section" aria-labelledby="lp-voices-title">'.$floatLayer().'<div class="lp__container"><div class="lp__head lp__head--center"><h2 class="lp__title" id="lp-voices-title">مسیرشان را چطور شروع کردند</h2></div></div><div class="lp-quotes" data-quotes role="region" aria-roledescription="اسلایدر نظرات" aria-label="تجربهٔ یادگیرندگان"><div class="lp-quotes__frame">';
+    echo '<section class="lp__section lp__section--tight" aria-labelledby="lp-voices-title">'.$floatLayer().'<div class="lp__container"><div class="lp__head lp__head--center"><h2 class="lp__title" id="lp-voices-title">مسیرشان را چطور شروع کردند</h2></div></div><div class="lp-quotes" data-quotes role="region" aria-roledescription="اسلایدر نظرات" aria-label="تجربهٔ یادگیرندگان"><div class="lp-quotes__frame">';
     foreach ($voices as $index=>[$name,$quote]) {
         echo '<figure class="lp-quote" data-quote data-index="'.fa((string)($index+1)).'" role="group" aria-roledescription="نظر" aria-label="نظر '.fa((string)($index+1)).' از '.fa((string)count($voices)).'"'.($index?' hidden':'').'><span class="lp-quote__mark" aria-hidden="true"></span><blockquote class="lp-quote__text"><p>'.h($quote).'</p></blockquote><figcaption class="lp-quote__who"><strong>'.h($name).'</strong></figcaption></figure>';
     }
@@ -1431,18 +1431,18 @@ function page_landing(): void {
     echo '</div></div></section>';
 
     // 9 — Pricing (real PLANS data)
-    echo '<section class="lp__section" id="lp-plans" aria-labelledby="lp-plans-title">'.$floatLayer().'<div class="lp__container"><div class="lp__head lp__head--center"><h2 class="lp__title" id="lp-plans-title">برای هر هدف، یک مسیر رشد</h2><p class="lp__lede">دو پلن ساده: رایگان برای شروع و پرو برای کار جدی؛ هر پلن منابع اجرا و سقف پروژهٔ خودش را دارد.</p></div><div class="lp-pricing__grid">';
+    echo '<section class="lp__section lp__section--tight" id="lp-plans" aria-labelledby="lp-plans-title">'.$floatLayer().'<div class="lp__container"><div class="lp__head lp__head--center"><h2 class="lp__title" id="lp-plans-title">برای هر هدف، یک مسیر رشد</h2><p class="lp__lede">دو پلن ساده: رایگان برای شروع و پرو برای کار جدی؛ هر پلن منابع اجرا و سقف پروژهٔ خودش را دارد.</p></div><div class="lp-pricing__grid">';
     foreach ($planOrder as $id) {
         $p=PLANS[$id];
         $featured=$id==='pro';
-        echo '<article class="lp-plan'.($featured?' lp-plan--featured':'').'" data-plan="'.h($id).'"><span class="lp-plan__tag">'.h($p['tag']).'</span><h3 class="lp-plan__name">پلن '.h($p['name']).'</h3><div class="lp-plan__price">'.($p['price']?money((int)$p['price']).'<small> / '.plan_period_label().'</small>':'رایگان<small> برای همیشه</small>').'</div><p class="lp-plan__desc">'.h($p['summary']).'</p><ul class="lp-plan__list">';
+        echo '<article class="lp-plan'.($featured?' lp-plan--featured':'').'" data-plan="'.h($id).'"><h3 class="lp-plan__name">پلن '.h($p['name']).'</h3><div class="lp-plan__price">'.($p['price']?money((int)$p['price']).'<small> / '.plan_period_label().'</small>':'رایگان<small> برای همیشه</small>').'</div><p class="lp-plan__desc">'.h($p['summary']).'</p><ul class="lp-plan__list">';
         foreach (array_slice(plan_features($id),0,4) as $feature) echo '<li>'.h($feature).'</li>';
         echo '</ul><div class="lp-plan__cta">';
         // The free plan is not for sale, so its button starts a free account
         // instead of opening a purchase; only the paid plan says "خرید پلن".
-        if ($id==='free') { linkto($me?'dashboard':'register','شروع رایگان ←','lp__btn lp__btn--primary lp__btn--sm lp__btn--block'); }
-        elseif (plan_is_available($id)) { plan_purchase_button($id,'lp__btn '.($featured?'lp__btn--gold':'lp__btn--primary').' lp__btn--sm lp__btn--block'); }
-        else linkto('courses#plans','دیدن جزئیات پلن','lp__btn lp__btn--ghost lp__btn--sm lp__btn--block');
+        if ($id==='free') { linkto($me?'dashboard':'register','شروع رایگان ←','lp__btn lp__btn--primary lp__btn--block'); }
+        elseif (plan_is_available($id)) { plan_purchase_button($id,'lp__btn '.($featured?'lp__btn--gold':'lp__btn--primary').' lp__btn--block','خرید پلن'); }
+        else linkto('courses#plans','دیدن جزئیات پلن','lp__btn lp__btn--ghost lp__btn--block');
         echo '</div></article>';
     }
     echo '</div><div class="center-link" style="margin-top:2rem">'; linkto('courses#plans','مقایسهٔ کامل امکانات پلن‌ها ←','btn btn-outline'); echo '</div></div></section>';
