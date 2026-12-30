@@ -310,10 +310,10 @@ function page_business(): void {
             .'<div class="lp-faq__body" id="'.$panelId.'" role="region"><p>'.h($answer).'</p></div></details>';
     }
     echo '<section class="lp__section bz-faq" id="faq" aria-labelledby="bz-faq-title"><div class="lp__container"><div class="bz-faq__grid">'
-        .'<div class="bz-faq__head"><h2 class="lp__title" id="bz-faq-title">پرسش‌هایی که پیش از <em>شروع سازمانی</em> پیش می‌آید</h2>'
-        .'<p class="lp__lede">پاسخ کوتاه و روشن به پرسش‌های رایج مدیران. اگر پاسخ سؤالتان این‌جا نبود، از فرم تماس بپرسید.</p>'
-        .'<a class="lp__btn lp__btn--ghost lp__btn--sm" href="'.h(url('contact')).'">پرسیدن سؤال دیگر</a></div>'
+        .'<div class="bz-faq__head lp__head lp__head--center"><h2 class="lp__title" id="bz-faq-title">پرسش‌هایی که پیش از <em>شروع سازمانی</em> پیش می‌آید</h2>'
+        .'<p class="lp__lede">پاسخ کوتاه و روشن به پرسش‌های رایج مدیران. اگر پاسخ سؤالتان این‌جا نبود، از فرم تماس بپرسید.</p></div>'
         .'<div class="lp-faq">'.$faqMarkup.'</div>'
+        .'<div class="bz-faq__cta"><a class="lp__btn lp__btn--ghost" href="'.h(url('contact')).'">پرسیدن سؤال دیگر</a></div>'
         .'</div></div></section>';
     // FAQPage markup so the same answers can surface as rich results.
     $faqData=['@context'=>'https://schema.org','@type'=>'FAQPage','mainEntity'=>array_map(static fn(array $faq): array=>['@type'=>'Question','name'=>$faq[0],'acceptedAnswer'=>['@type'=>'Answer','text'=>$faq[1]]],$faqs)];
