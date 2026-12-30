@@ -1430,7 +1430,7 @@ function page_landing(): void {
     foreach ($voices as $index=>[$name,$quote]) {
         echo '<figure class="lp-quote" data-quote data-index="'.fa((string)($index+1)).'" role="group" aria-roledescription="نظر" aria-label="نظر '.fa((string)($index+1)).' از '.fa((string)count($voices)).'"'.($index?' hidden':'').'><span class="lp-quote__mark" aria-hidden="true"></span><blockquote class="lp-quote__text"><p>'.h($quote).'</p></blockquote><figcaption class="lp-quote__who"><strong>'.h($name).'</strong></figcaption></figure>';
     }
-    echo '</div><div class="lp-quotes__nav"><button type="button" class="lp-quotes__btn" data-quote-prev aria-label="نظر قبلی">‹</button><p class="lp-quotes__status" aria-live="polite">'.fa('1').' / '.fa((string)count($voices)).'</p><button type="button" class="lp-quotes__btn" data-quote-next aria-label="نظر بعدی">›</button></div><div class="lp-quotes__dots" data-quote-dots aria-hidden="true">';
+    echo '</div><div class="lp-quotes__nav"><button type="button" class="lp-quotes__btn" data-quote-prev aria-label="نظر قبلی">›</button><p class="lp-quotes__status" aria-live="polite">'.fa('1').' / '.fa((string)count($voices)).'</p><button type="button" class="lp-quotes__btn" data-quote-next aria-label="نظر بعدی">‹</button></div><div class="lp-quotes__dots" data-quote-dots aria-hidden="true">';
     foreach ($voices as $index=>$voice) echo '<span'.($index===0?' class="is-active"':'').'></span>';
     echo '</div></div></section>';
 
