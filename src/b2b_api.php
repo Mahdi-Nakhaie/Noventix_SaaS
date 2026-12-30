@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__.'/b2b_invitations.php';
 require_once __DIR__.'/b2b_teams.php';
+require_once __DIR__.'/b2b_orders.php';
 
 // Task 00-B — JSON contract for the B2B foundation.
 //
@@ -285,6 +286,14 @@ function b2b_api_dispatch(string $path,string $method): array {
         $beforeId=b2b_api_query_int('before_id',0,0,2147483647);
         $items=b2b_audit_list($context,['event_type'=>(string)($_GET['event_type'] ?? '')],b2b_api_query_int('limit',50,1,100),$beforeId>0 ? $beforeId : null);
         return [200,['ok'=>true,'data'=>['items'=>$items]]];
+    }
+
+    // Task 05-A: create one pending organization order. A replayed request
+    // key returns the existing order with 200; a new order answers 201.
+    if ($rest==='orders') {
+        b2b_api_method($method,'POST');
+        $result=b2b_order_create(b2b_api_context((string)$organizationId),b2b_api_input());
+        return [$result['created'] ? 201 : 200,['ok'=>true,'data'=>$result['order']]];
     }
 
     throw new B2BError(404,'not_found','مسیر مورد نظر پیدا نشد.');

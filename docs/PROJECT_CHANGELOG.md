@@ -1150,3 +1150,49 @@ calculator script passed.
 
 Deployment: not deployed to production and not merged into `main`. No
 migration, library or infrastructure was added. Committed to `dev` only.
+
+## 2026-12-30 — Task 05-A — B2B organization order creation
+
+Adds the creation of a pending organization order from the selection made in
+the pricing calculator. Payment (Zarinpal request/callback/verify),
+subscription activation, entitlements, UI and B2C payment were not touched.
+
+- `src/b2b_orders.php` (new) — per-domain order service:
+  - `b2b_order_create($context, $input)` requires `billing.manage` and a
+    writable organization, then validates the selection (plan, employees,
+    managers, storage package, billing period) through
+    `b2b_pricing_validate_selection()` and re-prices it with
+    `b2b_pricing_quote()`. Every stored money column comes from that quote.
+  - Client-sent amounts (`amount_toman`, `payable_toman`, `amount_rial`,
+    `payable_rial`) are only compared to the quote; any different figure is
+    refused with 422 `amount_mismatch` and never stored.
+  - A zero-priced plan (free) is refused with 422 `plan_not_purchasable`
+    because `organization_orders` requires a positive amount.
+  - Writes the order in one transaction together with its `order.created`
+    audit event (a failing audit write rolls the order back). An
+    idempotent replay of the same `(organization_id, request_key)` with the
+    same selection returns the existing order (`created => false`); the same
+    key with a different selection is 409 `request_key_conflict`.
+  - Stores the price/capacity snapshot in the order row: `billing_period`,
+    `billing_months`, `base_amount_toman`, `extra_capacity_toman` (extra
+    employees + extra managers), `storage_toman`, `discount_toman`, plus the
+    existing capacity and `amount_*` columns. Initial status is `pending`.
+- `src/b2b_api.php` — loads `src/b2b_orders.php`; adds
+  `POST /api/b2b/organizations/{id}/orders` (201 for a new order, 200 for a
+  replayed request key).
+- `database/migrations/050_organization_order_snapshot.sqlite.sql` and
+  `…mysql.sql` (new) — add the six snapshot columns to `organization_orders`
+  so an order keeps the price breakdown it was created with.
+- `tools/tests/tests-b2b-backend.php` — new "orders" section: valid order,
+  invalid input, server-side amount, tampered amount, unauthorized access
+  (admin without `billing.manage` and API), tenant isolation, stored
+  snapshot, duplicate/replayed request key and conflict, and rollback when
+  the transaction fails.
+
+Tests (PHP 8.2.35, fresh schema, SQLite): `b2b-backend` 925 assertions
+passed, 0 failed (includes the new order tests).
+
+Deployment notes: migration 050 is not wired into `database/connection.php`
+and must be applied by the migration runner before the order endpoint is used
+on an existing database. Not deployed to production and not merged into
+`main`. Committed to `dev` only.

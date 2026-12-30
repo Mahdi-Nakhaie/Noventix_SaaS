@@ -802,6 +802,159 @@ $ownAuditIds=array_column(b2b_audit_list($ctxOwner,[],100),'id');
 same(array_intersect($foreignAuditIds,$ownAuditIds),[],'the two tenants audit lists are disjoint');
 
 // ---------------------------------------------------------------------------
+echo "orders — organization order creation, server pricing and snapshot\n";
+
+$orderSavedSession=$_SESSION ?? null;
+
+function order_count(int $orgId): int {
+    return (int)q('SELECT COUNT(*) FROM organization_orders WHERE organization_id=?',[$orgId])->fetchColumn();
+}
+
+$proSelection=['employees'=>8,'managers'=>2,'storage_gb'=>5,'billing_period'=>'annual'];
+$proQuote=b2b_pricing_quote('pro',$proSelection);
+truthy((int)$proQuote['payable_rial']>0,'the pro quote has a positive payable amount');
+
+// A valid order — the stored amount is the server quote, not a client value.
+$orderInput=['request_key'=>'order-valid-1','plan_key'=>'pro','employees'=>8,'managers'=>2,'storage_gb'=>5,'billing_period'=>'annual'];
+$createdOrder=b2b_order_create($ctxOwner,$orderInput);
+same($createdOrder['created'],true,'a new order reports that it was created');
+$order=$createdOrder['order'];
+truthy((int)$order['id']>0,'the created order carries an id');
+same($order['organization_id'],$orgId,'the order belongs to the caller organization');
+same($order['purchaser_user_id'],$ownerId,'the order records the purchasing user');
+same($order['plan_key'],'pro','the order records the chosen plan');
+same($order['employee_capacity'],8,'the order records the employee capacity');
+same($order['manager_capacity'],2,'the order records the manager capacity');
+same($order['storage_bytes'],5*B2B_PRICING_BYTES_PER_GB,'the order records the purchased storage in bytes');
+same($order['amount_toman'],$proQuote['payable_toman'],'the stored Toman amount equals the server quote');
+same($order['amount_rial'],$proQuote['payable_rial'],'the stored Rial amount equals the server quote');
+same($order['currency'],'IRR','the order currency is IRR');
+same($order['status'],'pending','a new order starts pending');
+same($order['subscription_id'],null,'a new order has no subscription yet');
+same($order['paid_at'],null,'a pending order has no paid timestamp');
+same(audit_count($orgId,'order.created'),1,'order creation is audited');
+
+$storedRow=q('SELECT * FROM organization_orders WHERE id=?',[$order['id']])->fetch(PDO::FETCH_ASSOC);
+same((int)$storedRow['amount_rial'],$proQuote['payable_rial'],'the persisted Rial amount matches the quote');
+same((int)$storedRow['amount_toman'],$proQuote['payable_toman'],'the persisted Toman amount matches the quote');
+same((string)$storedRow['billing_period'],'annual','the snapshot stores the billing period');
+same((int)$storedRow['billing_months'],12,'the snapshot stores the billing period months');
+same((int)$storedRow['base_amount_toman'],$proQuote['monthly_breakdown']['base']['amount_toman'],'the snapshot stores the base monthly amount');
+same((int)$storedRow['extra_capacity_toman'],$proQuote['monthly_breakdown']['extra_employees']['amount_toman']+$proQuote['monthly_breakdown']['extra_managers']['amount_toman'],'the snapshot stores the combined extra-capacity amount');
+same((int)$storedRow['storage_toman'],$proQuote['monthly_breakdown']['storage']['amount_toman'],'the snapshot stores the storage amount');
+same((int)$storedRow['discount_toman'],$proQuote['discount_toman'],'the snapshot stores the discount');
+same($order['snapshot']['billing_period'],'annual','the returned order exposes the snapshot billing period');
+same($order['snapshot']['billing_months'],12,'the returned order exposes the snapshot months');
+same($order['snapshot']['base_amount_toman'],$proQuote['monthly_breakdown']['base']['amount_toman'],'the returned order exposes the snapshot base amount');
+same($order['snapshot']['extra_capacity_toman'],(int)$storedRow['extra_capacity_toman'],'the returned order exposes the snapshot extra-capacity amount');
+same($order['snapshot']['storage_toman'],$proQuote['monthly_breakdown']['storage']['amount_toman'],'the returned order exposes the snapshot storage amount');
+same($order['snapshot']['discount_toman'],$proQuote['discount_toman'],'the returned order exposes the snapshot discount');
+
+// Invalid input is refused with 422 and stores nothing.
+$orderCountBefore=order_count($orgId);
+expect_b2b_error(fn()=>b2b_order_create($ctxOwner,['plan_key'=>'pro']),422,'validation_error','a missing request key is refused');
+expect_b2b_error(fn()=>b2b_order_create($ctxOwner,['request_key'=>str_repeat('x',65),'plan_key'=>'pro']),422,'validation_error','an over-long request key is refused');
+expect_b2b_error(fn()=>b2b_order_create($ctxOwner,['request_key'=>'order-no-plan']),422,'validation_error','a missing plan is refused');
+expect_b2b_error(fn()=>b2b_order_create($ctxOwner,['request_key'=>'order-unknown-plan','plan_key'=>'gold']),422,'validation_error','an unknown plan is refused');
+expect_b2b_error(fn()=>b2b_order_create($ctxOwner,['request_key'=>'order-bad-employees','plan_key'=>'pro','employees'=>3]),422,'validation_error','an out-of-range employee capacity is refused');
+expect_b2b_error(fn()=>b2b_order_create($ctxOwner,['request_key'=>'order-bad-employees-text','plan_key'=>'pro','employees'=>'abc']),422,'validation_error','a non-numeric capacity is refused');
+expect_b2b_error(fn()=>b2b_order_create($ctxOwner,['request_key'=>'order-bad-storage','plan_key'=>'pro','storage_gb'=>3]),422,'validation_error','an unlisted storage package is refused');
+expect_b2b_error(fn()=>b2b_order_create($ctxOwner,['request_key'=>'order-bad-period','plan_key'=>'pro','billing_period'=>'weekly']),422,'validation_error','an unknown billing period is refused');
+expect_b2b_error(fn()=>b2b_order_create($ctxOwner,['request_key'=>'order-free','plan_key'=>'free']),422,'plan_not_purchasable','a zero-priced plan is not sold as an order');
+same(order_count($orgId),$orderCountBefore,'rejected inputs store no order');
+
+// A tampered amount is refused and never stored.
+expect_b2b_error(fn()=>b2b_order_create($ctxOwner,array_merge($orderInput,['request_key'=>'order-tampered-toman','payable_toman'=>1])),422,'amount_mismatch','a tampered payable_toman is rejected');
+expect_b2b_error(fn()=>b2b_order_create($ctxOwner,array_merge($orderInput,['request_key'=>'order-tampered-amount','amount_toman'=>1000])),422,'amount_mismatch','a tampered amount_toman is rejected');
+expect_b2b_error(fn()=>b2b_order_create($ctxOwner,array_merge($orderInput,['request_key'=>'order-tampered-rial','amount_rial'=>$proQuote['payable_rial']-10])),422,'amount_mismatch','a tampered amount_rial is rejected');
+expect_b2b_error(fn()=>b2b_order_create($ctxOwner,array_merge($orderInput,['request_key'=>'order-tampered-text','payable_toman'=>'lots'])),422,'amount_mismatch','a non-numeric amount claim is rejected');
+same(order_count($orgId),$orderCountBefore,'tampered amounts store no order');
+$honestOrder=b2b_order_create($ctxOwner,array_merge($orderInput,['request_key'=>'order-correct-amount','payable_toman'=>$proQuote['payable_toman'],'payable_rial'=>$proQuote['payable_rial']]));
+same($honestOrder['created'],true,'a client amount equal to the quote is accepted');
+same($honestOrder['order']['amount_rial'],$proQuote['payable_rial'],'an accepted client amount matches the server quote');
+
+// Authorization: an admin without billing.manage is refused; only an owner or
+// a role holding billing.manage may create orders.
+expect_b2b_error(fn()=>b2b_order_create($ctxAdmin,array_merge($orderInput,['request_key'=>'order-admin-denied'])),403,'forbidden','an admin without billing.manage cannot create an order');
+$_SESSION=['uid'=>$empId];
+expect_b2b_error(fn()=>api_call('api/b2b/organizations/'.$orgId.'/orders','POST',array_merge($orderInput,['request_key'=>'order-admin-api'])),403,'forbidden','an admin without billing.manage is refused through the API');
+same(order_count($orgId),$orderCountBefore+1,'unauthorized requests store no order');
+
+// API happy path and replay: 201 for a new order, 200 for the same request key.
+$_SESSION=['uid'=>$ownerId];
+[$status,$body]=api_call('api/b2b/organizations/'.$orgId.'/orders','POST',array_merge($orderInput,['request_key'=>'order-api-1']));
+same($status,201,'creating an order through the API answers 201');
+$apiOrderId=(int)$body['data']['id'];
+same($body['data']['organization_id'],$orgId,'the API order belongs to the path organization');
+same($body['data']['status'],'pending','the API order starts pending');
+same($body['data']['amount_rial'],$proQuote['payable_rial'],'the API order amount is the server quote');
+[$status,$body]=api_call('api/b2b/organizations/'.$orgId.'/orders','POST',array_merge($orderInput,['request_key'=>'order-api-1']));
+same($status,200,'replaying the same request key through the API answers 200');
+same($body['data']['id'],$apiOrderId,'the replay returns the original order');
+expect_b2b_error(fn()=>api_call('api/b2b/organizations/'.$orgId.'/orders','GET'),405,'method_not_allowed','the orders endpoint only accepts POST');
+expect_b2b_error(fn()=>api_call('api/b2b/organizations/'.$orgId.'/orders','POST',['plan_key'=>'pro']),422,'validation_error','an API order without a request key is refused');
+
+// Tenant isolation: the same request key in another organization is a
+// separate order, and foreign order ids are never visible or touched.
+$_SESSION=['uid'=>$transferId];
+$orderCountOrgA=order_count($orgId);
+$orderB=b2b_order_create($ctxNewOwnerB,array_merge($orderInput,['request_key'=>'order-valid-1']));
+same($orderB['created'],true,'another tenant creates its own order with its own request-key scope');
+same($orderB['order']['organization_id'],$orgB,'the second tenant order belongs to the second organization');
+truthy($orderB['order']['id']!==$order['id'],'the two tenants have distinct orders');
+same(order_count($orgId),$orderCountOrgA,'the second tenant order does not touch the first tenant orders');
+same((int)q('SELECT COUNT(*) FROM organization_orders WHERE request_key=?',['order-valid-1'])->fetchColumn(),2,'the request key is unique per organization, not globally');
+truthy(b2b_order_fetch($orgB,$order['id'])===null,'the second tenant cannot read the first tenant order by id');
+truthy(b2b_order_fetch($orgId,$orderB['order']['id'])===null,'the first tenant cannot read the second tenant order by id');
+$orderBReplay=b2b_order_create($ctxNewOwnerB,array_merge($orderInput,['request_key'=>'order-valid-1']));
+same($orderBReplay['created'],false,'the second tenant replay returns its own existing order');
+same($orderBReplay['order']['id'],$orderB['order']['id'],'the second tenant replay resolves to its own order');
+$_SESSION=['uid'=>$transferId];
+expect_b2b_error(fn()=>api_call('api/b2b/organizations/'.$orgId.'/orders','POST',array_merge($orderInput,['request_key'=>'order-cross-tenant'])),404,'organization_not_found','another tenant cannot create an order in a foreign organization');
+same(order_count($orgId),$orderCountOrgA,'a cross-tenant order attempt writes nothing');
+$_SESSION=['uid'=>$ownerId];
+
+// Duplicate requests: same key and same selection is an idempotent replay;
+// same key with a different selection is a conflict.
+$auditBeforeReplay=audit_count($orgId,'order.created');
+$replay=b2b_order_create($ctxOwner,$orderInput);
+same($replay['created'],false,'a repeated request reports that no new order was created');
+same($replay['order']['id'],$order['id'],'the repeated request returns the original order');
+same($replay['order']['amount_rial'],$order['amount_rial'],'the replay keeps the original amount');
+same(audit_count($orgId,'order.created'),$auditBeforeReplay,'a replay does not write a second audit event');
+$dupKeyCount=(int)q('SELECT COUNT(*) FROM organization_orders WHERE organization_id=? AND request_key=?',[$orgId,'order-valid-1'])->fetchColumn();
+same($dupKeyCount,1,'a repeated request stores exactly one row');
+expect_b2b_error(fn()=>b2b_order_create($ctxOwner,array_merge($orderInput,['employees'=>7])),409,'request_key_conflict','reusing a request key for a different selection is refused');
+expect_b2b_error(fn()=>b2b_order_create($ctxOwner,array_merge($orderInput,['billing_period'=>'monthly'])),409,'request_key_conflict','reusing a request key for a different billing period is refused');
+expect_b2b_error(fn()=>b2b_order_create($ctxOwner,array_merge($orderInput,['request_key'=>'order-api-1','employees'=>9])),409,'request_key_conflict','reusing an API request key for a different selection is refused');
+$newKey=b2b_order_create($ctxOwner,array_merge($orderInput,['request_key'=>'order-valid-2']));
+same($newKey['created'],true,'a different request key creates a new order');
+truthy($newKey['order']['id']!==$order['id'],'the new order has its own id');
+
+// Rollback: a failure inside the transaction (here the audit insert) must
+// leave no order row and no audit event behind.
+$rollbackKey='order-rollback-1';
+$rollbackInput=array_merge($orderInput,['request_key'=>$rollbackKey]);
+$orderCountBeforeRollback=order_count($orgId);
+$auditBeforeRollback=audit_count($orgId,'order.created');
+q("CREATE TRIGGER test_order_rollback BEFORE INSERT ON organization_audit_logs WHEN NEW.event_type='order.created' BEGIN SELECT RAISE(ABORT,'forced audit failure'); END");
+$rollbackThrew=false;
+try {
+    b2b_order_create($ctxOwner,$rollbackInput);
+} catch (Throwable $e) {
+    $rollbackThrew=true;
+} finally {
+    q('DROP TRIGGER IF EXISTS test_order_rollback');
+}
+truthy($rollbackThrew,'a failing audit insert aborts the order creation');
+truthy(b2b_order_fetch_by_request_key($orgId,$rollbackKey)===null,'the order row is rolled back when the transaction fails');
+same(order_count($orgId),$orderCountBeforeRollback,'the rolled-back transaction stores no order');
+same(audit_count($orgId,'order.created'),$auditBeforeRollback,'the rolled-back transaction stores no audit event');
+$afterRollback=b2b_order_create($ctxOwner,$rollbackInput);
+same($afterRollback['created'],true,'the same request succeeds once the failure is gone');
+same($afterRollback['order']['organization_id'],$orgId,'the retried order belongs to the caller organization');
+
+// ---------------------------------------------------------------------------
 echo "API contract — session auth, guards and safe errors\n";
 
 $savedSession=$_SESSION ?? null;
