@@ -304,41 +304,6 @@
   66% { transform: translate3d(-8px, 9px, 0) rotate(-0.5deg); }
 }
 
-/* Code lines turned into small badges — the same fragments as the hero's
-   floating chips, but laid out in a tidy, centred row under a section head. */
-.lp-codebadges {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.55rem;
-  margin-block: -0.6rem 2rem;
-}
-
-.lp-codebadges__badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.4rem 0.8rem;
-  border-radius: 10px;
-  border: 1px solid var(--brand-line);
-  background: rgba(255, 255, 255, 0.78);
-  box-shadow: 0 8px 18px -16px rgba(40, 18, 62, 0.55);
-  font-size:var(--text-caption-size);
-  line-height:var(--line-height-h6);
-  color: var(--brand-2);
-  white-space: pre;
-  font-family: ui-monospace, "SF Mono", "Cascadia Code", "Liberation Mono", monospace;
-}
-
-.lp-codebadges__badge::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--gold);
-  flex: none;
-}
-
 .lp-hero__grid {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
@@ -727,18 +692,6 @@
   color: var(--brand);
   font-size:var(--text-h5-size);
   box-shadow: 0 6px 14px -8px rgba(106, 13, 173, 0.5);
-}
-
-/* A hairline "track" running behind the discs, echoing the requested path. */
-.lp-marquee--trust::before {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  inset-block-start: 50%;
-  height: 1px;
-  z-index: -1;
-  background: linear-gradient(90deg, transparent, var(--brand-line), transparent);
-  opacity: 0.75;
 }
 
 .lp-trust__text {
@@ -1938,17 +1891,6 @@
     white-space: nowrap;
   }
   .lp-hero__proof li::before { font-size:var(--text-overline-size); }
-  /* The step code badges stay on one line too. */
-  .lp-codebadges {
-    flex-wrap: nowrap;
-    gap: 0.35rem;
-    font-size:var(--text-overline-size);
-  }
-  .lp-codebadges__badge {
-    padding: 0.3rem 0.5rem;
-    font-size:var(--text-overline-size);
-    white-space: nowrap;
-  }
   /* Decorative code chips behind the sections would sit under the copy on a
      narrow screen; drop them so nothing shows through the text. */
   .lp-float { display: none; }
