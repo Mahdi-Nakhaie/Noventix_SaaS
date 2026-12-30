@@ -36,7 +36,7 @@ function head_page(string $title,string $description='',bool $panel=false,bool $
         $stamp=@filemtime($path);
         return $stamp===false ? '1' : (string)$stamp;
     };
-    if ($path==='') echo '<link rel="stylesheet" href="/assets/landing.css?v=31"><script src="/assets/three.min.js?v=1" defer></script><script src="/assets/three-scene.js?v=1" defer></script><script src="/assets/landing.js?v=10" defer></script>';
+    if ($path==='') echo '<link rel="stylesheet" href="/assets/landing.css?v=32"><script src="/assets/three.min.js?v=1" defer></script><script src="/assets/three-scene.js?v=1" defer></script><script src="/assets/landing.js?v=10" defer></script>';
     // The business landing page reuses the landing primitives (surfaces, hero
     // rhythm, buttons) and layers its own selectors, preview frames and
     // tablist script; it does not load the WebGL scene or landing.js.
@@ -97,7 +97,7 @@ function head_page(string $title,string $description='',bool $panel=false,bool $
     // effect; both are guarded, so a page without the other landing sections
     // simply gets those two behaviours.
     if ($path==='community') echo '<link rel="stylesheet" href="/assets/landing.css?v='.$assetVer('landing.css').'"><link rel="stylesheet" href="/assets/community.css?v='.$assetVer('community.css').'"><script src="/assets/three.min.js?v=1" defer></script><script src="/assets/three-scene.js?v=1" defer></script><script src="/assets/landing.js?v='.$assetVer('landing.js').'" defer></script>';
-    if (!$panel) echo '<link rel="stylesheet" href="/assets/header.css?v=11">';
+    if (!$panel) echo '<link rel="stylesheet" href="/assets/header.css?v=12">';
     $adminPanel=$panel && ($me['role'] ?? '')==='admin';
     $darychehAssets=($path==='dashboard/darycheh' || str_starts_with($path,'dashboard/darycheh/')) ? '<link rel="stylesheet" href="/assets/darycheh.css?v='.$assetVer('darycheh.css').'"><script src="/assets/darycheh.js?v='.$assetVer('darycheh.js').'" defer></script>' : '';
     // The Help Center is a full page load (it is not an SPA section), and its
