@@ -79,7 +79,7 @@ body .site-header .main-nav {
   justify-content: center;
   justify-self: center;
   flex-wrap: nowrap;
-  gap: clamp(6px, .55vw, 12px);
+  gap: clamp(10px, .7vw, 16px);
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -114,11 +114,11 @@ body .site-header :is(a, button):focus-visible {
 
 @media (min-width: 1181px) and (max-width: 1919px) {
   body .site-header .main-nav {
-    gap: clamp(6px, .55vw, 12px);
+    gap: clamp(10px, .7vw, 16px);
   }
 
   body .site-header .main-nav a {
-    padding-inline: clamp(5px, .55vw, 11px);
+    padding-inline: clamp(4px, .45vw, 9px);
   }
 }
 
@@ -127,11 +127,11 @@ body .site-header :is(a, button):focus-visible {
      gaps and padding in the compact desktop range so the nav and the action
      buttons keep their own grid columns. */
   body .site-header .main-nav {
-    gap: clamp(4px, .4vw, 10px);
+    gap: clamp(8px, .55vw, 13px);
   }
 
   body .site-header .main-nav a {
-    padding-inline: clamp(4px, .4vw, 9px);
+    padding-inline: clamp(3px, .32vw, 7px);
   }
 
   body .site-header .brand img {
