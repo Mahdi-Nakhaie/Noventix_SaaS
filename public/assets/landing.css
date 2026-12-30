@@ -56,6 +56,12 @@
   padding-block: clamp(3.4rem, 7.5vw, 6rem);
 }
 
+/* A slightly tighter band for two adjacent sections (testimonials, plans) so
+   the rhythm between the blocks stays close without losing the separation. */
+.lp__section.lp__section--tight {
+  padding-block: clamp(2.6rem, 5.4vw, 4.4rem);
+}
+
 /* The home-card sections carry the site's own article/project grids, which
    are wider than the landing's default column; give them the full width. */
 .lp__section--home-cards > .lp__container {
@@ -1141,17 +1147,6 @@
   line-height:1;
 }
 
-.lp-disc__step {
-  position: absolute;
-  inset-block-start: -1.5rem;
-  inset-inline-end: 1.4rem;
-  font-size:var(--text-caption-size);
-  font-weight:var(--font-weight-bold);
-  letter-spacing:var(--letter-spacing-normal);
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-
 .lp-disc__title {
   font-size:var(--text-h5-size);
   line-height:var(--line-height-h6);
@@ -1237,25 +1232,25 @@
    ========================================================================== */
 .lp-quotes {
   position: relative;
-  max-width: 860px;
+  max-width: 760px;
   margin-inline: auto;
   padding-inline: clamp(0rem, 6vw, 4.5rem);
 }
 
 .lp-quotes__frame {
   position: relative;
-  min-block-size: 15rem;
+  min-block-size: 13rem;
 }
 
 .lp-quote {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 1.6rem;
+  gap: 1.2rem;
   margin: 0;
-  padding: clamp(2.4rem, 5vw, 3.6rem) clamp(1.6rem, 4vw, 3.4rem) clamp(1.6rem, 4vw, 2.6rem);
+  padding: clamp(1.9rem, 4vw, 2.7rem) clamp(1.4rem, 3.4vw, 2.7rem) clamp(1.35rem, 3vw, 2.1rem);
   border: 1px solid var(--lp-border);
-  border-radius: 26px;
+  border-radius: 24px;
   background: var(--lp-surface);
   box-shadow: 0 26px 60px -46px rgba(40, 18, 62, 0.5);
 }
@@ -1297,7 +1292,7 @@
 
 .lp-quote__text {
   margin: 0;
-  padding-block-start: clamp(1.6rem, 3vw, 2.2rem);
+  padding-block-start: clamp(1.25rem, 2.6vw, 1.8rem);
 }
 
 .lp-quote__text p {
@@ -1448,6 +1443,8 @@
   border-radius: 999px;
 }
 
+/* Used by the B2B pricing page's plan cards; the landing cards no longer show
+   an in-box tag (the featured card keeps only its top "پیشنهاد ما" badge). */
 .lp-plan__tag {
   display: inline-block;
   align-self: flex-start;
@@ -1534,6 +1531,9 @@
 
 .lp-plan__cta .lp__btn {
   width: 100%;
+  min-height: 52px;
+  padding: 1rem 2rem;
+  font-size: var(--text-body-lg-size);
 }
 
 /* ==========================================================================
@@ -1598,7 +1598,7 @@
 .lp-org__grid {
   display: grid;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  gap: clamp(2rem, 5vw, 4rem);
+  gap: clamp(1.6rem, 4vw, 3.2rem);
   align-items: center;
 }
 
@@ -1610,12 +1610,12 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
-  min-height: 15.5rem;
+  min-height: 13.5rem;
   border-radius: calc(var(--lp-radius) + 4px);
   border: 1px solid var(--lp-border);
   background: var(--lp-surface-raised);
   box-shadow: var(--shadow);
-  padding: clamp(1.75rem, 3.6vw, 2.75rem);
+  padding: clamp(1.4rem, 3vw, 2.2rem);
 }
 
 .lp-org__detail[hidden] { display: none; }
@@ -1648,7 +1648,7 @@
   padding: 0;
   position: relative;
   display: grid;
-  gap: 1.25rem;
+  gap: 1rem;
 }
 
 .lp-org__path::before {
@@ -1665,7 +1665,7 @@
   z-index: 1;
   display: flex;
   min-width: 0;
-  min-height: 4.25rem;
+  min-height: 3.75rem;
 }
 
 .lp-org__node:nth-child(even) { margin-inline-start: 38%; }
@@ -1696,8 +1696,8 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: 4.25rem;
-  height: 4.25rem;
+  width: 3.75rem;
+  height: 3.75rem;
   border-radius: 50%;
   border: 1px solid var(--brand-line);
   background: var(--lp-surface);
@@ -1710,7 +1710,7 @@
     box-shadow var(--lp-duration) var(--lp-ease);
 }
 
-.lp-org__badge svg { width: 28px; height: 28px; }
+.lp-org__badge svg { width: 24px; height: 24px; }
 
 .lp-org__step:hover .lp-org__badge,
 .lp-org__step.is-active .lp-org__badge {
@@ -1771,6 +1771,7 @@
   margin: 0 auto 1.75rem;
   max-width: 44ch;
   color: rgba(255, 255, 255, 0.85);
+  font-size: var(--text-body-lg-size);
   line-height:var(--line-height-body);
 }
 
@@ -1837,6 +1838,7 @@
   .lp-quote__text p { font-size:var(--text-body-lg-size); line-height:var(--line-height-body); }
   .lp-quotes__btn { width: 44px; height: 44px; }
   .lp__section { padding-block: clamp(2.5rem, 8vw, 3.5rem); }
+  .lp__section.lp__section--tight { padding-block: clamp(2rem, 5.4vw, 2.75rem); }
   .lp-hero { padding-block: 2.5rem 3rem; }
   .lp-hero__actions { flex-direction: column; align-items: stretch; }
   .lp-ask__fields { grid-template-columns: minmax(0, 1fr); }
@@ -1957,6 +1959,30 @@
   opacity: 1;
   transform: none;
 }
+
+/* Pop-up entrance for the business path and the testimonial card. The scroll
+   observer marks the grid/slider visible; each node, the open detail panel
+   and the current slide then pop in with a short overshoot. Toggling a panel
+   or slide back into display restarts the animation on its own. */
+@keyframes lp-pop {
+  from { opacity: 0; transform: translateY(18px) scale(0.92); }
+  60% { opacity: 1; transform: translateY(-4px) scale(1.02); }
+  to { opacity: 1; transform: none; }
+}
+
+.lp--motion .lp-org__grid .lp-org__node,
+.lp--motion .lp-org__grid .lp-org__detail,
+.lp--motion .lp-quotes .lp-quote { opacity: 0; }
+
+.lp--motion .lp-org__grid.is-visible .lp-org__node,
+.lp--motion .lp-org__grid.is-visible .lp-org__detail:not([hidden]),
+.lp--motion .lp-quotes.is-visible .lp-quote:not([hidden]) {
+  animation: lp-pop 560ms var(--lp-ease) both;
+}
+
+.lp--motion .lp-org__grid.is-visible .lp-org__node:nth-child(2) { animation-delay: 80ms; }
+.lp--motion .lp-org__grid.is-visible .lp-org__node:nth-child(3) { animation-delay: 160ms; }
+.lp--motion .lp-org__grid.is-visible .lp-org__node:nth-child(4) { animation-delay: 240ms; }
 
 /* The Courses page never gates its headings behind the scroll observer. Its
    section titles render with their content; only the cards below them rise in.
@@ -2395,6 +2421,21 @@
   max-width: 1180px;
   margin-inline: auto;
 }
+
+/* Home courses are centred as whole cards: the title, summary, price and the
+   actions all sit on the card's centre line so the grid reads as one tidy row. */
+.cc-grid--home .cc-body { align-items: center; text-align: center; }
+.cc-grid--home .cc h3,
+.cc-grid--home .cc-tagline { text-align: center; }
+.cc-grid--home .cc-facts,
+.cc-grid--home .cc-foot,
+.cc-grid--home .cc-price,
+.cc-grid--home .cc-actions { justify-content: center; align-items: center; text-align: center; }
+.cc-grid--home .cc-foot { justify-items: center; }
+.cc-grid--home .cc-actions { width: 100%; }
+.cc-grid--home .cc-foot { width: 100%; }
+.cc-grid--home .cc-actions .cc-cta { flex: 1 1 auto; }
+.cc-grid--home .cc-tagline { margin-inline: auto; }
 
 /* The courses pages carry a wider measure than the rest of the site, so three
    cards read as full cards instead of narrow columns. Every section on those

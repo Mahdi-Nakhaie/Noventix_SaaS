@@ -84,7 +84,7 @@ echo "\nthe desktop measure is a little wider\n";
     ok(preg_match('~\.cc-grid--home \{[^}]*minmax\(280px, 420px\)~',$css)===1,'and each card may grow to 420px');
     ok(preg_match('~\.lp-pricing__grid \{[^}]*max-width: 1100px~',$css)===1,'the plan cards span 1100px');
     ok(preg_match('~\.lp-pricing__grid \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)~',$css)===1,'and stay two across');
-    ok(str_contains($views,'landing.css?v=30'),'the stylesheet version was bumped for the home page');
+    ok(str_contains($views,'landing.css?v=31'),'the stylesheet version was bumped for the home page');
 }
 
 echo "\nthe business entry is in the header and on the home page\n";
