@@ -1319,15 +1319,8 @@ function page_landing(): void {
         foreach ($items as [$label,$mark]) $html.='<li class="lp-trust__item"><span class="lp-trust__disc" aria-hidden="true">'.h($mark).'</span><span class="lp-trust__text">'.h($label).'</span></li>';
         return $html;
     };
-    echo '<section class="lp-trust" aria-label="چه چیزهایی همین حالا در دسترس است">'.$floatLayer().'<div class="lp__container"><p class="lp-trust__label">همین حالا در Noventix در دسترس</p></div><div class="lp-marquee lp-marquee--trust"><div class="lp-marquee__track"><ul class="lp-marquee__group">'.$trustMarkup($trustItems).'</ul><ul class="lp-marquee__group" aria-hidden="true">'.$trustMarkup($trustItems).'</ul></div></div></section>';
+    echo '<section class="lp-trust" aria-label="چه چیزهایی همین حالا در دسترس است">'.$floatLayer().'<div class="lp__container"><p class="lp-trust__label">همین حالا در Noventix در دسترس</p></div><div class="lp-marquee"><div class="lp-marquee__track"><ul class="lp-marquee__group">'.$trustMarkup($trustItems).'</ul><ul class="lp-marquee__group" aria-hidden="true">'.$trustMarkup($trustItems).'</ul></div></div></section>';
     // 3 — Differentiators
-    // A few code lines rendered as small badges; decorative only, so they are
-    // hidden from assistive tech and dropped entirely under reduced motion.
-    $codeBadges=static function(array $lines): string {
-        $html='<div class="lp-codebadges" aria-hidden="true">';
-        foreach ($lines as $line) $html.='<span class="lp-codebadges__badge" dir="ltr">'.h($line).'</span>';
-        return $html.'</div>';
-    };
     echo '<section class="lp__section lp__section--tinted"><div class="lp__container"><div class="lp__head lp__head--center"><h2 class="lp__title">کاملاً متفاوت با مسیری که تا حالا رفته‌اید</h2><p class="lp__lede">ما کارهای دشوار محیط توسعه را از سر راهتان برداشته‌ایم تا فقط روی یادگیری و ساختن تمرکز کنید.</p></div><div class="lp-diff">';
 
     echo '<div class="lp-diff__row"><div class="lp-diff__body"><span class="lp-diff__kicker" aria-hidden="true">۱ / محیط آماده</span><h3>میزکار کد، بدون نصب و بدون تنظیمات</h3><p>در مرورگر کد بنویس، فایل و پوشه بساز و امن اجرا کن. لازم نیست برای اولین تمرین، محیط توسعه راه بیندازی؛ منابع همان لحظه در اختیار توست.</p></div><div class="lp-diff__visual"><div class="lp-mini"><div class="lp-mini__status"><span class="lp-mini__status-dot" aria-hidden="true"></span><span>محیط اجرا آماده است</span><span class="lp-mini__status-meta">READY</span></div><div class="lp-quota"><div class="lp-quota__cell"><strong>'.plan_number((int)PLANS['free']['quotas']['exec_seconds']).' ثانیه</strong><span>زمان اجرای هر پروژه</span></div><div class="lp-quota__cell"><strong>'.plan_size((int)PLANS['free']['quotas']['ram_mb']).'</strong><span>حافظهٔ اجرا</span></div><div class="lp-quota__cell"><strong>Python 3</strong><span>نسخهٔ پیش‌فرض</span></div><div class="lp-quota__cell"><strong>ذخیرهٔ خودکار</strong><span>بدون از دست رفتن کار</span></div></div></div></div></div>';
@@ -1356,7 +1349,7 @@ function page_landing(): void {
     echo '<section class="lp__section lp__section--tinted" aria-labelledby="lp-features-title">'.$floatLayer().'<div class="lp__container"><div class="lp__head lp__head--center"><h2 class="lp__title" id="lp-features-title">هر آنچه برای یادگیری و ساختن لازم داری</h2><p class="lp__lede">ابزارهای آموزش، تمرین و اجرا در یک محیط یکپارچه، بدون پراکندگی. مسیر خودش جلو می‌رود؛ برای خواندن هر کارت، روی آن بمان.</p></div></div><div class="lp-marquee lp-marquee--features" aria-label="امکانات پلتفرم"><div class="lp-marquee__track"><ul class="lp-marquee__group">'.$featureMarkup($features).'</ul><ul class="lp-marquee__group" aria-hidden="true">'.$featureMarkup($features).'</ul></div></div></section>';
 
     // 5 — Workflow steps
-    echo '<section class="lp__section lp__section--tinted" aria-labelledby="lp-flow-title">'.$floatLayer().'<div class="lp__container"><div class="lp__head lp__head--center"><h2 class="lp__title" id="lp-flow-title">از ثبت‌نام تا اولین اجرا</h2><p class="lp__lede">نیازی به دانش پیش‌زمینه از زیرساخت نداری؛ مسیر روشن است.</p></div>'.$codeBadges(['python3 main.py','print(result)','accuracy = 0.94']).'<ol class="lp-steps">';
+    echo '<section class="lp__section lp__section--tinted" aria-labelledby="lp-flow-title">'.$floatLayer().'<div class="lp__container"><div class="lp__head lp__head--center"><h2 class="lp__title" id="lp-flow-title">از ثبت‌نام تا اولین اجرا</h2><p class="lp__lede">نیازی به دانش پیش‌زمینه از زیرساخت نداری؛ مسیر روشن است.</p></div><ol class="lp-steps">';
     $steps=[
         ['۱','حساب بساز','با شماره و رمز، حساب رایگانت را بساز و وارد شو. برای شروع کامل، دورهٔ مقدماتی و پروژه‌های عمومی در دسترس‌اند.'],
         ['۲','میزکار را انتخاب کن','پروژه‌ات را از فهرست انتخاب کن یا از صفر بساز. فایل‌ها، پوشه و کد در میزکار خصوصی تو ذخیره می‌شوند.'],
