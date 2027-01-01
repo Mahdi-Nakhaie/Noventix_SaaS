@@ -41,6 +41,10 @@ function head_page(string $title,string $description='',bool $panel=false,bool $
     // rhythm, buttons) and layers its own selectors, preview frames and
     // tablist script; it does not load the WebGL scene or landing.js.
     if ($path==='business') echo '<link rel="stylesheet" href="/assets/landing.css?v='.$assetVer('landing.css').'"><link rel="stylesheet" href="/assets/business.css?v='.$assetVer('business.css').'"><script src="/assets/business.js?v='.$assetVer('business.js').'" defer></script>';
+    // The public B2B pricing page reuses the same landing primitives and the
+    // business components; it has no tabs, so business.js is not loaded. The
+    // pricing calculator has its own small script (Task 04).
+    if ($path==='business/pricing') echo '<link rel="stylesheet" href="/assets/landing.css?v='.$assetVer('landing.css').'"><link rel="stylesheet" href="/assets/business.css?v='.$assetVer('business.css').'"><script src="/assets/business-pricing.js?v='.$assetVer('business-pricing.js').'" defer></script>';
     // The cart page shares the home page's visual language (code-line texture,
     // tinted bands) and layers cart.css on top.
     if ($path==='cart') echo '<link rel="stylesheet" href="/assets/landing.css?v='.$assetVer('landing.css').'">';

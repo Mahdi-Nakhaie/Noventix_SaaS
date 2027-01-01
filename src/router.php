@@ -35,6 +35,9 @@ function route(): void {
     // dispatched from handle_post() after CSRF validation; this branch answers
     // the protected reads.
     if ($path==='api/support' || str_starts_with($path,'api/support/')) support_api_get($path);
+    // Task 04: the public, read-only pricing calculator quote. It reads no
+    // session or database and delegates all rules to src/b2b_pricing.php.
+    if ($path==='api/pricing/quote') { b2b_pricing_quote_endpoint(); return; }
     // The B2B organization API: POSTs are dispatched from handle_post() after
     // CSRF validation; this branch answers the protected reads.
     if ($path==='api/b2b' || str_starts_with($path,'api/b2b/')) b2b_api_get($path);
@@ -103,7 +106,10 @@ function route(): void {
         head_page('دریچه','تمرین تصمیم‌گیری و حل مسئله',true); notice();
         dr_page($u,isset($darychehMatch[1])?(int)$darychehMatch[1]:null); foot_page(true); return;
     }
-    if ($path==='payment/zarinpal/callback') payment_callback();
+    if ($path==='payment/zarinpal/callback') {
+        if (b2b_order_payment_callback_request_is_b2b()) { b2b_order_payment_callback_respond(); }
+        payment_callback();
+    }
     if (preg_match('~^payment/sandbox/(S[a-f0-9]{34})$~D',$path,$sandboxMatch)) { payment_sandbox_page($sandboxMatch[1]); return; }
     if ($path==='dashboard/payment-history') { $u=require_user(); head_page('تاریخچه پرداخت','',true); notice(); echo '<main class="panel-content">'; payment_history($u); echo '</main>'; foot_page(true); return; }
     if ($path==='workspace/usage') { ws_usage_endpoint(require_user()); }
@@ -235,6 +241,7 @@ function route(): void {
     // The B2B landing page. Its only destinations are the contact form and the
     // courses page; the organisation sign-up flow does not exist yet.
     if ($path==='business') { head_page('Noventix Business برای سازمان‌ها','Noventix Business؛ یادگیری سازمانی با مسیر جلسه‌به‌جلسه، تمرین‌های مرحله‌ای، اجرای کد در مرورگر و نمای مدیر از پیشرفت کارکنان.',false,true); notice(); page_business(); foot_page(); return; }
+    if ($path==='business/pricing') { head_page('قیمت‌گذاری سازمانی Noventix Business','قیمت پلن‌های سازمانی رایگان و پرو Noventix Business؛ قیمت پایه ماهانه، ظرفیت کارکنان و مدیر، بسته‌های فضای ذخیره‌سازی و تخفیف پرداخت سه‌ماهه و سالانه.',false,true); notice(); page_b2b_pricing(); foot_page(); return; }
     // The feed's "load more" endpoint answers with the same cards the page
     // renders; it is registered before the feed itself so the longer path wins.
     if ($path==='community/feed/more') { community_feed_more(); return; }
@@ -537,6 +544,21 @@ function route(): void {
             head_page('یادگیری رایگان','',true); notice(); commerce_paused(); foot_page(true); return;
         }
         head_page('پنل', '', true); notice(); panel($sub); foot_page(true); return;
+    }
+    // Task 07-B: the B2B organization panel shell. The organization id in the
+    // path only selects which membership is consulted; the access decision is
+    // the validated context from b2b_context_require(), never the session.
+    if (preg_match('~^org/([1-9][0-9]*)$~D',$path,$orgMatch)) {
+        $u=require_user();
+        try {
+            $context=b2b_context_require($u,(int)$orgMatch[1]);
+        } catch (B2BError $e) {
+            http_response_code($e->status);
+            page_org_panel_error($e->status,$e->getMessage());
+            return;
+        }
+        page_org_dashboard($context,$u);
+        return;
     }
     page_not_found();
 }

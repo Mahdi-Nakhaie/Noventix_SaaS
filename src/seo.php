@@ -12,7 +12,7 @@ function seo_public_path(string $path): bool {
     // The empty blog index is reachable for visitors but is not a search
     // landing page while it has no posts; it stays out of the sitemap and is
     // marked noindex until the first article returns.
-    $core=['','courses','courses/all','projects','about','contact','business','terms','privacy','glossary'];
+    $core=['','courses','courses/all','projects','about','contact','business','business/pricing','terms','privacy','glossary'];
     if ($path==='articles') return count(articles())>0;
     return in_array($path,$core,true)
         || (bool)preg_match('~^(course/[a-z0-9-]+|project/[0-9]+|glossary/[a-z0-9-]+)$~D',$path)
@@ -68,7 +68,7 @@ function seo_head(string $title,string $description,bool $panel,bool $indexable)
     }
 }
 function seo_routes(): array {
-    $paths=['','courses','courses/all','projects','about','contact','business','terms','privacy','glossary'];
+    $paths=['','courses','courses/all','projects','about','contact','business','business/pricing','terms','privacy','glossary'];
     // No articles, no blog entry: an empty listing stays out of the sitemap.
     if (count(articles())>0) {
         $paths[]='articles';

@@ -69,6 +69,7 @@ function breadcrumb_trail(string $path,string $title=''): array {
     if ($path==='about') return [$home,$page('درباره ما')];
     if ($path==='contact') return [$home,$page('تماس با ما')];
     if ($path==='business') return [$home,$page('Noventix Business')];
+    if ($path==='business/pricing') return [$home,$link('Noventix Business','business'),$page('قیمت‌گذاری سازمانی')];
     if ($path==='help') return [$home,$page('مرکز راهنما')];
     if ($path==='terms') return [$home,$page('قوانین و مقررات')];
     if ($path==='privacy') return [$home,$page('حریم خصوصی')];

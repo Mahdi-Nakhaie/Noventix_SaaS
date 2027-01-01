@@ -28,6 +28,12 @@ SQLITE_MIGRATION = (
 MYSQL_MIGRATION = (
     ROOT / "database/migrations/048_organizations_b2b_foundation.mysql.sql"
 ).read_text(encoding="utf-8")
+SQLITE_ALIGNMENT = (
+    ROOT / "database/migrations/049_b2b_plan_catalogue_alignment.sqlite.sql"
+).read_text(encoding="utf-8")
+MYSQL_ALIGNMENT = (
+    ROOT / "database/migrations/049_b2b_plan_catalogue_alignment.mysql.sql"
+).read_text(encoding="utf-8")
 
 NEW_TABLES = {
     "organizations",
@@ -99,6 +105,14 @@ class B2BFoundationTest(unittest.TestCase):
             except sqlite3.OperationalError as error:
                 if "already exists" not in str(error):
                     raise
+        self.db.commit()
+
+    def apply_alignment(self):
+        for statement in re.split(r";\s*\n", SQLITE_ALIGNMENT):
+            statement = statement.strip()
+            if not statement:
+                continue
+            self.db.execute(statement)
         self.db.commit()
 
     def insert_user(self, phone: str) -> int:
@@ -233,6 +247,49 @@ class B2BFoundationTest(unittest.TestCase):
                 "SELECT code_execution_limit FROM organization_plans WHERE plan_key='free'"
             ).fetchone()[0],
             60,
+        )
+
+    def test_free_storage_alignment_is_scoped_and_idempotent(self):
+        # 048 seeds Free with a zero storage placeholder; 049 replaces only that
+        # placeholder with the approved 200 MB.
+        self.assertEqual(
+            self.db.execute(
+                "SELECT storage_bytes FROM organization_plans WHERE plan_key='free'"
+            ).fetchone()[0],
+            0,
+        )
+        self.apply_alignment()
+        self.assertEqual(
+            self.db.execute(
+                "SELECT storage_bytes FROM organization_plans WHERE plan_key='free'"
+            ).fetchone()[0],
+            200 * 1024 * 1024,
+        )
+        # Pro is untouched: capacities stay customer-chosen (NULL) and the
+        # fixed execution quota keeps its value.
+        pro = self.db.execute(
+            "SELECT employee_capacity,manager_capacity,storage_bytes,"
+            "code_execution_limit,code_execution_window_minutes"
+            " FROM organization_plans WHERE plan_key='pro'"
+        ).fetchone()
+        self.assertEqual(pro, (None, None, None, 2000, 180))
+        # A rerun is a no-op, and an administrator's later edit is not
+        # overwritten because the guard only matches the zero placeholder.
+        self.db.execute(
+            "UPDATE organization_plans SET storage_bytes=1048576 WHERE plan_key='free'"
+        )
+        self.db.commit()
+        self.apply_alignment()
+        self.assertEqual(
+            self.db.execute(
+                "SELECT storage_bytes FROM organization_plans WHERE plan_key='free'"
+            ).fetchone()[0],
+            1048576,
+        )
+        # The MySQL mirror carries the same single guarded UPDATE.
+        self.assertEqual(
+            MYSQL_ALIGNMENT.strip().splitlines()[-1].strip().rstrip(";"),
+            SQLITE_ALIGNMENT.strip().splitlines()[-1].strip().rstrip(";"),
         )
 
     def test_organization_slug_is_unique(self):

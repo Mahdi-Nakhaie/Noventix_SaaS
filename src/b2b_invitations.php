@@ -299,6 +299,7 @@ function b2b_invitation_accept(array $user,string $token): array {
                 [$organizationId,$userId,(int)$role['id'],'active',$joinedAt,$now,$now]);
             $membershipId=(int)$db->lastInsertId();
         }
+        b2b_membership_capacity_enforce($organizationId,(string)$role['role_key']);
         q('UPDATE organization_invitations SET accepted_membership_id=?,updated_at=? WHERE organization_id=? AND id=?',[$membershipId,$now,$organizationId,$invitationId]);
 
         b2b_audit_record($organizationId,'user',$userId,'invitation.accepted','invitation',$invitationId,[

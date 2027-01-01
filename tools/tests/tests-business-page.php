@@ -83,11 +83,11 @@ echo "\nevery selector is a wired ARIA tablist\n";
 echo "\nevery CTA points at a route that exists\n";
 {
     preg_match_all('~href="([^"]*)"~',$html,$links);
-    $allowed=['/contact','/courses','/courses#plans','#journey'];
+    $allowed=['/contact','/courses','/courses#plans','/business/pricing','#journey'];
     $bad=array_values(array_diff(array_unique($links[1]),$allowed));
     ok($bad===[],'all links are real routes or the in-page anchor'.($bad?': '.implode(', ',$bad):''));
     ok(substr_count($html,'href="/contact"')>=4,'the contact form is the primary conversion route');
-    ok(str_contains($html,'href="/courses#plans"'),'the full plan comparison links to the real plans section');
+    ok(str_contains($html,'href="/business/pricing"'),'the full plan comparison links to the dedicated pricing page');
     ok(str_contains($html,'id="journey"'),'the secondary hero CTA anchor exists');
     ok(!str_contains($html,'href="#"')&&!str_contains($html,'javascript:'),'no dead links');
     ok(!str_contains($html,'/checkout')&&!str_contains($html,'/signup')&&!str_contains($html,'/register'),'no fabricated organisation sign-up route');

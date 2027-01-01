@@ -84,9 +84,24 @@ require_once __DIR__.'/support_api.php';
 // modules in dependency order (common → context → authorization → audit →
 // organizations → memberships → invitations).
 require_once __DIR__.'/b2b_api.php';
+// Task 03: the approved B2B commercial pricing rules (pure data and integer
+// arithmetic; no database access).
+require_once __DIR__.'/b2b_pricing.php';
+// Task 04: the public calculator quote endpoint. A thin JSON wrapper around
+// b2b_pricing_validate_selection() and b2b_pricing_quote().
+require_once __DIR__.'/b2b_pricing_api.php';
+// Task 03-B: maps a pricing quote onto the organization plan/subscription and
+// entitlement structures (pure functions; no database access).
+require_once __DIR__.'/b2b_entitlements.php';
 // Task 02: the B2B business landing page (/business). It reads the plan
 // helpers only; no B2B data is queried for the public preview.
 require_once __DIR__.'/business_views.php';
+// Task 03-C: the public B2B pricing page (/business/pricing). Presentation
+// only; every figure comes from b2b_pricing.php.
+require_once __DIR__.'/b2b_pricing_views.php';
+// Task 07-B: the B2B organization panel shell. Presentation only; it reads the
+// context established by b2b_context_require() and nothing from the session.
+require_once __DIR__.'/b2b_dashboard_views.php';
 require_once __DIR__.'/community_shared.php';
 require_once __DIR__.'/community_rules.php';
 require_once __DIR__.'/community_moderation.php';

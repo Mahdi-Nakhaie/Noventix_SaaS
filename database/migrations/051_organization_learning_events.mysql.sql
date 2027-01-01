@@ -1,0 +1,55 @@
+-- Task 07-E-2 — organization-origin learning source (MySQL).
+-- Mirrors 051_organization_learning_events.sqlite.sql.
+
+CREATE TABLE IF NOT EXISTS organization_learning_resources (
+    organization_id BIGINT UNSIGNED NOT NULL,
+    course_id BIGINT UNSIGNED NOT NULL,
+    lesson_id BIGINT UNSIGNED NOT NULL,
+    created_by_user_id BIGINT UNSIGNED NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY(organization_id, lesson_id),
+    CONSTRAINT chk_org_learning_resources_ids CHECK(course_id>0 AND lesson_id>0),
+    CONSTRAINT fk_org_learning_resources_org FOREIGN KEY (organization_id) REFERENCES organizations(id),
+    CONSTRAINT fk_org_learning_resources_course FOREIGN KEY (course_id) REFERENCES courses(id),
+    CONSTRAINT fk_org_learning_resources_lesson FOREIGN KEY (lesson_id) REFERENCES lessons(id),
+    CONSTRAINT fk_org_learning_resources_creator FOREIGN KEY (created_by_user_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS organization_learning_events (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    organization_id BIGINT UNSIGNED NOT NULL,
+    membership_id BIGINT UNSIGNED NOT NULL,
+    member_user_id BIGINT UNSIGNED NOT NULL,
+    actor_membership_id BIGINT UNSIGNED NOT NULL,
+    actor_user_id BIGINT UNSIGNED NOT NULL,
+    role_id BIGINT UNSIGNED NOT NULL,
+    membership_joined_at DATETIME NOT NULL,
+    membership_status_at_event VARCHAR(20) NOT NULL DEFAULT 'active',
+    origin VARCHAR(32) NOT NULL DEFAULT 'organization_api',
+    course_id BIGINT UNSIGNED NOT NULL,
+    lesson_id BIGINT UNSIGNED NOT NULL,
+    activity_type VARCHAR(32) NOT NULL,
+    progress_percent DOUBLE NOT NULL DEFAULT 0,
+    completed TINYINT(1) NOT NULL DEFAULT 0,
+    occurred_at DATETIME NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY(id),
+    UNIQUE KEY uq_org_learning_events_member_lesson (organization_id, membership_id, lesson_id),
+    KEY idx_org_learning_events_org_time (organization_id, occurred_at),
+    KEY idx_org_learning_events_org_member (organization_id, member_user_id),
+    KEY idx_org_learning_events_org_lesson (organization_id, lesson_id),
+    CONSTRAINT chk_org_learning_events_status CHECK(membership_status_at_event='active'),
+    CONSTRAINT chk_org_learning_events_origin CHECK(origin='organization_api'),
+    CONSTRAINT chk_org_learning_events_type CHECK(activity_type IN ('lesson_progress','lesson_completed')),
+    CONSTRAINT chk_org_learning_events_progress CHECK(progress_percent BETWEEN 0 AND 100),
+    CONSTRAINT chk_org_learning_events_completed CHECK(completed IN (0,1)),
+    CONSTRAINT chk_org_learning_events_type_completed CHECK((activity_type='lesson_completed' AND completed=1) OR (activity_type='lesson_progress' AND completed=0)),
+    CONSTRAINT fk_org_learning_events_org FOREIGN KEY (organization_id) REFERENCES organizations(id),
+    CONSTRAINT fk_org_learning_events_membership FOREIGN KEY (organization_id, membership_id) REFERENCES organization_memberships(organization_id, id),
+    CONSTRAINT fk_org_learning_events_actor_membership FOREIGN KEY (organization_id, actor_membership_id) REFERENCES organization_memberships(organization_id, id),
+    CONSTRAINT fk_org_learning_events_role FOREIGN KEY (organization_id, role_id) REFERENCES organization_roles(organization_id, id),
+    CONSTRAINT fk_org_learning_events_member FOREIGN KEY (member_user_id) REFERENCES users(id),
+    CONSTRAINT fk_org_learning_events_actor FOREIGN KEY (actor_user_id) REFERENCES users(id),
+    CONSTRAINT fk_org_learning_events_course FOREIGN KEY (course_id) REFERENCES courses(id),
+    CONSTRAINT fk_org_learning_events_lesson FOREIGN KEY (lesson_id) REFERENCES lessons(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

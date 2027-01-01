@@ -178,9 +178,24 @@ db_suites=(
     # verified evidence, scoring, one-step promotion, domain adapters and
     # the promotion notification reads.
     "medal-engine|tests-medal-engine.php|MEDAL_ENGINE_DB"
+    # Task 03: the approved B2B commercial pricing rules — plan catalogue, seat
+    # add-ons, storage packages, billing discounts and the quote arithmetic.
+    "b2b-pricing|tests-b2b-pricing.php|"
+    # Task 03-B: the pricing → organization entitlement mapping — plan catalogue
+    # defaults, the subscription capacity snapshot and the excluded-feature guard.
+    "b2b-entitlements|tests-b2b-entitlements.php|"
     # Task 00-B: the B2B backend foundation — schema integrity, organization
     # context, RBAC, invitations, memberships, audit and tenant isolation.
     "b2b-backend|tests-b2b-backend.php|B2B_DB"
+    # Task 03-C: the public B2B pricing page — every figure matches the quote
+    # service, links resolve to real routes/anchors, and the route is wired.
+    "b2b-pricing-page|tests-b2b-pricing-page.php|BUSINESS_DB"
+    # Task 04: the interactive pricing calculator — the read-only quote
+    # endpoint, capacity validation, engine parity and the rendered form.
+    "b2b-pricing-calculator|tests-b2b-pricing-calculator.php|BUSINESS_DB"
+    # Task 07-B: the B2B organization panel shell — the /org/{id} route, the
+    # context-driven access checks, the rendered shell and its scoped assets.
+    "b2b-dashboard-shell|tests-b2b-dashboard-shell.php|B2B_SHELL_DB"
 )
 for entry in "${db_suites[@]}"; do
     IFS='|' read -r name file var <<<"$entry"
