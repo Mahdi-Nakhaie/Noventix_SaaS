@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__.'/b2b_authorization.php';
 require_once __DIR__.'/b2b_audit.php';
+require_once __DIR__.'/b2b_entitlements.php';
 
 // Task 00-B — Organization Service.
 //
@@ -69,6 +70,56 @@ function b2b_organization_generate_slug(string $name): string {
     throw new B2BError(409,'slug_taken','نشانی یکتای سازمان در دسترس نیست؛ نام دیگری انتخاب کنید.');
 }
 
+// Task 06-F — every new organization starts on the Free plan with a valid
+// active subscription. Capacities come from b2b_pricing_quote('free') through
+// the entitlement translation layer so the stored snapshot matches the priced
+// catalogue exactly. The operation is idempotent: an organization that already
+// has an active subscription keeps it and nothing is written. It runs inside
+// the caller's transaction (or opens its own when called directly), so the
+// subscription, its entitlements and its audit event commit or roll back with
+// the organization.
+function b2b_organization_free_subscription_ensure(int $organizationId,?string $now=null): array {
+    if ($organizationId<1) throw new InvalidArgumentException('A subscription requires an organization.');
+    return b2b_transaction(function(PDO $db) use ($organizationId,$now): array {
+        b2b_require_scoped(b2b_organization_row($organizationId),'organization_not_found','سازمان پیدا نشد.');
+        $now=$now ?? b2b_now();
+        if (db()->getAttribute(PDO::ATTR_DRIVER_NAME)==='mysql') {
+            // Serialize concurrent ensures for the same organization on MySQL.
+            q('SELECT id FROM organizations WHERE id=? FOR UPDATE',[$organizationId]);
+        }
+        $existing=(int)q("SELECT id FROM organization_subscriptions WHERE organization_id=? AND status='active' AND starts_at<=? AND (expires_at IS NULL OR expires_at>?) ORDER BY starts_at DESC, id DESC LIMIT 1",[$organizationId,$now,$now])->fetchColumn();
+        if ($existing>0) return ['subscription_id'=>$existing,'already'=>true];
+
+        $capacities=b2b_entitlement_subscription_capacities(b2b_pricing_quote('free'));
+        q('INSERT INTO organization_subscriptions(organization_id,plan_key,status,starts_at,expires_at,auto_renew,renewed_from_id,employee_capacity,manager_capacity,storage_bytes,code_execution_limit,code_execution_window_minutes,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+            [$organizationId,$capacities['plan_key'],'active',$now,null,0,null,$capacities['employee_capacity'],$capacities['manager_capacity'],$capacities['storage_bytes'],$capacities['code_execution_limit'],$capacities['code_execution_window_minutes'],$now,$now]);
+        $subscriptionId=(int)$db->lastInsertId();
+
+        $featureRows=q('SELECT feature_key FROM organization_plan_features WHERE plan_key=?',[$capacities['plan_key']])->fetchAll(PDO::FETCH_COLUMN);
+        $featureKeys=b2b_entitlement_feature_keys($featureRows);
+        $driver=db()->getAttribute(PDO::ATTR_DRIVER_NAME);
+        foreach ($featureKeys as $featureKey) {
+            if ($driver==='mysql') {
+                q("INSERT INTO organization_entitlements(organization_id,subscription_id,feature_key,enabled,created_at,updated_at) VALUES (?,?,?,1,?,?) ON DUPLICATE KEY UPDATE subscription_id=VALUES(subscription_id),enabled=1,updated_at=VALUES(updated_at)",[$organizationId,$subscriptionId,$featureKey,$now,$now]);
+            } else {
+                q("INSERT INTO organization_entitlements(organization_id,subscription_id,feature_key,enabled,created_at,updated_at) VALUES (?,?,?,1,?,?) ON CONFLICT(organization_id,feature_key) DO UPDATE SET subscription_id=excluded.subscription_id,enabled=1,updated_at=excluded.updated_at",[$organizationId,$subscriptionId,$featureKey,$now,$now]);
+            }
+        }
+        b2b_audit_record($organizationId,'system',null,'subscription.activated','subscription',$subscriptionId,[
+            'plan_key'=>$capacities['plan_key'],
+            'source'=>'organization_create',
+            'starts_at'=>$now,
+            'expires_at'=>null,
+            'employee_capacity'=>$capacities['employee_capacity'],
+            'manager_capacity'=>$capacities['manager_capacity'],
+            'storage_bytes'=>$capacities['storage_bytes'],
+            'code_execution_limit'=>$capacities['code_execution_limit'],
+            'code_execution_window_minutes'=>$capacities['code_execution_window_minutes'],
+        ]);
+        return ['subscription_id'=>$subscriptionId,'already'=>false];
+    });
+}
+
 function b2b_organization_create(array $user,array $input): array {
     $userId=(int)($user['id'] ?? 0);
     if ($userId<1) throw new B2BError(401,'auth_required','برای ساخت سازمان وارد حساب خود شوید.');
@@ -107,6 +158,7 @@ function b2b_organization_create(array $user,array $input): array {
 
         b2b_audit_record($organizationId,'user',$userId,'organization.created','organization',$organizationId,['name'=>$name,'slug'=>$finalSlug]);
         b2b_audit_record($organizationId,'user',$userId,'membership.created','membership',$membershipId,['user_id'=>$userId,'role_key'=>'owner']);
+        b2b_organization_free_subscription_ensure($organizationId,$now);
 
         return [
             'organization'=>b2b_organization_format((array)b2b_organization_row($organizationId)),
@@ -259,6 +311,7 @@ function b2b_organization_transfer_ownership(array $context,int $newMembershipId
         q('UPDATE organizations SET owner_user_id=?,updated_at=? WHERE id=?',[$newOwnerUserId,$now,$organizationId]);
         q('UPDATE organization_memberships SET role_id=?,updated_at=? WHERE organization_id=? AND id=?',[(int)$ownerRole['id'],$now,$organizationId,(int)$target['id']]);
         q('UPDATE organization_memberships SET role_id=?,updated_at=? WHERE organization_id=? AND id=?',[(int)$adminRole['id'],$now,$organizationId,(int)$context['membership']['id']]);
+        b2b_membership_capacity_enforce($organizationId,'admin');
 
         b2b_audit_record($organizationId,'user',$currentOwnerUserId,'organization.ownership_transferred','organization',$organizationId,[
             'from_user_id'=>$currentOwnerUserId,

@@ -4,6 +4,17 @@ declare(strict_types=1);
 require_once __DIR__.'/b2b_invitations.php';
 require_once __DIR__.'/b2b_teams.php';
 require_once __DIR__.'/b2b_orders.php';
+require_once __DIR__.'/b2b_learning_report.php';
+// Task 06-G: centralized organization feature entitlement check.
+require_once __DIR__.'/b2b_feature_access.php';
+// Task 07-G-1: professional profiles and learning tracks.
+require_once __DIR__.'/b2b_professional_profiles.php';
+// Task 07-G-2: organization professional learning catalog.
+require_once __DIR__.'/b2b_catalog.php';
+// Task 07-G-4-A: organization professional tools catalog.
+require_once __DIR__.'/b2b_tools.php';
+// Task 07-G-4-C: organization professional automations catalog.
+require_once __DIR__.'/b2b_automations.php';
 
 // Task 00-B — JSON contract for the B2B foundation.
 //
@@ -294,6 +305,159 @@ function b2b_api_dispatch(string $path,string $method): array {
         b2b_api_method($method,'POST');
         $result=b2b_order_create(b2b_api_context((string)$organizationId),b2b_api_input());
         return [$result['created'] ? 201 : 200,['ok'=>true,'data'=>$result['order']]];
+    }
+
+    // Task 05-B: open a ZarinPal payment for one pending organization order.
+    // A new payment answers 201; an existing pending payment is returned with
+    // 200 and its gateway URL.
+    if (preg_match('~^orders/([1-9][0-9]{0,17})/pay$~D',$rest,$orderPayMatch)===1) {
+        b2b_api_method($method,'POST');
+        $result=b2b_order_start_payment(b2b_api_context((string)$organizationId),b2b_request_id($orderPayMatch[1]));
+        return [$result['created'] ? 201 : 200,['ok'=>true,'data'=>['payment'=>$result['payment'],'checkout_url'=>$result['checkout_url']]]];
+    }
+
+    // Task 07-F: self-scoped employee learning dashboard. The learner identity
+    // comes only from the validated organization context; any active member may
+    // read their own dashboard and no one else's.
+    // Task 07-G-1: professional tracks and member professional profile. These
+    // routes never touch role_id or permissions; profile data is separate from
+    // authorization.
+    if ($rest==='professional-tracks') {
+        if ($method==='GET') {
+            $context=b2b_api_context((string)$organizationId);
+            $includeArchived=(string)($_GET['include_archived'] ?? '')==='1';
+            return [200,['ok'=>true,'data'=>['items'=>b2b_professional_track_list($context,$includeArchived)]]];
+        }
+        b2b_api_method($method,'POST');
+        return [201,['ok'=>true,'data'=>b2b_professional_track_create(b2b_api_context((string)$organizationId),b2b_api_input())]];
+    }
+
+    if (preg_match('~^professional-tracks/([1-9][0-9]{0,17})$~D',$rest,$trackMatch)===1) {
+        b2b_api_method($method,'POST');
+        return [200,['ok'=>true,'data'=>b2b_professional_track_update(b2b_api_context((string)$organizationId),b2b_request_id($trackMatch[1]),b2b_api_input())]];
+    }
+
+    if (preg_match('~^members/([1-9][0-9]{0,17})/professional-profile$~D',$rest,$profileMatch)===1) {
+        if ($method==='GET') {
+            return [200,['ok'=>true,'data'=>b2b_professional_profile_get(b2b_api_context((string)$organizationId),b2b_request_id($profileMatch[1]))]];
+        }
+        b2b_api_method($method,'POST');
+        return [200,['ok'=>true,'data'=>b2b_professional_profile_update(b2b_api_context((string)$organizationId),b2b_request_id($profileMatch[1]),b2b_api_input())]];
+    }
+
+    if ($rest==='profile/me') {
+        b2b_api_method($method,'GET');
+        return [200,['ok'=>true,'data'=>b2b_professional_profile_me(b2b_api_context((string)$organizationId))]];
+    }
+
+    // Task 07-G-2: organization professional learning catalog. Reads need
+    // members.view, writes need learning.manage and a writable organization;
+    // track links never change roles or permissions.
+    if ($rest==='catalog-resources') {
+        if ($method==='GET') {
+            $context=b2b_api_context((string)$organizationId);
+            $includeArchived=(string)($_GET['include_archived'] ?? '')==='1';
+            return [200,['ok'=>true,'data'=>['items'=>b2b_catalog_resource_list($context,$includeArchived)]]];
+        }
+        b2b_api_method($method,'POST');
+        return [201,['ok'=>true,'data'=>b2b_catalog_resource_create(b2b_api_context((string)$organizationId),b2b_api_input())]];
+    }
+
+    if (preg_match('~^catalog-resources/([1-9][0-9]{0,17})$~D',$rest,$catalogMatch)===1) {
+        if ($method==='GET') {
+            return [200,['ok'=>true,'data'=>b2b_catalog_resource_get(b2b_api_context((string)$organizationId),b2b_request_id($catalogMatch[1]))]];
+        }
+        b2b_api_method($method,'POST');
+        return [200,['ok'=>true,'data'=>b2b_catalog_resource_update(b2b_api_context((string)$organizationId),b2b_request_id($catalogMatch[1]),b2b_api_input())]];
+    }
+
+    if (preg_match('~^catalog-resources/([1-9][0-9]{0,17})/tracks/([1-9][0-9]{0,17})/remove$~D',$rest,$catalogUnlinkMatch)===1) {
+        b2b_api_method($method,'POST');
+        return [200,['ok'=>true,'data'=>b2b_catalog_resource_track_unlink(b2b_api_context((string)$organizationId),b2b_request_id($catalogUnlinkMatch[1]),b2b_request_id($catalogUnlinkMatch[2]))]];
+    }
+
+    if (preg_match('~^catalog-resources/([1-9][0-9]{0,17})/tracks/([1-9][0-9]{0,17})$~D',$rest,$catalogLinkMatch)===1) {
+        b2b_api_method($method,'POST');
+        return [201,['ok'=>true,'data'=>b2b_catalog_resource_track_link(b2b_api_context((string)$organizationId),b2b_request_id($catalogLinkMatch[1]),b2b_request_id($catalogLinkMatch[2]))]];
+    }
+
+    // Task 07-G-4-A: organization professional tools catalog. Reads need
+    // members.view, writes need learning.manage and a writable organization;
+    // track links never change roles or permissions.
+    if ($rest==='tools') {
+        if ($method==='GET') {
+            $context=b2b_api_context((string)$organizationId);
+            $includeArchived=(string)($_GET['include_archived'] ?? '')==='1';
+            return [200,['ok'=>true,'data'=>['items'=>b2b_tool_list($context,$includeArchived)]]];
+        }
+        b2b_api_method($method,'POST');
+        return [201,['ok'=>true,'data'=>b2b_tool_create(b2b_api_context((string)$organizationId),b2b_api_input())]];
+    }
+
+    if (preg_match('~^tools/([1-9][0-9]{0,17})$~D',$rest,$toolMatch)===1) {
+        if ($method==='GET') {
+            return [200,['ok'=>true,'data'=>b2b_tool_get(b2b_api_context((string)$organizationId),b2b_request_id($toolMatch[1]))]];
+        }
+        b2b_api_method($method,'POST');
+        return [200,['ok'=>true,'data'=>b2b_tool_update(b2b_api_context((string)$organizationId),b2b_request_id($toolMatch[1]),b2b_api_input())]];
+    }
+
+    if (preg_match('~^tools/([1-9][0-9]{0,17})/tracks/([1-9][0-9]{0,17})/remove$~D',$rest,$toolUnlinkMatch)===1) {
+        b2b_api_method($method,'POST');
+        return [200,['ok'=>true,'data'=>b2b_tool_track_unlink(b2b_api_context((string)$organizationId),b2b_request_id($toolUnlinkMatch[1]),b2b_request_id($toolUnlinkMatch[2]))]];
+    }
+
+    if (preg_match('~^tools/([1-9][0-9]{0,17})/tracks/([1-9][0-9]{0,17})$~D',$rest,$toolLinkMatch)===1) {
+        b2b_api_method($method,'POST');
+        return [201,['ok'=>true,'data'=>b2b_tool_track_link(b2b_api_context((string)$organizationId),b2b_request_id($toolLinkMatch[1]),b2b_request_id($toolLinkMatch[2]))]];
+    }
+
+    // Task 07-G-4-C: organization professional automations catalog. Reads need
+    // members.view, writes need learning.manage and a writable organization;
+    // track links never change roles or permissions.
+    if ($rest==='automations') {
+        if ($method==='GET') {
+            $context=b2b_api_context((string)$organizationId);
+            $includeArchived=(string)($_GET['include_archived'] ?? '')==='1';
+            return [200,['ok'=>true,'data'=>['items'=>b2b_automation_list($context,$includeArchived)]]];
+        }
+        b2b_api_method($method,'POST');
+        return [201,['ok'=>true,'data'=>b2b_automation_create(b2b_api_context((string)$organizationId),b2b_api_input())]];
+    }
+
+    if (preg_match('~^automations/([1-9][0-9]{0,17})$~D',$rest,$automationMatch)===1) {
+        if ($method==='GET') {
+            return [200,['ok'=>true,'data'=>b2b_automation_get(b2b_api_context((string)$organizationId),b2b_request_id($automationMatch[1]))]];
+        }
+        b2b_api_method($method,'POST');
+        return [200,['ok'=>true,'data'=>b2b_automation_update(b2b_api_context((string)$organizationId),b2b_request_id($automationMatch[1]),b2b_api_input())]];
+    }
+
+    if (preg_match('~^automations/([1-9][0-9]{0,17})/tracks/([1-9][0-9]{0,17})/remove$~D',$rest,$automationUnlinkMatch)===1) {
+        b2b_api_method($method,'POST');
+        return [200,['ok'=>true,'data'=>b2b_automation_track_unlink(b2b_api_context((string)$organizationId),b2b_request_id($automationUnlinkMatch[1]),b2b_request_id($automationUnlinkMatch[2]))]];
+    }
+
+    if (preg_match('~^automations/([1-9][0-9]{0,17})/tracks/([1-9][0-9]{0,17})$~D',$rest,$automationLinkMatch)===1) {
+        b2b_api_method($method,'POST');
+        return [201,['ok'=>true,'data'=>b2b_automation_track_link(b2b_api_context((string)$organizationId),b2b_request_id($automationLinkMatch[1]),b2b_request_id($automationLinkMatch[2]))]];
+    }
+
+    if ($rest==='learning/me') {
+        b2b_api_method($method,'GET');
+        return [200,['ok'=>true,'data'=>b2b_employee_learning_dashboard(b2b_api_context((string)$organizationId))]];
+    }
+
+    // Task 07-E-2: read-only organization learning report and the explicit
+    // organization-origin write path for a real learning activity.
+    if ($rest==='learning/report') {
+        b2b_api_method($method,'GET');
+        return [200,['ok'=>true,'data'=>b2b_learning_report(b2b_api_context((string)$organizationId))]];
+    }
+
+    if ($rest==='learning/activities') {
+        b2b_api_method($method,'POST');
+        return [201,['ok'=>true,'data'=>b2b_learning_activity_record(b2b_api_context((string)$organizationId),b2b_api_input())]];
     }
 
     throw new B2BError(404,'not_found','مسیر مورد نظر پیدا نشد.');

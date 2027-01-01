@@ -193,6 +193,9 @@ db_suites=(
     # Task 04: the interactive pricing calculator — the read-only quote
     # endpoint, capacity validation, engine parity and the rendered form.
     "b2b-pricing-calculator|tests-b2b-pricing-calculator.php|BUSINESS_DB"
+    # Task 07-B: the B2B organization panel shell — the /org/{id} route, the
+    # context-driven access checks, the rendered shell and its scoped assets.
+    "b2b-dashboard-shell|tests-b2b-dashboard-shell.php|B2B_SHELL_DB"
 )
 for entry in "${db_suites[@]}"; do
     IFS='|' read -r name file var <<<"$entry"

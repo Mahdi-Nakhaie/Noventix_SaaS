@@ -27,6 +27,83 @@ const B2B_MEMBERSHIP_TRANSITIONS=[
     'removed'=>[],
 ];
 
+// Task 06-C — Employee & Manager capacity.
+//
+// Capacity is read from the organization's active subscription. Employee
+// capacity counts active memberships whose role is employee; manager capacity
+// counts active admin and learning_manager memberships. The owner role and
+// custom roles consume no bucket, but every membership creation, activation,
+// invitation acceptance and role change still requires a valid active
+// subscription.
+const B2B_CAPACITY_BUCKETS=[
+    'employee'=>'employee',
+    'admin'=>'manager',
+    'learning_manager'=>'manager',
+];
+
+function b2b_membership_capacity_bucket(string $roleKey): ?string {
+    $key=strtolower(trim($roleKey));
+    return B2B_CAPACITY_BUCKETS[$key] ?? null;
+}
+
+function b2b_membership_active_subscription(int $organizationId): ?array {
+    $now=b2b_now();
+    $row=q("SELECT * FROM organization_subscriptions
+        WHERE organization_id=? AND status='active' AND starts_at<=? AND (expires_at IS NULL OR expires_at>?)
+        ORDER BY starts_at DESC,id DESC LIMIT 1",[$organizationId,$now,$now])->fetch(PDO::FETCH_ASSOC);
+    return $row===false ? null : $row;
+}
+
+function b2b_membership_capacity_value(array $subscription,string $bucket): int {
+    $column=$bucket==='employee' ? 'employee_capacity' : 'manager_capacity';
+    $value=$subscription[$column] ?? null;
+    if ($value===null || !b2b_is_int($value) || (int)$value<0) {
+        throw new B2BError(409,'capacity_invalid','ظرفیت اشتراک سازمان معتبر نیست.');
+    }
+    return (int)$value;
+}
+
+function b2b_membership_capacity_usage(int $organizationId,string $bucket): int {
+    $keys=array_keys(B2B_CAPACITY_BUCKETS,$bucket,true);
+    $placeholders=implode(',',array_fill(0,count($keys),'?'));
+    $params=array_merge([$organizationId,$organizationId],$keys);
+    return (int)q("SELECT COUNT(*) FROM organization_memberships m
+        INNER JOIN organization_roles r ON r.organization_id=m.organization_id AND r.id=m.role_id
+        WHERE m.organization_id=? AND m.status='active' AND r.organization_id=? AND r.role_key IN ($placeholders)",
+        $params)->fetchColumn();
+}
+
+// Task 07-C — the overview dashboard counts every active membership of the
+// organization, including the owner and custom roles that consume no capacity
+// bucket. Gated by members.view so a caller without the permission can never
+// read the number.
+function b2b_membership_active_count(array $context): int {
+    b2b_authorization_require($context,'members.view');
+    $organizationId=(int)($context['organization_id'] ?? 0);
+    if ($organizationId<1) return 0;
+    return (int)q("SELECT COUNT(*) FROM organization_memberships WHERE organization_id=? AND status='active'",
+        [$organizationId])->fetchColumn();
+}
+
+// Called inside the write transaction after the membership write, so the
+// capacity read sees the write lock SQLite already granted to this transaction.
+// Any competing writer can only run after this transaction commits or rolls
+// back, which is what keeps two concurrent last-slot requests from both passing.
+function b2b_membership_capacity_enforce(int $organizationId,string $roleKey): void {
+    $subscription=b2b_membership_active_subscription($organizationId);
+    if ($subscription===null) {
+        throw new B2BError(409,'subscription_required','اشتراک فعال سازمان پیدا نشد؛ ظرفیت عضویت قابل بررسی نیست.');
+    }
+    $bucket=b2b_membership_capacity_bucket($roleKey);
+    if ($bucket===null) return;
+    $capacity=b2b_membership_capacity_value($subscription,$bucket);
+    $usage=b2b_membership_capacity_usage($organizationId,$bucket);
+    if ($usage>$capacity) {
+        $label=$bucket==='employee' ? 'کارکنان' : 'مدیران';
+        throw new B2BError(409,'capacity_exceeded','ظرفیت '.$label.' سازمان تکمیل شده است.');
+    }
+}
+
 function b2b_membership_format(array $row,?array $role=null,?array $user=null): array {
     $item=[
         'id'=>(int)$row['id'],
@@ -128,6 +205,10 @@ function b2b_membership_change_status(array $context,int $membershipId,string $n
         if ($statement->rowCount()!==1) {
             throw new B2BError(409,'invalid_status_transition','وضعیت عضویت هم‌زمان تغییر کرد؛ دوباره تلاش کنید.');
         }
+        if ($newStatus==='active') {
+            $role=b2b_role_fetch($organizationId,(int)$membership['role_id']);
+            b2b_membership_capacity_enforce($organizationId,$role ? (string)$role['role_key'] : '');
+        }
         $removalMeta=['user_id'=>(int)$membership['user_id'],'from'=>$oldStatus,'to'=>$newStatus];
         if ($newStatus==='removed') {
             $removalMeta['teams_released']=$teamCleanup['teams_released'];
@@ -169,7 +250,12 @@ function b2b_membership_assign_role(array $context,int $membershipId,int $roleId
 
     return b2b_transaction(function() use ($context,$organizationId,$membership,$membershipId,$role,$roleId,$oldRole): array {
         $now=b2b_now();
-        q('UPDATE organization_memberships SET role_id=?,updated_at=? WHERE organization_id=? AND id=?',[$roleId,$now,$organizationId,$membershipId]);
+        $statement=q('UPDATE organization_memberships SET role_id=?,updated_at=? WHERE organization_id=? AND id=? AND role_id=? AND status=?',
+            [$roleId,$now,$organizationId,$membershipId,(int)$membership['role_id'],(string)$membership['status']]);
+        if ($statement->rowCount()!==1) {
+            throw new B2BError(409,'invalid_status_transition','نقش یا وضعیت عضویت هم‌زمان تغییر کرد؛ دوباره تلاش کنید.');
+        }
+        b2b_membership_capacity_enforce($organizationId,(string)$role['role_key']);
         b2b_audit_record($organizationId,'user',(int)$context['user_id'],'membership.role_changed','membership',$membershipId,[
             'user_id'=>(int)$membership['user_id'],
             'from_role_key'=>$oldRole ? (string)$oldRole['role_key'] : null,

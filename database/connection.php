@@ -915,6 +915,151 @@ function db(): PDO {
                 }
             } catch (Throwable $e) { db_schema_warning('B2B foundation migration failed: ',$e); }
         }
+        // Task 03-B: B2B plan catalogue alignment (migration 049). Data only:
+        // the Free plan seeded by 048 with a zero storage placeholder becomes
+        // its fixed 200 MB allowance. The statement only replaces a zero, so
+        // an administrator's later edit survives a rerun.
+        try {
+            if ((int)$db->query("SELECT COUNT(*) FROM organization_plans WHERE plan_key='free' AND storage_bytes=0")->fetchColumn()>0) {
+                $b2bPlanAlignmentMigration=$driver==='mysql' ? '/database/migrations/049_b2b_plan_catalogue_alignment.mysql.sql' : '/database/migrations/049_b2b_plan_catalogue_alignment.sqlite.sql';
+                $db->exec(file_get_contents(dirname(__DIR__).$b2bPlanAlignmentMigration));
+            }
+        } catch (Throwable $e) { db_schema_warning('B2B plan catalogue alignment migration failed: ',$e); }
+        // Task 05: the organization order price snapshot (migration 050). The
+        // first snapshot column is the completion mark: a database without it
+        // gains the columns once, and a partly applied table is completed
+        // because a duplicate column on rerun is ignored.
+        $b2bOrderSnapshotReady=false;
+        try {
+            if ($driver==='sqlite') {
+                foreach ($db->query('PRAGMA table_info(organization_orders)')->fetchAll(PDO::FETCH_ASSOC) as $column) {
+                    if ((string)$column['name']==='billing_period') { $b2bOrderSnapshotReady=true; break; }
+                }
+            } else {
+                $b2bOrderSnapshotReady=(bool)$db->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='organization_orders' AND COLUMN_NAME='billing_period'")->fetchColumn();
+            }
+        } catch (Throwable $e) { }
+        if (!$b2bOrderSnapshotReady) {
+            $b2bOrderSnapshotMigration=$driver==='mysql' ? '/database/migrations/050_organization_order_snapshot.mysql.sql' : '/database/migrations/050_organization_order_snapshot.sqlite.sql';
+            try {
+                foreach (preg_split('/;\s*\n/',(string)file_get_contents(dirname(__DIR__).$b2bOrderSnapshotMigration)) as $statement) {
+                    $statement=trim($statement);
+                    if ($statement==='') continue;
+                    try { $db->exec($statement); }
+                    catch (Throwable $e) {
+                        $message=$e->getMessage();
+                        if (stripos($message,'duplicate column')===false && stripos($message,'Duplicate')===false) {
+                            db_schema_warning('B2B order snapshot migration statement failed: '.$message);
+                        }
+                    }
+                }
+            } catch (Throwable $e) { db_schema_warning('B2B order snapshot migration failed: ',$e); }
+        }
+        // Task 07-E-2: organization-origin learning events (migration 051). The
+        // table's existence is the completion mark; every statement is
+        // CREATE IF NOT EXISTS and reruns harmlessly.
+        $b2bLearningEventsReady=false;
+        try { $db->query('SELECT 1 FROM organization_learning_events LIMIT 1'); $b2bLearningEventsReady=true; } catch (Throwable $e) { }
+        if (!$b2bLearningEventsReady) {
+            $b2bLearningEventsMigration=$driver==='mysql' ? '/database/migrations/051_organization_learning_events.mysql.sql' : '/database/migrations/051_organization_learning_events.sqlite.sql';
+            try {
+                foreach (preg_split('/;\s*\n/',(string)file_get_contents(dirname(__DIR__).$b2bLearningEventsMigration)) as $statement) {
+                    $statement=trim($statement);
+                    if ($statement==='') continue;
+                    try { $db->exec($statement); }
+                    catch (Throwable $e) {
+                        $message=$e->getMessage();
+                        if (stripos($message,'already exists')===false && stripos($message,'Duplicate')===false) {
+                            db_schema_warning('B2B learning events migration statement failed: '.$message);
+                        }
+                    }
+                }
+            } catch (Throwable $e) { db_schema_warning('B2B learning events migration failed: ',$e); }
+        }
+        // Task 07-G-1: organization professional tracks and member profile
+        // (migration 052). The tracks table's existence is the completion mark;
+        // every statement is CREATE IF NOT EXISTS and reruns harmlessly.
+        $b2bProfessionalTracksReady=false;
+        try { $db->query('SELECT 1 FROM organization_professional_tracks LIMIT 1'); $b2bProfessionalTracksReady=true; } catch (Throwable $e) { }
+        if (!$b2bProfessionalTracksReady) {
+            $b2bProfessionalProfilesMigration=$driver==='mysql' ? '/database/migrations/052_organization_professional_profiles.mysql.sql' : '/database/migrations/052_organization_professional_profiles.sqlite.sql';
+            try {
+                foreach (preg_split('/;\s*\n/',(string)file_get_contents(dirname(__DIR__).$b2bProfessionalProfilesMigration)) as $statement) {
+                    $statement=trim($statement);
+                    if ($statement==='') continue;
+                    try { $db->exec($statement); }
+                    catch (Throwable $e) {
+                        $message=$e->getMessage();
+                        if (stripos($message,'already exists')===false && stripos($message,'Duplicate')===false) {
+                            db_schema_warning('B2B professional profiles migration statement failed: '.$message);
+                        }
+                    }
+                }
+            } catch (Throwable $e) { db_schema_warning('B2B professional profiles migration failed: ',$e); }
+        }
+        // Task 07-G-2: organization professional learning catalog (migration 053).
+        // The catalog resources table's existence is the completion mark; every
+        // statement is CREATE IF NOT EXISTS and reruns harmlessly.
+        $b2bProfessionalCatalogReady=false;
+        try { $db->query('SELECT 1 FROM organization_catalog_resources LIMIT 1'); $b2bProfessionalCatalogReady=true; } catch (Throwable $e) { }
+        if (!$b2bProfessionalCatalogReady) {
+            $b2bProfessionalCatalogMigration=$driver==='mysql' ? '/database/migrations/053_organization_professional_catalog.mysql.sql' : '/database/migrations/053_organization_professional_catalog.sqlite.sql';
+            try {
+                foreach (preg_split('/;\s*\n/',(string)file_get_contents(dirname(__DIR__).$b2bProfessionalCatalogMigration)) as $statement) {
+                    $statement=trim($statement);
+                    if ($statement==='') continue;
+                    try { $db->exec($statement); }
+                    catch (Throwable $e) {
+                        $message=$e->getMessage();
+                        if (stripos($message,'already exists')===false && stripos($message,'Duplicate')===false) {
+                            db_schema_warning('B2B professional catalog migration statement failed: '.$message);
+                        }
+                    }
+                }
+            } catch (Throwable $e) { db_schema_warning('B2B professional catalog migration failed: ',$e); }
+        }
+        // Task 07-G-4-A: organization professional tools catalog (migration 054).
+        // The tools table's existence is the completion mark; every statement is
+        // CREATE IF NOT EXISTS and reruns harmlessly.
+        $b2bProfessionalToolsReady=false;
+        try { $db->query('SELECT 1 FROM organization_professional_tools LIMIT 1'); $b2bProfessionalToolsReady=true; } catch (Throwable $e) { }
+        if (!$b2bProfessionalToolsReady) {
+            $b2bProfessionalToolsMigration=$driver==='mysql' ? '/database/migrations/054_organization_professional_tools.mysql.sql' : '/database/migrations/054_organization_professional_tools.sqlite.sql';
+            try {
+                foreach (preg_split('/;\s*\n/',(string)file_get_contents(dirname(__DIR__).$b2bProfessionalToolsMigration)) as $statement) {
+                    $statement=trim($statement);
+                    if ($statement==='') continue;
+                    try { $db->exec($statement); }
+                    catch (Throwable $e) {
+                        $message=$e->getMessage();
+                        if (stripos($message,'already exists')===false && stripos($message,'Duplicate')===false) {
+                            db_schema_warning('B2B professional tools migration statement failed: '.$message);
+                        }
+                    }
+                }
+            } catch (Throwable $e) { db_schema_warning('B2B professional tools migration failed: ',$e); }
+        }
+        // Task 07-G-4-C: organization professional automations catalog (migration 055).
+        // The automations table's existence is the completion mark; every
+        // statement is CREATE IF NOT EXISTS and reruns harmlessly.
+        $b2bProfessionalAutomationsReady=false;
+        try { $db->query('SELECT 1 FROM organization_professional_automations LIMIT 1'); $b2bProfessionalAutomationsReady=true; } catch (Throwable $e) { }
+        if (!$b2bProfessionalAutomationsReady) {
+            $b2bProfessionalAutomationsMigration=$driver==='mysql' ? '/database/migrations/055_organization_professional_automations.mysql.sql' : '/database/migrations/055_organization_professional_automations.sqlite.sql';
+            try {
+                foreach (preg_split('/;\s*\n/',(string)file_get_contents(dirname(__DIR__).$b2bProfessionalAutomationsMigration)) as $statement) {
+                    $statement=trim($statement);
+                    if ($statement==='') continue;
+                    try { $db->exec($statement); }
+                    catch (Throwable $e) {
+                        $message=$e->getMessage();
+                        if (stripos($message,'already exists')===false && stripos($message,'Duplicate')===false) {
+                            db_schema_warning('B2B professional automations migration statement failed: '.$message);
+                        }
+                    }
+                }
+            } catch (Throwable $e) { db_schema_warning('B2B professional automations migration failed: ',$e); }
+        }
         if ($driver==='sqlite') {
             // The base schema cannot carry this index: on an existing database
             // the table is not recreated, so the column only arrives with the
